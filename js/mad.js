@@ -60,6 +60,53 @@ const MAD = {
   firewall: { name: 'Fire Wall!', tip: 'Jump it!', part: 'wave', look: 'firewall', h: 64, speed: 5, sound: 'roar' },
   // Crystal (13): closer together than Fire Rain and Cave-in, with gaps about two Red Eyes wide
   crystals: { name: 'Crystal Rain!', tip: 'Stay out of the shadows!', part: 'drops', look: 'crystal', n: 6, gap: 130 },
+  // Magma (7) and Splash (16): geysers taller than a jump (150px; a jump's top is about 146), so step off them.
+  // They gush for longer than lightning (24 frames). Splash's spots are wider
+  lava: {
+    name: 'Lava Geysers!',
+    tip: 'Step off the bubbling spots!',
+    part: 'spots',
+    look: 'lava',
+    h: 150,
+    act: 24,
+    stay: 30,
+    sound: 'rumble',
+  },
+  geysers: {
+    name: 'Geysers!',
+    tip: 'Step off the ripples!',
+    part: 'spots',
+    look: 'geyser',
+    w: 80,
+    h: 150,
+    act: 24,
+    stay: 30,
+    sound: 'hiss',
+  },
+  // Spore (17): giant mushrooms pop up, 130px tall: a standing jump started on any frame gets hit (measured; at 120px
+  // one exact frame got through)
+  mushrooms: {
+    name: 'Mushroom Pop!',
+    tip: 'Step off the wobbly ground!',
+    part: 'spots',
+    look: 'mushroom',
+    w: 80,
+    h: 130,
+    act: 18,
+    stay: 26,
+    sound: 'rumble',
+  },
+  // Cyclone (21): storm clouds gather over three wide spots, then lightning strikes down from each (it can't be
+  // jumped)
+  clouds: {
+    name: 'Lightning Clouds!',
+    tip: 'Get out from under the clouds!',
+    part: 'spots',
+    look: 'storm',
+    w: 80,
+    h: 700,
+    sound: 'rumble',
+  },
 };
 const PARTS = {
   spots: { def: { n: 3, gap: 210, w: 70, h: 100, act: 14, stay: 20, sound: 'crackle' }, start: groundSpots },
@@ -105,8 +152,9 @@ function spotsAround(b, n, gap) {
   return out;
 }
 
-/* Part: ground spots. Moss's Vine Grab (leaves rustle on two patches, then vines shoot up) and Thunder's Lightning
-   Call (three circles crackle and glow, then lightning strikes each one). */
+/* Part: ground spots. Moss's Vine Grab (leaves rustle on two patches, then vines shoot up), Thunder's Lightning
+   Call (three circles crackle and glow, then lightning strikes each one), Magma's Lava Geysers, Splash's Geysers,
+   Spore's Mushroom Pop and Cyclone's Lightning Clouds. */
 function groundSpots(b, m) {
   for (const x of spotsAround(b, m.n, m.gap))
     zones.push({ kind: m.look, x, w: m.w, h: m.h, t: 0, warn: MAD_WARN, act: m.act });

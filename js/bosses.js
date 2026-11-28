@@ -88,6 +88,7 @@ const BOSSES = [
   },
   {
     name: 'Magma',
+    mad: 'lava',
     sub: 'the giant lava cobra',
     pal: 'volcano',
     hp: 55,
@@ -184,6 +185,7 @@ const BOSSES = [
   },
   {
     name: 'Splash',
+    mad: 'geysers',
     sub: 'the giant waterfall cobra',
     pal: 'falls',
     hp: 92,
@@ -193,6 +195,7 @@ const BOSSES = [
   },
   {
     name: 'Spore',
+    mad: 'mushrooms',
     sub: 'the giant mushroom cobra',
     pal: 'shroom',
     hp: 96,
@@ -232,6 +235,7 @@ const BOSSES = [
   },
   {
     name: 'Cyclone',
+    mad: 'clouds',
     sub: 'the giant cloud cobra',
     pal: 'cloud',
     hp: 112,

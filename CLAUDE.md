@@ -309,16 +309,19 @@ Boss fight mechanics:
   | Ember (4) | `fire` | **Fire Rain** | four shadows grow on the ground, one after another | stay out of the shadows |
   | Shadow (5) | `rocks` | **Cave-in** | five shadows grow, one after another | stay out of the shadows |
   | Venom (6) | `fog` | **Poison Fog** | a purple cloud forms in front of Venom and a dashed line shows its height | duck (Sneak); a log works too |
+  | Magma (7) | `lava` | **Lava Geysers** | three spots glow and bubble, then bulge | step off them (150px tall: a jump can't clear them) |
   | Bog (8) | `mud` | **Mud Wave** | a wave of mud rises behind Bog | jump it (lower than Tide's: about 10 frames of timing slack), or stand on a log |
   | Master Fang (10) | `slash` | **Fang Slash** | he raises his sword, a purple crescent forms and a dashed line shows its height | duck (Sneak); a log works too |
   | Dune (12) | `sand` | **Sandstorm** | a sand cloud forms, with a dashed line; it flies fast | duck (Sneak) |
   | Crystal (13) | `crystals` | **Crystal Rain** | shadows ringed in crystal light, closer together than Cave-in | stay out of the shadows |
+  | Splash (16) | `geysers` | **Geysers** | ripples spread on three wide spots, then they bulge | step off them (150px tall) |
+  | Spore (17) | `mushrooms` | **Mushroom Pop** | the ground bulges and wobbles, cracks and puffs spores; a red cap peeks out | step off it (130px tall: no standing jump gets through) |
   | Inferno (20) | `firewall` | **Fire Wall** | a row of flames rises behind Inferno | jump it (about 9 frames of slack), or stand on a log |
+  | Cyclone (21) | `clouds` | **Lightning Clouds** | storm clouds gather high over three wide ringed spots, with rain | get out from under them (it can't be jumped) |
   | Toxic (22) | `gas` | **Poison Gas** | a green cloud forms, with a dashed line | duck (Sneak) |
   | Spike King (23) | `ball` | **Spike Ball** | poof, he curls into a spiky ball that shakes and growls | jump over it, there and back (it hurts at most once) |
 
   **Still to build** (his picks, cheapest first; Dad's decisions in brackets):
-  - Lava Geysers (Magma, 7), Geysers (Splash, 16), Mushroom Pop (Spore, 17) and Lightning Clouds (Cyclone, 21): ground spots with new looks.
   - Rex Stomp (Rex, 11: jump three ground waves), Thunder Clap (Bolt, 14: jump two shock rings), Twister (Storm, 9: jump a little tornado) and Shadow Snakes (Nightshade, 18: jump them): small new parts.
   - Coin Storm (Goldscale, 19). [The coins go into a pot shown on screen, paid out only when Goldscale is beaten, at most 10, so they can't be farmed with "Try again".]
   - Nightfall (Dusk, 15): the screen goes dark and fireflies show the safe spots. [Check the frame rate on the real iPad before merging.]
@@ -329,10 +332,10 @@ Boss fight mechanics:
 
   | Part (`PARTS`) | What happens | Options | Used by |
   |---|---|---|---|
-  | `spots` | ground spots (`zones`) appear around Red Eye, one right under him, warn, then erupt | `n`, `gap`, `w`, `h`, `act`, `stay` | Vine Grab, Lightning Call |
-  | `drops` | shadows grow one after another, then something drops into each (zones with `sky: true`) | `n`, `gap` | Fire Rain, Cave-in |
-  | `wave` | a big wave rises behind the boss, then rolls across (`waves`, `big: true`); can't be blocked | `h`, `speed` | Tidal Wave |
-  | `sweep` | something forms in front of the boss, then flies across (`waves`, `sweep: true`) | `y` (70 = head height), `speed`, `sword` | Fang Slash |
+  | `spots` | ground spots (`zones`) appear around Red Eye, one right under him, warn, then erupt | `n`, `gap`, `w`, `h`, `act`, `stay` | Vine Grab, Lightning Call, Lava Geysers, Geysers, Mushroom Pop, Lightning Clouds |
+  | `drops` | shadows grow one after another, then something drops into each (zones with `sky: true`) | `n`, `gap` | Fire Rain, Cave-in, Crystal Rain |
+  | `wave` | a big wave rises behind the boss, then rolls across (`waves`, `big: true`); can't be blocked | `h`, `speed` | Tidal Wave, Mud Wave, Fire Wall |
+  | `sweep` | something forms in front of the boss, then flies across (`waves`, `sweep: true`) | `y` (70 = head height), `speed`, `sword` | Fang Slash, Poison Fog, Sandstorm, Poison Gas |
   | `roller` | the boss curls into a ball that rolls there and back (`waves`, `roll: true`) | `r`, `speed` | Spike Ball |
 
   - A move only lists the options that differ from its part's `def`, plus `sound` (the `sfx` played when it starts).
