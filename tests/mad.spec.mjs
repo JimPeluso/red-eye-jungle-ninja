@@ -145,7 +145,9 @@ async function hitDazed(page) {
 
 // Every boss with a mad move, in level order, and the dodge a player would use (tests/dodges.mjs): walk to safe
 // ground, a log, duck, or jump it. A jump's `at` is the middle of the distances a standing jump clears it from:
-// Mud Wave 20-72px, Fire Wall 24-68px, Spike Ball 26-88px (there and back).
+// Mud Wave 20-72px, Fire Wall 24-68px, Spike Ball 26-88px (there and back), Twister 26-72px, Rex Stomp 24-128px,
+// Thunder Clap 32-152px, Shadow Snakes 8-86px. Runners set off just in front of the boss, so their jumps start
+// further back (x 300).
 const MOVES = [
   [1, 'Moss', 'Vine Grab!', 'walk'],
   [2, 'Thunder', 'Lightning Call!', 'walk'],
@@ -155,11 +157,15 @@ const MOVES = [
   [6, 'Venom', 'Poison Fog!', 'duck'],
   [7, 'Magma', 'Lava Geysers!', 'walk'],
   [8, 'Bog', 'Mud Wave!', 'jump', { at: 46, times: 1 }],
+  [9, 'Storm', 'Twister!', 'jump', { at: 48, times: 1, x: 300 }],
   [10, 'Master Fang', 'Fang Slash!', 'duck'],
+  [11, 'Rex', 'Rex Stomp!', 'jump', { at: 76, times: 3, x: 300 }],
   [12, 'Dune', 'Sandstorm!', 'duck'],
   [13, 'Crystal', 'Crystal Rain!', 'walk'],
+  [14, 'Bolt', 'Thunder Clap!', 'jump', { at: 92, times: 2, x: 300 }],
   [16, 'Splash', 'Geysers!', 'walk'],
   [17, 'Spore', 'Mushroom Pop!', 'walk'],
+  [18, 'Nightshade', 'Shadow Snakes!', 'jump', { at: 46, times: 3, x: 300 }],
   [20, 'Inferno', 'Fire Wall!', 'jump', { at: 46, times: 1 }],
   [21, 'Cyclone', 'Lightning Clouds!', 'walk'],
   [22, 'Toxic', 'Poison Gas!', 'duck'],

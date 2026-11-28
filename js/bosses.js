@@ -109,6 +109,7 @@ const BOSSES = [
   },
   {
     name: 'Storm',
+    mad: 'twister',
     sub: 'the giant sky cobra',
     pal: 'skyp',
     hp: 65,
@@ -137,6 +138,7 @@ const BOSSES = [
   },
   {
     name: 'Rex',
+    mad: 'stomp',
     sub: 'the giant bamboo cobra',
     pal: 'bamboo',
     hp: 72,
@@ -167,6 +169,7 @@ const BOSSES = [
   },
   {
     name: 'Bolt',
+    mad: 'clap',
     sub: 'the giant thunder cobra',
     pal: 'storm',
     hp: 85,
@@ -205,6 +208,7 @@ const BOSSES = [
   },
   {
     name: 'Nightshade',
+    mad: 'shadows',
     sub: 'the giant midnight cobra',
     pal: 'night',
     hp: 100,

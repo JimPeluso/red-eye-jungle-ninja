@@ -336,8 +336,8 @@ function step() {
     const b = B,
       live = b.st !== 'intro' && b.st !== 'defeat';
     for (const w of waves) {
-      if (w.big || w.sweep || w.roll) {
-        stepMover(w, pb, swing, blade); // a mad move's big wave, sweep or roller (mad.js)
+      if (w.big || w.sweep || w.roll || w.run) {
+        stepMover(w, pb, swing, blade); // a mad move's big wave, sweep, roller or runner (mad.js)
         continue;
       }
       // the boss's ground shock wave: jump it, or block it with the sword

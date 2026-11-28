@@ -142,7 +142,7 @@ Rules that follow from that:
 | `js/sound.js` | All sound effects (`sfx.*`), synthesised with Web Audio. There are no sound files. |
 | `js/enemies.js` | `ebox` (hit boxes), `moveSnake` (behaviour per kind), `hitEnemy`, `kill`, `gain` (super meter) |
 | `js/player.js` | Shadow Clones, Thunder Strike, `hurt`, `fallen`, `over`, `levelClear`, `champ` |
-| `js/mad.js` | Mad moves: `MAD` (each boss's extra attack once it's mad: a part plus options), `PARTS` (spots, drops, wave, sweep, roller), `getMad`, `startMad`, the dazed state, ground spots (`zones`: warn, then erupt; also the Fire Snake's flames), and the movers (`stepMover`, `moverBox`: the big wave, the sweep, the roller) |
+| `js/mad.js` | Mad moves: `MAD` (each boss's extra attack once it's mad: a part plus options), `PARTS` (spots, drops, wave, sweep, roller, runners), `getMad`, `startMad`, the dazed state, ground spots (`zones`: warn, then erupt; also the Fire Snake's flames), and the movers (`stepMover`, `moverBox`: the big wave, the sweep, the roller, the runners) |
 | `js/snake-kinds.js` | The newer snakes, kinds 11-15: `moveNewSnake`, `shieldFront`, `ghostFaded`, `clangOff` |
 | `js/boss.js` | Giant cobra AI: `pickAttack`, `summon`, `bossHit`, `bossStep` state machine, and the big finish when it's beaten (`startDefeat`, `defeatStep`, `popBody`) |
 | `js/duel.js` | Master Fang sword duel. **Not used** (he said "no duel"); kept switchable. |
@@ -150,7 +150,7 @@ Rules that follow from that:
 | `js/draw-world.js` | Drawing helpers (`rr`, `circle`, `ell`), trees, ground, water/lava/clouds, logs, signs, lanterns, gate, coins, items |
 | `js/draw-enemies.js` | `snake()` and the special snakes (`drawRock`, `twoHead`, flying wings) |
 | `js/draw-ninjas.js` | `fig()` (any ninja), `ninja()` (Red Eye), `fang()`, plus dormant evil-ninja and duel drawing |
-| `js/draw-mad.js` | Drawing the mad moves: `LOOKS` (each move's colours, drawing and how it lands, by name), then each part's drawing: Moss's leaves and vines, Thunder's crackling circles and lightning, the falling fireballs and rocks with their shadows, the big wave, Fang's sword wave, the Spike Ball; also the Fire Snake's flames |
+| `js/draw-mad.js` | Drawing the mad moves: `LOOKS` (each move's colours, drawing and how it lands, by name), then each part's drawing: Moss's leaves and vines, Thunder's crackling circles and lightning, the falling fireballs and rocks with their shadows, the big wave, Fang's sword wave, the Spike Ball, the runners (the Twister, Rex's waves of earth, Bolt's rings of lightning, the Shadow Snakes); also the Fire Snake's flames |
 | `js/draw-snake-kinds.js` | Drawing the newer snakes: their colours (`NEW_SKIN`), the hanging Drop Snake, the coiling Spring Snake, flame crests, shields, ghost fading |
 | `js/draw-boss.js` | The giant cobra body (`bodyPts`) and head (with X eyes when beaten), temple walls and torches |
 | `js/render.js` | Lightning bolts, health bars, shock waves, grass, then `world()` and `render()` |
@@ -311,18 +311,21 @@ Boss fight mechanics:
   | Venom (6) | `fog` | **Poison Fog** | a purple cloud forms in front of Venom and a dashed line shows its height | duck (Sneak); a log works too |
   | Magma (7) | `lava` | **Lava Geysers** | three spots glow and bubble, then bulge | step off them (150px tall: a jump can't clear them) |
   | Bog (8) | `mud` | **Mud Wave** | a wave of mud rises behind Bog | jump it (lower than Tide's: about 10 frames of timing slack), or stand on a log |
+  | Storm (9) | `twister` | **Twister** | a little tornado grows out of the ground in front of Storm | jump it (about 10 frames of slack) |
   | Master Fang (10) | `slash` | **Fang Slash** | he raises his sword, a purple crescent forms and a dashed line shows its height | duck (Sneak); a log works too |
   | Dune (12) | `sand` | **Sandstorm** | a sand cloud forms, with a dashed line; it flies fast | duck (Sneak) |
+  | Rex (11) | `stomp` | **Rex Stomp** | the ground cracks, glows and bulges in front of Rex; he rears up, then stomps, three times | jump all three waves of earth (about 17 frames of slack each), or stand on a log |
   | Crystal (13) | `crystals` | **Crystal Rain** | shadows ringed in crystal light, closer together than Cave-in | stay out of the shadows |
+  | Bolt (14) | `clap` | **Thunder Clap** | sparks crackle on a glowing ring in front of Bolt; he rears up, then slams down and lightning strikes, twice | jump both rings of lightning (about 17 frames of slack each), or stand on a log |
   | Splash (16) | `geysers` | **Geysers** | ripples spread on three wide spots, then they bulge | step off them (150px tall) |
   | Spore (17) | `mushrooms` | **Mushroom Pop** | the ground bulges and wobbles, cracks and puffs spores; a red cap peeks out | step off it (130px tall: no standing jump gets through) |
+  | Nightshade (18) | `shadows` | **Shadow Snakes** | a dark pool spreads in front of Nightshade, with glowing eyes in it | jump the three snakes (about 16 frames of slack each), or stand on a log |
   | Inferno (20) | `firewall` | **Fire Wall** | a row of flames rises behind Inferno | jump it (about 9 frames of slack), or stand on a log |
   | Cyclone (21) | `clouds` | **Lightning Clouds** | storm clouds gather high over three wide ringed spots, with rain | get out from under them (it can't be jumped) |
   | Toxic (22) | `gas` | **Poison Gas** | a green cloud forms, with a dashed line | duck (Sneak) |
   | Spike King (23) | `ball` | **Spike Ball** | poof, he curls into a spiky ball that shakes and growls | jump over it, there and back (it hurts at most once) |
 
   **Still to build** (his picks, cheapest first; Dad's decisions in brackets):
-  - Rex Stomp (Rex, 11: jump three ground waves), Thunder Clap (Bolt, 14: jump two shock rings), Twister (Storm, 9: jump a little tornado) and Shadow Snakes (Nightshade, 18: jump them): small new parts.
   - Coin Storm (Goldscale, 19). [The coins go into a pot shown on screen, paid out only when Goldscale is beaten, at most 10, so they can't be farmed with "Try again".]
   - Nightfall (Dusk, 15): the screen goes dark and fireflies show the safe spots. [Check the frame rate on the real iPad before merging.]
 
@@ -337,11 +340,12 @@ Boss fight mechanics:
   | `wave` | a big wave rises behind the boss, then rolls across (`waves`, `big: true`); can't be blocked | `h`, `speed` | Tidal Wave, Mud Wave, Fire Wall |
   | `sweep` | something forms in front of the boss, then flies across (`waves`, `sweep: true`) | `y` (70 = head height), `speed`, `sword` | Fang Slash, Poison Fog, Sandstorm, Poison Gas |
   | `roller` | the boss curls into a ball that rolls there and back (`waves`, `roll: true`) | `r`, `speed` | Spike Ball |
+  | `runners` | things come along the ground from just in front of the boss, one after another, each with its own warning where it sets off (`waves`, `run: true`); sword and stars clang off them | `n`, `every` (frames between them), `w`, `h`, `speed`, `slam` (the boss rears up and stomps as each one goes) | Twister, Rex Stomp, Thunder Clap, Shadow Snakes |
 
   - A move only lists the options that differ from its part's `def`, plus `sound` (the `sfx` played when it starts).
   - `look` names an entry in `LOOKS` (`js/draw-mad.js`): its colours, its drawing and how it lands (shake, dust, bits, sound). The comment above `LOOKS` says what each part's looks need.
   - **A new move that reuses a part** is one `MAD` line, a new `LOOKS` entry if it needs a new look, the boss's `mad` field, and a line in the `MOVES` table in `tests/mad.spec.mjs`. If it needs a new kind of dodge, add it to `tests/dodges.mjs`.
-  - Movers (wave, sweep, roller) are moved by `stepMover` and can hurt only once. `moverBox(w)` is the part that hurts.
+  - Movers (wave, sweep, roller, runners) are moved by `stepMover`. A move hurts at most once, however many movers it has (the runners share one `one.hurt` flag). `moverBox(w)` is the part that hurts.
   - While the Spike King is a ball (`curled()`), the cobra isn't drawn and can't be hit; sword and stars clang off the ball.
   - Ember and Shadow still burrow as a normal attack too.
 - **The big finish** when a boss is beaten (his request: "make something flashier" than coiling back to its cave). The winning hit throws its head back, its eyes turn to X's and it sways, dizzy, with stars; it topples and crashes onto the ground; its body pops into little fireworks from the tail to the head; the head bursts in the biggest one (one soft flash) with confetti in its colours; then the win screen, 200 frames (3.3 s) after the hit. The final boss gets extra fireworks in the sky and 270 frames. Master Fang flies off his cobra. `KO` in `js/boss.js` has the timings.

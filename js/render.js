@@ -38,8 +38,8 @@ function hpBar(s) {
   rr(s.x - w / 2, y, Math.max(3, w * f), 5, 2.5);
 }
 function wave(w) {
-  // a mad move's big wave, sweep or roller (draw-mad.js)
-  if (w.big) {
+  // a mad move's big wave, sweep, roller or runner (draw-mad.js)
+  if (w.big || w.run) {
     LOOKS[w.look].draw(w);
     return;
   }
