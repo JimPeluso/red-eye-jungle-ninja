@@ -55,11 +55,15 @@ When a boss gets mad (half health), it has its own special move. Watch for the w
 - **Venom: Poison Fog.** Duck! The cloud floats over your head.
 - **Magma: Lava Geysers.** Step off the bubbling spots. The lava shoots up too high to jump!
 - **Bog: Mud Wave.** Jump it!
+- **Storm: Twister.** Jump the little tornado!
 - **Master Fang: Fang Slash.** Duck! The sword wave flies over your head.
+- **Rex: Rex Stomp.** Jump all three waves when Rex stomps!
 - **Dune: Sandstorm.** Duck, fast!
 - **Crystal: Crystal Rain.** Stay out of the shadows (they're close together).
+- **Bolt: Thunder Clap.** Jump both rings of lightning!
 - **Splash: Geysers.** Step off the ripples.
 - **Spore: Mushroom Pop.** Step off the wobbly ground before a giant mushroom pops up.
+- **Nightshade: Shadow Snakes.** Jump the three snakes that slither out of the dark pool!
 - **Inferno: Fire Wall.** Jump over the flames!
 - **Cyclone: Lightning Clouds.** Get out from under the storm clouds.
 - **Toxic: Poison Gas.** Duck!

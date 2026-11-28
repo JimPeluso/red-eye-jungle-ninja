@@ -26,7 +26,12 @@
    - roller: the boss curls up into a ball that shakes during the warning, rolls across the arena, bounces off the
      far wall and rolls back home, then the boss uncurls (`waves`, roll: true). While curled the cobra isn't drawn
      and can't be hit; sword and stars clang off the ball. r radius, speed. Dodge: jump it, there and back.
-   Movers (wave, sweep, roller) are moved by stepMover() and can only hurt once. */
+   - runners: things that come along the ground from the boss, one after another (`waves`, run: true). Each one
+     shows its own warning where it sets off, in front of the boss. n how many, every frames between them, w and h
+     the part that hurts, speed px per frame, slam (the boss rears up and stomps as each one sets off). Sword and
+     stars clang off them. Dodge: jump each one (or stand on a log).
+   Movers (wave, sweep, roller, runners) are moved by stepMover(). A move hurts at most once, however many movers
+   it has. */
 const MAD = {
   // Moss
   vines: {
@@ -107,6 +112,45 @@ const MAD = {
     h: 700,
     sound: 'rumble',
   },
+  // Runners to jump, one after another. A standing jump clears each one with about 10 frames to spare (Twister) or
+  // 16-17 (the others: thinner or faster). Between them there's time to land and jump again, even after a late jump
+  twister: {
+    name: 'Twister!',
+    tip: 'Jump the twister!',
+    part: 'runners',
+    look: 'twister',
+    n: 1,
+    w: 40,
+    h: 70,
+    speed: 4.5,
+    sound: 'whoosh',
+  }, // Storm (9): one little tornado
+  stomp: { name: 'Rex Stomp!', tip: 'Jump all three waves!', part: 'runners', look: 'quake', slam: true }, // Rex (11)
+  // Bolt (14): two rings of lightning spread out along the ground
+  clap: {
+    name: 'Thunder Clap!',
+    tip: 'Jump both rings!',
+    part: 'runners',
+    look: 'shock',
+    n: 2,
+    every: 56,
+    h: 56,
+    speed: 7,
+    slam: true,
+    sound: 'thunder',
+  },
+  // Nightshade (18): three shadow snakes slither out of a dark pool
+  shadows: {
+    name: 'Shadow Snakes!',
+    tip: 'Jump the snakes!',
+    part: 'runners',
+    look: 'shade',
+    every: 44,
+    w: 60,
+    h: 24,
+    speed: 5,
+    sound: 'hiss',
+  },
 };
 const PARTS = {
   spots: { def: { n: 3, gap: 210, w: 70, h: 100, act: 14, stay: 20, sound: 'crackle' }, start: groundSpots },
@@ -118,6 +162,11 @@ const PARTS = {
   },
   sweep: { def: { y: 70, speed: 7.5, sound: 'crackle' }, start: sweep, busy: () => waves.some(w => w.sweep) },
   roller: { def: { r: 36, speed: 5.5, sound: 'rumble' }, start: roller, busy: () => curled() },
+  runners: {
+    def: { n: 3, every: 50, w: 40, h: 46, speed: 6, sound: 'roar' },
+    start: runners,
+    busy: () => waves.some(w => w.run && (w.warn > 0 || w.x + w.w / 2 > p.x)),
+  },
 };
 const MAD_EVERY = 3; // once mad, every 3rd attack is the mad move
 const MAD_WARN = 48; // frames of warning (0.8 s); the fair-play minimum is 45
@@ -223,15 +272,47 @@ function poof(b, x, r) {
   sfx.whoosh();
 }
 
+/* Part: runners. Rex's Rex Stomp: Rex rears up and stomps, three times, and each stomp sends a wave through the
+   ground. Also Bolt's Thunder Clap (two rings of lightning), Storm's Twister and Nightshade's Shadow Snakes. They
+   all set off from the same spot in front of the boss (x0), each with its own warning there first. */
+function runners(b, m) {
+  const x0 = b.hx - 50,
+    one = {}; // shared by all of them, so the move costs at most 1 heart
+  for (let i = 0; i < m.n; i++)
+    waves.push({
+      run: true,
+      look: m.look,
+      x: x0,
+      x0,
+      vx: 0,
+      speed: m.speed,
+      w: m.w,
+      h: m.h,
+      slam: m.slam,
+      life: 600,
+      warn: MAD_WARN + i * m.every,
+      one,
+    });
+  b.t = MAD_WARN + 20;
+}
+/** A runner sets off: it lands like its look says (shake, dust, sound), and Thunder Clap's lightning strikes. */
+function setOff(w) {
+  w.vx = -w.speed;
+  erupt(w.look, w.x);
+  if (LOOKS[w.look].bolt) bolts.push({ x: w.x, y: GY, life: 14 });
+}
+
 /** The part of a mover that hurts. The sweep hits a standing Red Eye and flies over a ducking one; the roller's is
     its body, not the tips of its spikes. */
 function moverBox(w) {
   if (w.big) return { x: w.x - 30, y: GY - w.h, w: 64, h: w.h };
   if (w.sweep) return { x: w.x - 28, y: GY - w.y - 26, w: 50, h: 52 };
+  if (w.run) return { x: w.x - w.w / 2, y: GY - w.h, w: w.w, h: w.h };
   return { x: w.x - w.r + 6, y: GY - 2 * w.r + 8, w: 2 * w.r - 12, h: 2 * w.r - 8 };
 }
 
-/** One frame of a mover (the big wave, the sweep or the roller). Sword and stars clang off the roller. */
+/** One frame of a mover (the big wave, the sweep, the roller or a runner). Sword and stars clang off the roller and
+    the runners. */
 function stepMover(w, pb, swing, blade) {
   if (w.warn > 0) {
     w.warn--;
@@ -244,7 +325,8 @@ function stepMover(w, pb, swing, blade) {
           B.sw = 16; // Fang swings his sword
         }
         sfx.whoosh();
-      } else {
+      } else if (w.run) setOff(w);
+      else {
         w.vx = -w.speed;
         sfx.roar();
       }
@@ -255,8 +337,9 @@ function stepMover(w, pb, swing, blade) {
   w.life--;
   if (w.big) {
     if (w.x < -60) w.life = 0;
-  } else if (w.sweep) {
+  } else if (w.sweep || w.run) {
     if (w.x < -80) w.life = 0;
+    if (w.run && LOOKS[w.look].trail && B.tick % 5 === 0) dust(w.x, GY, LOOKS[w.look].trail);
   } else {
     w.spin += w.vx / w.r;
     if (B.tick % 5 === 0) dust(w.x, GY, 2);
@@ -275,7 +358,7 @@ function stepMover(w, pb, swing, blade) {
     }
   }
   const box = moverBox(w);
-  if (w.roll) {
+  if (w.roll || w.run) {
     const clang = (x, y) => {
       pop(x, y - 24, 'Clang!', '#dfe6ea');
       sparkle(x, y);
@@ -286,18 +369,23 @@ function stepMover(w, pb, swing, blade) {
         st.life = 0;
         clang(st.x, st.y);
       }
-    if (swing && !w.cl && hit(blade, box)) clang(w.x, GY - w.r);
+    if (swing && !w.cl && hit(blade, box)) clang(w.x, box.y + box.h / 2);
     w.cl = swing && hit(blade, box); // one clang per swing
   }
-  if (!w.hurt && p.inv <= 0 && !p.dead && hit(pb, box)) {
+  const one = w.one || w; // the runners share one
+  if (!one.hurt && p.inv <= 0 && !p.dead && hit(pb, box)) {
     hurt(w);
-    w.hurt = true; // a mad move costs at most 1 heart
+    one.hurt = true; // a mad move costs at most 1 heart
   }
 }
 
-/** The boss during its mad move: rears up while the move plays out, then goes dazed. */
+/** The boss during its mad move: rears up while the move plays out, then goes dazed. For a stomp (Rex Stomp, Thunder
+    Clap) it rears up higher just before each runner sets off, then slams its head down as it goes. */
 function madStep(b, rest) {
-  b.hy += (rest - 26 - b.hy) * 0.1;
+  const next = Math.min(...waves.filter(w => w.slam && w.warn > 0).map(w => w.warn));
+  if (next <= 6) b.hy += (GY - 50 - b.hy) * 0.5;
+  else if (next <= 22) b.hy += (rest - 80 - b.hy) * 0.15;
+  else b.hy += (rest - 26 - b.hy) * 0.1;
   const busy = PARTS[MAD[b.cfg.mad].part].busy;
   if (--b.t <= 0 && !(busy && busy() && b.t > -300)) {
     b.st = 'dazed';
@@ -329,16 +417,17 @@ function zoneBox(z) {
   const k = Math.min(1, Math.max(0, (z.t - z.warn) / 6));
   return { x: z.x - z.w / 2, y: GY - z.h * k, w: z.w, h: z.h * k };
 }
-/** The moment a zone goes off: shake, dust, sparks, bits flying up and a sound, as its look says (LOOKS). */
-function erupt(z) {
-  const L = LOOKS[z.kind];
+/** The moment a zone goes off, or a runner sets off, at x: shake, dust, sparks, bits flying up and a sound, as its
+    look says (LOOKS). */
+function erupt(look, x) {
+  const L = LOOKS[look];
   if (L.shake) shake = Math.max(shake, L.shake);
-  if (L.dust) dust(z.x, GY, L.dust);
-  if (L.spark) sparkle(z.x, GY - 10);
+  if (L.dust) dust(x, GY, L.dust);
+  if (L.spark) sparkle(x, GY - 10);
   if (L.bits)
     for (let i = 0; i < 10; i++)
       parts.push({
-        x: z.x + rnd(-20, 20),
+        x: x + rnd(-20, 20),
         y: GY - 8,
         vx: rnd(-3, 3),
         vy: rnd(-6, -2),
@@ -355,7 +444,7 @@ function stepZones(pb) {
   for (const z of zones) {
     z.t++;
     const up = z.t - z.warn;
-    if (up === 0) erupt(z);
+    if (up === 0) erupt(z.kind, z.x);
     if (up >= 0 && up < z.act && p.inv <= 0 && !p.dead && hit(pb, zoneBox(z))) hurt({ x: z.x });
   }
   zones = zones.filter(z => z.t < z.warn + z.act + 14); // 14 more frames to sink back into the ground

@@ -49,16 +49,19 @@ export const DODGES = {
     return !t.waves.some(w => w.sweep);
   },
 
-  /** jump: a standing jump each time a roller or big wave comes at Red Eye, when the part of it that hurts is `at`
-      px from his body. `times`: how many jumps that should take (the Spike Ball: there and back). Done when he has
-      landed after the last one and it has gone past him (the boss is dazed by then, or soon after).
-      It starts on open ground (x 470): where Red Eye starts a fight, a jump lands him on the low log instead. */
-  jump: ({ at, times }) => {
+  /** jump: a standing jump each time a roller, big wave or runner comes at Red Eye, when the part of it that hurts
+      is `at` px from his body. `times`: how many jumps that should take (the Spike Ball: there and back; runners: one
+      each). Done when he has landed after the last one and it has gone past him (the boss is dazed by then, or soon
+      after). It starts on open ground, at x (470 unless it says): where Red Eye starts a fight, a jump lands him on
+      the low log instead. Runners set off just in front of the boss, so they start further back (x 300, under the
+      high log, which a jump can't reach). */
+  jump: ({ at, times, x = 470 }) => {
     const t = __t,
       k = t.key;
-    t.respawnAt(470, 460);
+    t.respawnAt(x, 460);
     t.p.inv = 0; // respawning makes him invincible for a moment
-    const mover = () => t.waves.find(w => w.big || w.roll);
+    const gone = w => w.run && w.warn === 0 && t.moverBox(w).x + t.moverBox(w).w < t.p.x + 5, // a runner past him
+      mover = () => t.waves.find(w => (w.big || w.roll || w.run) && !gone(w));
     let jumps = 0,
       hold = 0,
       passed = false;

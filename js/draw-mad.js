@@ -1,5 +1,5 @@
 /* Drawing the mad moves: their looks (LOOKS), and each part's drawing: ground spots, sky drops, the big wave, the
-   sweep and the roller. */
+   sweep, the roller and the runners. */
 'use strict';
 /* Looks: how each mad move looks and lands, by the name in its `look` (MAD in mad.js). A new move that reuses a part
    usually needs only a new look here: colours, and for something new one small drawing.
@@ -12,7 +12,10 @@
      blobs).
    - Sweep: glow is the colour of the guide line and trail ('r, g, b'), cols the thing's own colours (dark to
      light), and draw(w, y, r, L) draws it at height y and size r (r is 30 when it's fully formed).
-   - Roller: draw(w) draws it all. */
+   - Roller: draw(w) draws it all.
+   - Runners: draw(w) draws one: its warning where it sets off (while w.warn > 0), then on its way. When it sets off
+     it lands like a ground spot (shake, dust, spark, bits, sound), plus bolt (lightning strikes there) and trail
+     (dust puffs as it goes). */
 const LOOKS = {
   vines: { draw: drawVines, shake: 6, dust: 10, sound: 'whoosh' }, // Moss
   lightning: { draw: drawLightning, shake: 5, spark: true, sound: 'zap' }, // Thunder
@@ -78,6 +81,35 @@ const LOOKS = {
   }, // Spore
   // cols: the cloud's edge, body and top
   storm: { draw: drawStormCloud, cols: ['#2a3a4a', '#4a5a70', '#7a8aa0'], shake: 5, spark: true, sound: 'zap' }, // Cyclone
+  // runners. twister cols: outline, body, swirls and leaves
+  twister: {
+    draw: drawTwister,
+    cols: ['#2a3448', '#6a7a92', '#dfe8f2', '#3f8f3a'],
+    dust: 8,
+    trail: 2,
+    sound: 'whoosh',
+  }, // Storm
+  // cols: outline, stones and their shine; the hump itself is the arena's own dirt and grass
+  quake: {
+    draw: drawQuake,
+    cols: ['#2a1a0a', '#8a8f8b', '#c8ccc8'],
+    shake: 10,
+    dust: 14,
+    bits: ['#6b6f6c', '#8a8f8b', '#4f5450'],
+    trail: 2,
+    sound: 'thud',
+  }, // Rex
+  // cols: glow ('r, g, b'), lightning, its white core
+  shock: {
+    draw: drawShockRing,
+    cols: ['255, 225, 77', '#ffe14d', '#fffde0'],
+    shake: 6,
+    spark: true,
+    bolt: true,
+    sound: 'zap',
+  }, // Bolt
+  // cols: outline, body, glow (a bright outline, so they show up on a night level)
+  shade: { draw: drawShade, cols: ['#05081a', '#24346a', '#b0ff6a'], sound: 'hiss' }, // Nightshade
 };
 
 function drawZones() {
@@ -745,4 +777,265 @@ function drawSpikeBall(w) {
   ctx.moveTo(hx + 12 * s, hy - 9 * s);
   ctx.lineTo(hx + 3 * s, hy - 5 * s);
   ctx.stroke();
+}
+
+/** How far a runner's warning has got: 0 until MAD_WARN frames before it sets off, then up to 1. */
+const runUp = w => (w.warn > 0 ? Math.max(0, 1 - w.warn / MAD_WARN) : 1);
+
+/* Rex's Rex Stomp: before each stomp the ground in front of Rex glows, cracks and bulges, with pebbles hopping on it.
+   Then a hump of earth (the arena's own dirt, with its grass on top) rolls along the ground with stones flying off
+   it. Its top is at its height (w.h), over the part that hurts. */
+function drawQuake(w) {
+  const [edge, stone, shine] = LOOKS[w.look].cols,
+    [, grass] = PAL.lip,
+    [dirt, dirtDark] = PAL.dirt;
+  if (w.warn > 0) {
+    const k = runUp(w);
+    if (!k) return;
+    groundGlow({ x: w.x0, w: 76 }, '255, 190, 80', k);
+    ctx.fillStyle = edge;
+    dome(w.x0, GY + 2, 22 + 8 * k, 3 + 9 * k);
+    ctx.fillStyle = grass;
+    dome(w.x0, GY + 2, 19 + 8 * k, 1 + 7 * k);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const [dx, dy] of [
+      [-1, 0.35],
+      [-0.5, 1],
+      [0.45, 1],
+      [1, 0.3],
+    ]) {
+      const len = 10 + 28 * k;
+      ctx.beginPath();
+      ctx.moveTo(w.x0, GY + 2);
+      ctx.lineTo(w.x0 + dx * len * 0.5 + 3, GY + 2 + dy * len * 0.4);
+      ctx.lineTo(w.x0 + dx * len, GY + 2 + dy * len * 0.6);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 4; i++) {
+      const y = GY - 5 - Math.abs(Math.sin(T * 0.45 + i * 1.3)) * 10 * k;
+      ctx.fillStyle = edge;
+      circle(w.x0 - 21 + i * 14, y, 4.5);
+      ctx.fillStyle = stone;
+      circle(w.x0 - 21 + i * 14, y, 3);
+    }
+    return;
+  }
+  const x = w.x,
+    h = w.h;
+  const hump = (g, top) => {
+    ctx.beginPath();
+    ctx.moveTo(x - 27 - g, GY + 4);
+    ctx.bezierCurveTo(x - 24 - g, GY - top * 0.7, x - 16 - g, GY - top - g, x - 2, GY - top - g);
+    ctx.bezierCurveTo(x + 14 + g, GY - top - g, x + 24 + g, GY - top * 0.5, x + 40 + g, GY + 4);
+    ctx.closePath();
+    ctx.fill();
+  };
+  ctx.fillStyle = edge;
+  hump(3, h);
+  ctx.fillStyle = grass;
+  hump(0, h);
+  ctx.fillStyle = dirt;
+  hump(-3, h - 9);
+  ctx.fillStyle = dirtDark;
+  for (const [dx, dy] of [
+    [-10, 0.3],
+    [8, 0.55],
+    [22, 0.2],
+  ])
+    ell(x + dx, GY - (h - 9) * dy, 4, 2.6);
+  // stones flying off the top
+  for (let i = 0; i < 3; i++) {
+    const f = (T * 0.05 + i / 3) % 1,
+      sx = x + 10 - f * 36,
+      sy = GY - h - 4 - Math.sin(f * Math.PI) * 18;
+    ctx.fillStyle = edge;
+    circle(sx, sy, 4.5);
+    ctx.fillStyle = i % 2 ? stone : shine;
+    circle(sx, sy, 3);
+  }
+}
+
+/** A jagged line of lightning from (x, y0) to (x, y1), wiggling up to `wig` px either way. It changes shape every 3
+    frames: it crackles, but never flashes. */
+function zigzag(x, y0, y1, wig, seed) {
+  ctx.beginPath();
+  for (let i = 0; i <= 5; i++) {
+    const dx = i === 0 || i === 5 ? 0 : (hh(seed + i * 7 + Math.floor(T / 3)) - 0.5) * 2 * wig;
+    if (i) ctx.lineTo(x + dx, y0 + ((y1 - y0) * i) / 5);
+    else ctx.moveTo(x + dx, y0);
+  }
+}
+/** Strokes the last path as lightning: a soft glow, the bolt, and its white core. */
+function strokeZap(L, wide) {
+  const [glow, bolt, core] = L.cols;
+  for (const [c, lw] of [
+    [`rgba(${glow}, 0.45)`, wide * 2.4],
+    [bolt, wide],
+    [core, wide * 0.4],
+  ]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw;
+    ctx.stroke();
+  }
+}
+
+/* Bolt's Thunder Clap: before each clap, sparks crackle on a glowing ring in front of Bolt. Then lightning strikes it
+   and a ring of lightning spreads out along the ground, the half that faces Red Eye. Its front is a crackling
+   fence of lightning as tall as the part that hurts (w.h). */
+function drawShockRing(w) {
+  const L = LOOKS[w.look];
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (w.warn > 0) {
+    const k = runUp(w);
+    if (!k) return;
+    groundGlow({ x: w.x0, w: 30 + 40 * k }, L.cols[0], k);
+    for (let i = 0; i < 5; i++) {
+      const sx = w.x0 + Math.cos(i * 1.26 + T * 0.08) * (12 + 18 * k);
+      zigzag(sx, GY + 2, GY - 6 - 18 * k * hh(i * 31 + Math.floor(T / 4)), 4, i * 13);
+      strokeZap(L, 2);
+    }
+    return;
+  }
+  const rx = Math.max(8, w.x0 - w.x),
+    ry = Math.min(16, 6 + rx * 0.04);
+  ctx.beginPath();
+  ctx.ellipse(w.x0, GY + 2, rx, ry, 0, Math.PI / 2, (3 * Math.PI) / 2);
+  strokeZap(L, 4);
+  ctx.fillStyle = `rgba(${L.cols[0]}, 0.2)`;
+  ell(w.x, GY - w.h / 2, w.w / 2 + 8, w.h / 2 + 8);
+  [
+    [-w.w / 2 + 4, 0.8],
+    [0, 1],
+    [w.w / 2 - 4, 0.85],
+  ].forEach(([dx, k], i) => {
+    zigzag(w.x + dx, GY + 2, GY - w.h * k, 5, i * 17 + 3);
+    strokeZap(L, 3.5);
+  });
+}
+
+/* Storm's Twister: a little funnel grows out of the ground in front of Storm, then spins across the arena, lumpy
+   and swaying, with streaks of wind going round it and leaves whirling. Its top is at its height (w.h). It's stubby,
+   so its sides stay close to the part that hurts (w.w wide): a little inside it at the ground, a little outside at
+   the top. */
+function drawTwister(w) {
+  const [edge, body, swirl, leaf] = LOOKS[w.look].cols,
+    k = runUp(w);
+  if (!k) return;
+  const n = 8,
+    x = w.x,
+    h = w.h * k - 5.5, // the top band's puff adds the rest
+    s = 0.3 + 0.7 * k,
+    half = i => (13 + (w.w / 2 - 7) * (i / n)) * s, // 13 at the ground, 26 at the top (the box: 20 each side)
+    lump = i => half(i) * (1 + 0.07 * Math.sin(T * 0.4 + i * 1.7)),
+    puff = i => 3 + 2.5 * (i / n),
+    sway = i => Math.sin(T * 0.18 + i * 0.5) * 5 * (i / n),
+    yAt = i => GY - (h * i) / n;
+  ctx.fillStyle = 'rgba(200, 190, 170, 0.5)';
+  ell(x, GY + 1, 20 * s, 5);
+  for (const [c, g] of [
+    [edge, 2.5],
+    [body, 0],
+  ]) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) ctx.lineTo(x + sway(i) - half(i) * 0.9 - g, yAt(i));
+    for (let i = n; i >= 0; i--) ctx.lineTo(x + sway(i) + half(i) * 0.9 + g, yAt(i));
+    ctx.closePath();
+    ctx.fill();
+    for (let i = 1; i <= n; i++) ell(x + sway(i), yAt(i), lump(i) + g, puff(i) + g);
+  }
+  // streaks of wind going round: two on each band, only seen while they're on the front
+  ctx.strokeStyle = swirl;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  for (let i = 1; i <= n; i++)
+    for (const off of [0, Math.PI]) {
+      const a = (T * 0.3 + i * 1.1 + off) % 6.2832,
+        a0 = Math.max(0.2, a - 1.2),
+        a1 = Math.min(Math.PI - 0.2, a);
+      if (a1 <= a0) continue;
+      ctx.beginPath();
+      ctx.ellipse(x + sway(i), yAt(i), lump(i) * 0.85, puff(i) * 0.8, 0, a0, a1);
+      ctx.stroke();
+    }
+  for (let i = 0; i < 3; i++) {
+    const j = 2 + i * 2,
+      a = T * 0.22 + i * 2.1,
+      lx = x + sway(j) + Math.cos(a) * (half(j) + 6),
+      ly = yAt(j) + Math.sin(a) * 5;
+    ctx.fillStyle = edge;
+    ell(lx, ly, 5, 3.4);
+    ctx.fillStyle = leaf;
+    ell(lx, ly, 3.6, 2.2);
+  }
+}
+
+/* Nightshade's Shadow Snakes: a dark pool spreads on the ground in front of Nightshade with glowing eyes in it. Then
+   a shadow snake slithers out of it, low along the ground, outlined in glowing green so it shows up at night. Its
+   head is as tall as the part that hurts (w.h). */
+function drawShade(w) {
+  const [dark, body, glow] = LOOKS[w.look].cols,
+    out = (w.x0 - w.x) / w.speed; // frames since it set off
+  if (w.warn > 0 || out < 14) {
+    const k = w.warn > 0 ? runUp(w) : 1 - out / 14;
+    if (k > 0) {
+      ctx.fillStyle = 'rgba(176, 255, 106, 0.35)';
+      ell(w.x0, GY + 2, 17 + 30 * k, 6 + 5 * k);
+      ctx.fillStyle = dark;
+      ell(w.x0, GY + 2, 14 + 30 * k, 4 + 5 * k);
+      if (w.warn > 0 && k > 0.4) {
+        ctx.fillStyle = glow;
+        for (const dx of [-14, 10]) {
+          circle(w.x0 + dx - 3, GY + 1, 1.8);
+          circle(w.x0 + dx + 3, GY + 1, 1.8);
+        }
+      }
+    }
+  }
+  if (w.warn > 0) return;
+  const head = w.x - w.w / 2 + 16,
+    tail = w.x + w.w / 2,
+    yAt = x => GY - 7 + Math.sin((x - w.x) * 0.16 + T * 0.45) * 3,
+    r = x => 6.5 - (4.5 * (x - head)) / (tail - head); // thick behind the head, thin at the tail
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  ell(w.x, GY + 2, w.w / 2, 4);
+  // wisps of shadow trailing behind
+  ctx.fillStyle = 'rgba(60, 40, 120, 0.35)';
+  for (let i = 0; i < 3; i++) circle(tail + 6 + i * 9 + ((T * 0.6) % 9), yAt(tail) - i * 2, 5 - i * 1.4);
+  for (const [c, g] of [
+    [glow, 2.5],
+    [dark, 0],
+  ]) {
+    ctx.fillStyle = c;
+    for (let x = tail; x >= head; x -= 3) circle(x, yAt(x), r(x) + g);
+    // the head, up on its neck, with a pointed snout
+    ell(head - 5, GY - 14, 14 + g, 8.5 + g);
+    ctx.beginPath();
+    ctx.moveTo(head - 2, GY - 7 + g);
+    ctx.quadraticCurveTo(head + 4, GY - 10, head + 2, GY - 18 - g);
+    ctx.lineTo(head + 10, GY - 8);
+    ctx.fill();
+  }
+  ctx.fillStyle = body;
+  for (let x = tail - 3; x >= head + 6; x -= 6) ell(x, yAt(x) - r(x) * 0.25, r(x) * 0.5, r(x) * 0.3);
+  ctx.fillStyle = glow;
+  ell(head - 9, GY - 16, 3.6, 3);
+  ctx.fillStyle = dark;
+  ell(head - 9.5, GY - 16, 1, 2.4);
+  if (Math.floor(T / 12) % 3 === 0) {
+    // its tongue flicks out
+    ctx.strokeStyle = '#ff4a6a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(head - 18, GY - 12);
+    ctx.lineTo(head - 25, GY - 12);
+    ctx.lineTo(head - 28, GY - 15);
+    ctx.moveTo(head - 25, GY - 12);
+    ctx.lineTo(head - 28, GY - 9);
+    ctx.stroke();
+  }
 }
