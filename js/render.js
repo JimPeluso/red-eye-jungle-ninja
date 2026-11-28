@@ -1,8 +1,9 @@
 /* Lightning, health bars, shock waves, grass, then world() and render() put each frame together. */
 'use strict';
+/** A lightning bolt from the sky (or from b.top, Cyclone's storm clouds) down to b.x, b.y. */
 function bolt(b) {
   const n = 10,
-    top = TOP - 20,
+    top = b.top ?? TOP - 20,
     a = Math.min(1, b.life / 10),
     pts = [];
   for (let i = 0; i <= n; i++) {

@@ -53,11 +53,15 @@ When a boss gets mad (half health), it has its own special move. Watch for the w
 - **Ember: Fire Rain.** Stay out of the shadows.
 - **Shadow: Cave-in.** Stay out of the shadows (there are more of them).
 - **Venom: Poison Fog.** Duck! The cloud floats over your head.
+- **Magma: Lava Geysers.** Step off the bubbling spots. The lava shoots up too high to jump!
 - **Bog: Mud Wave.** Jump it!
 - **Master Fang: Fang Slash.** Duck! The sword wave flies over your head.
 - **Dune: Sandstorm.** Duck, fast!
 - **Crystal: Crystal Rain.** Stay out of the shadows (they're close together).
+- **Splash: Geysers.** Step off the ripples.
+- **Spore: Mushroom Pop.** Step off the wobbly ground before a giant mushroom pops up.
 - **Inferno: Fire Wall.** Jump over the flames!
+- **Cyclone: Lightning Clouds.** Get out from under the storm clouds.
 - **Toxic: Poison Gas.** Duck!
 - **Spike King: Spike Ball.** Jump over it, and again when it bounces back.
 

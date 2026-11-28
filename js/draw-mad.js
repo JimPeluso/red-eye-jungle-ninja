@@ -49,6 +49,35 @@ const LOOKS = {
   }, // Crystal
   firewall: { draw: fireWall, cols: ['#e8481c', '#ff9f43', '#ffe14d'] }, // Inferno
   gas: { glow: '150, 230, 80', cols: ['#1f4a0a', '#6cc22e', '#d4ff8a'], draw: cloud, bubbles: true }, // Toxic
+  // geysers: glow is the colour of the spot on the ground ('r, g, b'), cols edge, body, middle and core
+  lava: {
+    draw: drawGeyser,
+    glow: '255, 120, 40',
+    cols: ['#2a0804', '#e8481c', '#ff9f43', '#ffe14d'],
+    bubbles: true, // the ground bubbles (or, without this, ripples)
+    shake: 6,
+    bits: ['#ff6a2a', '#ffd24a', '#e8481c'],
+    sound: 'whoosh',
+  }, // Magma
+  geyser: {
+    draw: drawGeyser,
+    glow: '50, 130, 210', // deep blue, so the white ripples show up on bright grass
+    cols: ['#1a3a5a', '#3a8ad0', '#86c8f0', '#ffffff'],
+    shake: 4,
+    bits: ['#86c8f0', '#ffffff', '#3a8ad0'],
+    sound: 'whoosh',
+  }, // Splash
+  // cols: outline, cap, cap shine, and the spots and stem
+  mushroom: {
+    draw: drawMushroom,
+    cols: ['#3a0a10', '#e84a50', '#ff8a8a', '#fff4e0'],
+    shake: 5,
+    dust: 8,
+    bits: ['#fff4e0', '#ff8a8a', '#e84a50'],
+    sound: 'boing',
+  }, // Spore
+  // cols: the cloud's edge, body and top
+  storm: { draw: drawStormCloud, cols: ['#2a3a4a', '#4a5a70', '#7a8aa0'], shake: 5, spark: true, sound: 'zap' }, // Cyclone
 };
 
 function drawZones() {
@@ -129,6 +158,264 @@ function drawLightning(z) {
     return;
   }
   if (up < z.act) bolt({ x: z.x, y: GY, life: Math.max(1, z.act - up) });
+}
+
+/** The top half of an ellipse, sitting on y: a bump coming up out of the ground. */
+function dome(x, y, rx, ry) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, Math.PI, 2 * Math.PI);
+  ctx.fill();
+}
+/** A spot on the ground, glowing in the look's colour and ringed so it shows up on any ground (steady, no flashing). */
+function groundGlow(z, rgb, k) {
+  ctx.fillStyle = `rgba(${rgb}, ${(0.15 + 0.35 * k).toFixed(3)})`;
+  ell(z.x, GY + 2, z.w / 2, 7);
+  ctx.strokeStyle = `rgba(${rgb}, ${(0.35 + 0.5 * k).toFixed(3)})`;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(z.x, GY + 2, z.w / 2, 8, 0, 0, 6.2832);
+  ctx.stroke();
+}
+/** How far a ground spot is up once it erupts: shoots up over 6 frames, then sinks back over the last 14. */
+const spotUp = z => Math.min(1, (z.t - z.warn) / 6) * Math.min(1, (z.warn + z.act + 14 - z.t) / 14);
+
+/* Magma's Lava Geysers and Splash's Geysers: the spot bubbles (lava) or ripples (water), more and more, and bulges
+   up just before it gushes. Then a column as wide as the spot shoots up, with a frothy top and drops falling off it,
+   and sinks back down. */
+function drawGeyser(z) {
+  const L = LOOKS[z.kind],
+    [edge, body, mid, core] = L.cols,
+    up = z.t - z.warn,
+    half = z.w / 2;
+  if (up < 0) {
+    const k = z.t / z.warn;
+    groundGlow(z, L.glow, k);
+    if (L.bubbles)
+      // bubbles that grow and pop, bigger as it gets closer
+      for (let i = 0; i < 5; i++) {
+        const f = ((z.t + i * 7) % 16) / 16,
+          r = f * (2 + 4 * k),
+          x = z.x + (i - 2) * half * 0.36;
+        ctx.fillStyle = edge;
+        circle(x, GY - f * 4, r + 1.5);
+        ctx.fillStyle = i % 2 ? mid : core;
+        circle(x, GY - f * 4, r);
+      }
+    else
+      // rings of ripples spreading out from the middle
+      for (let i = 0; i < 3; i++) {
+        const f = (z.t / 24 + i / 3) % 1;
+        ctx.strokeStyle = `rgba(255, 255, 255, ${((1 - f) * (0.45 + 0.5 * k)).toFixed(3)})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(z.x, GY + 2, half * (0.15 + 0.85 * f), 2 + 6 * f, 0, 0, 6.2832);
+        ctx.stroke();
+      }
+    if (-up <= 12) {
+      // it bulges up just before it gushes
+      const d = ((12 + up) / 12) * 14;
+      ctx.fillStyle = edge;
+      dome(z.x, GY - 2, half * 0.45 + 3, d + 3);
+      ctx.fillStyle = body;
+      dome(z.x, GY - 2, half * 0.45, d);
+      ctx.fillStyle = core;
+      ell(z.x - 4, GY - 2 - d * 0.6, 4, d * 0.15);
+    }
+    return;
+  }
+  const h = z.h * spotUp(z);
+  // its sides wobble a little as it gushes, and it narrows a bit towards the top
+  const side = (wide, s, i) => {
+    const y = (h * i) / 8;
+    return [z.x + s * wide * (1 - (0.12 * y) / z.h) + Math.sin(T * 0.45 + i * 0.9 + s) * 2.5, GY + 4 - y];
+  };
+  const column = (wide, c) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    for (let i = 0; i <= 8; i++) ctx.lineTo(...side(wide, -1, i));
+    for (let i = 8; i >= 0; i--) ctx.lineTo(...side(wide, 1, i));
+    ctx.closePath();
+    ctx.fill();
+  };
+  ctx.fillStyle = body;
+  dome(z.x, GY + 2, half + 10, 9); // a splash round its foot
+  column(half + 3, edge);
+  column(half, body);
+  column(half * 0.6, mid);
+  column(half * 0.25, core);
+  // the frothy top, bobbing
+  const top = GY + 4 - h,
+    froth = [
+      [-0.55, 4, 0.42],
+      [0.55, 4, 0.42],
+      [-0.2, -4, 0.48],
+      [0.25, -2, 0.44],
+    ];
+  for (const [c, grow] of [
+    [edge, 3],
+    [body, 0],
+  ])
+    froth.forEach(([dx, dy, r], i) => {
+      ctx.fillStyle = c;
+      circle(z.x + dx * half, top + dy + Math.sin(T * 0.4 + i * 1.7) * 2, r * half + grow);
+    });
+  ctx.fillStyle = mid;
+  circle(z.x - 4, top - 4, half * 0.3);
+  ctx.fillStyle = core;
+  circle(z.x - 8, top - 8, half * 0.14);
+  // drops falling off both sides
+  if (h > 30)
+    for (let i = 0; i < 6; i++) {
+      const f = ((up + i * 4) % 22) / 22,
+        s = i % 2 ? 1 : -1;
+      ctx.fillStyle = i % 3 ? body : mid;
+      circle(z.x + s * (half * 0.8 + f * 24), Math.min(GY, top + f * f * h), 4 - f * 2);
+    }
+}
+
+/* Spore's Mushroom Pop: the ground bulges into a bump that wobbles harder and harder, cracks, and puffs out spores;
+   just before it pops, the top of a red cap peeks out. Then a giant spotted mushroom springs up, boings, and sinks
+   back down. */
+function drawMushroom(z) {
+  const [edge, cap, shine, cream] = LOOKS[z.kind].cols,
+    up = z.t - z.warn,
+    half = z.w / 2;
+  if (up < 0) {
+    const k = z.t / z.warn,
+      wob = Math.sin(z.t * 0.55) * (0.05 + 0.15 * k), // a slow sway that grows, no flashing
+      rx = half * (0.6 + 0.4 * k) * (1 + wob),
+      ry = (3 + 11 * k) * (1 - wob),
+      [, l1, l2] = PAL.lip; // the bump is the ground's own colour, outlined so it shows
+    groundGlow(z, '232, 74, 80', k);
+    ctx.fillStyle = edge;
+    dome(z.x, GY - 4, rx + 2.5, ry + 2.5);
+    ctx.fillStyle = l1;
+    dome(z.x, GY - 4, rx, ry);
+    ctx.fillStyle = l2;
+    ell(z.x - rx * 0.35, GY - 4 - ry * 0.6, rx * 0.22, Math.max(1, ry * 0.18));
+    if (k > 0.25) {
+      // cracks in the bump
+      const c = Math.min(1, (k - 0.25) / 0.5);
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (const a of [-0.9, 0, 0.8]) {
+        ctx.moveTo(z.x + a * 4, GY - 4 - ry);
+        ctx.lineTo(z.x + a * (4 + rx * 0.5 * c), GY - 4 - ry * (1 - 0.6 * c));
+      }
+      ctx.stroke();
+    }
+    // spores puffing out
+    for (let i = 0; i < 4; i++) {
+      const f = ((z.t + i * 9) % 30) / 30;
+      ctx.fillStyle = `rgba(255, 244, 224, ${((1 - f) * (0.45 + 0.5 * k)).toFixed(3)})`;
+      circle(z.x + (i - 1.5) * 9 + Math.sin(f * 6 + i) * 3, GY - 4 - ry - f * 34, 3.4 - f * 1.6);
+    }
+    if (-up <= 12) {
+      // the top of the cap peeks out
+      const d = ((12 + up) / 12) * 10;
+      ctx.fillStyle = edge;
+      dome(z.x, GY - 4 - ry * 0.6, half * 0.5 + 3, d + 3);
+      ctx.fillStyle = cap;
+      dome(z.x, GY - 4 - ry * 0.6, half * 0.5, d);
+      ctx.fillStyle = cream;
+      circle(z.x - 5, GY - 4 - ry * 0.6 - d * 0.5, 2.5);
+    }
+    return;
+  }
+  const h = z.h * spotUp(z),
+    boing = 1 + 0.2 * Math.sin(up * 0.7) * Math.max(0, 1 - up / 24), // it springs like a jelly when it pops up
+    ch = Math.min(34, h * 0.4) * boing, // the cap's height
+    cw = (half + 6) * (1 + (1 - boing) * 0.8), // and half its width: wider when it squashes
+    base = GY + 4 - h + ch, // the bottom of the cap
+    sw = half * 0.36;
+  // the stem
+  ctx.fillStyle = edge;
+  rr(z.x - sw - 3, base - 6, 2 * sw + 6, GY + 10 - base, sw * 0.7);
+  ctx.fillStyle = cream;
+  rr(z.x - sw, base - 6, 2 * sw, GY + 10 - base, sw * 0.6);
+  ctx.fillStyle = 'rgba(160, 110, 90, 0.25)';
+  rr(z.x + sw * 0.2, base, sw * 0.6, GY - base, sw * 0.3);
+  // the cap: gills underneath, then the dome with its spots
+  ctx.fillStyle = edge;
+  ell(z.x, base, cw + 3, 8);
+  ctx.fillStyle = '#e8c8b8';
+  ell(z.x, base, cw * 0.9, 5);
+  ctx.fillStyle = edge;
+  dome(z.x, base, cw + 3, ch + 3);
+  ctx.fillStyle = cap;
+  dome(z.x, base, cw, ch);
+  ctx.fillStyle = shine;
+  ell(z.x - cw * 0.4, base - ch * 0.62, cw * 0.22, ch * 0.14);
+  ctx.fillStyle = cream;
+  for (const [dx, dy, r] of [
+    [-0.55, 0.3, 0.13],
+    [0.05, 0.72, 0.15],
+    [0.55, 0.35, 0.12],
+    [-0.15, 0.25, 0.09],
+  ])
+    ell(z.x + dx * cw, base - dy * ch, r * cw, r * cw * 0.75 * Math.min(1, ch / 20));
+}
+
+/* Cyclone's Lightning Clouds: a storm cloud gathers high over the spot, with rain falling from it, a slow glow
+   inside (no flashing) and its shadow ringed on the ground. Then lightning strikes down from the cloud, and it
+   shrinks away. */
+function drawStormCloud(z) {
+  const [dark, mid, light] = LOOKS[z.kind].cols,
+    up = z.t - z.warn,
+    k = Math.min(1, z.t / z.warn),
+    fade = up < 0 ? Math.min(1, z.t / 12) : Math.min(1, (z.warn + z.act + 14 - z.t) / 14),
+    s = up < 0 ? 0.3 + 0.7 * Math.min(1, z.t / 20) : fade, // the cloud grows as it gathers, then shrinks away
+    cy = GY - 290, // well above the high log (its top is 168px up)
+    puffs = [
+      [0, 0, 30],
+      [-30, 8, 22],
+      [30, 8, 22],
+      [-14, -16, 22],
+      [16, -14, 20],
+      [-46, 14, 14],
+      [46, 14, 14],
+    ];
+  ctx.save();
+  ctx.globalAlpha *= fade; // the shadow and the rain fade in and out; the cloud itself stays solid
+  groundGlow(z, '60, 80, 120', k); // the cloud's shadow
+  if (up < 0) {
+    // rain falling from the cloud onto the spot
+    ctx.strokeStyle = 'rgba(150, 175, 220, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    const fall = GY - cy - 34;
+    for (let i = 0; i < 6; i++) {
+      const x = z.x - z.w / 2 + 8 + (i * (z.w - 16)) / 5,
+        y = cy + 24 + ((z.t * 6 + i * 37) % fall);
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 3, y + 12);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  // each layer of the cloud is one shape: its edge, its body, and the light on top
+  const layer = (c, list, dx0, dy0, grow, size) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    for (const [dx, dy, r] of list) {
+      const x = z.x + (dx + dx0) * s,
+        y = cy + (dy + dy0) * s;
+      ctx.moveTo(x + (r * size + grow) * s, y);
+      ctx.arc(x, y, (r * size + grow) * s, 0, 6.2832);
+    }
+    ctx.fill();
+  };
+  layer(dark, puffs, 0, 0, 3, 1);
+  layer(mid, puffs, 0, 0, 0, 1);
+  layer(light, puffs.slice(0, 5), -4, -6, 0, 0.45);
+  if (up < 0) {
+    ctx.fillStyle = `rgba(255, 240, 150, ${(0.1 + 0.3 * k * (0.75 + 0.25 * Math.sin(z.t * 0.15))).toFixed(3)})`;
+    ell(z.x, cy + 8 * s, 24 * s, 12 * s);
+  }
+  if (up >= 0 && up < z.act) bolt({ x: z.x, y: GY, top: cy + 20, life: Math.max(1, z.act - up) });
 }
 
 /* Sky drops (Fire Rain, Cave-in): a shadow grows on the ground with bits trickling down onto it, then the thing
