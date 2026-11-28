@@ -1,5 +1,6 @@
 // The newer snakes, kinds 11-15 (js/snake-kinds.js): Drop, Spring, Fire, Shield and Ghost snakes.
 // Each test puts one snake on Level 1's first stretch of ground and checks its warning, its attack and how to beat it.
+// Also: enemy health (ENEMY_HP in js/state.js).
 import { test, expect, openGame, tick, shot } from './helpers.mjs';
 
 /** Level 1 with only the given snakes, and Red Eye standing at x. Returns nothing; read state with snake(page). */
@@ -26,6 +27,11 @@ const moveTo = (page, x, inv = 1e6) =>
     },
     { x, inv },
   );
+/** Whether the snake has lost any health. */
+const hurt = async (page, i = 0) => {
+  const s = await snake(page, i);
+  return s.hp < s.mhp;
+};
 /** Swings the sword until the snake is beaten (or 6 tries), facing it from where Red Eye stands. */
 async function slash(page, times = 6) {
   for (let i = 0; i < times && (await snake(page)).alive; i++) {
@@ -117,18 +123,18 @@ test('Shield Snake: the sword and stars clang off its front, but its back can be
   await page.keyboard.press('KeyZ');
   await tick(page, 10);
   await shot(page, testInfo, 'shield-snake-clang');
-  expect((await snake(page)).hp, 'sword from the front: clang').toBe(2.2);
+  expect(await hurt(page), 'sword from the front: clang').toBe(false);
   await tick(page, 20);
   await page.keyboard.press('KeyX');
   await tick(page, 12);
-  expect((await snake(page)).hp, 'star from the front: clang').toBe(2.2);
+  expect(await hurt(page), 'star from the front: clang').toBe(false);
   // jump over it: from behind (it's still facing left), before it turns round
   await moveTo(page, 660);
   await page.evaluate(() => (__t.p.face = -1));
   await tick(page, 16); // the clang's short invincibility wears off
   await page.keyboard.press('KeyZ');
   await tick(page, 8);
-  expect((await snake(page)).hp, 'sword in the back hurts it').toBeLessThan(2.2);
+  expect(await hurt(page), 'sword in the back hurts it').toBe(true);
 });
 
 test('Ghost Snake: when faded it can neither hurt nor be hurt; when solid it can', async ({ page }, testInfo) => {
@@ -146,7 +152,7 @@ test('Ghost Snake: when faded it can neither hurt nor be hurt; when solid it can
   await page.evaluate(() => (__t.p.face = 1));
   await page.keyboard.press('KeyZ');
   await tick(page, 10);
-  expect((await snake(page)).hp, 'the sword goes straight through it').toBe(2.2);
+  expect(await hurt(page), 'the sword goes straight through it').toBe(false);
   // solid again: phase 20
   await page.evaluate(() => {
     const s = __t.snakes[0];
@@ -156,6 +162,32 @@ test('Ghost Snake: when faded it can neither hurt nor be hurt; when solid it can
   await tick(page, 2);
   await shot(page, testInfo, 'ghost-snake-solid');
   expect(await slash(page), 'beaten while solid').toBe(false);
+});
+
+test('enemies have 30% more health: the sword beats a snake in the same hits, a green snake takes 2 stars', async ({
+  page,
+}) => {
+  const only = k =>
+    page.evaluate(k => {
+      __t.snakes.length = 0;
+      __t.snakes.push(__t.mkSnake([600, 400, 800, 460, 0.01, k], 0));
+    }, k);
+  await arena(page, [], 540);
+  await only(0);
+  await page.evaluate(() => (__t.p.face = 1));
+  await page.keyboard.press('KeyX');
+  await tick(page, 45);
+  expect((await snake(page)).alive, 'one star: the green snake is still there').toBe(true);
+  await page.keyboard.press('KeyX');
+  await tick(page, 45);
+  expect((await snake(page)).alive, 'two stars beat it').toBe(false);
+  await only(0);
+  expect(await slash(page, 1), 'one sword hit still beats a green snake').toBe(false);
+  await only(2);
+  expect(await slash(page, 1), 'a spitter is still there after one sword hit').toBe(true);
+  expect(await slash(page, 1), 'and two beat it').toBe(false);
+  const max = await page.evaluate(() => [0, 5, 7].map(i => (__t.startBoss(i), __t.B.max)));
+  expect(max, 'Moss, Master Fang and the Spike King').toEqual([39, 104, 182]);
 });
 
 test('all five new snakes are placed in the levels', async ({ page }) => {
