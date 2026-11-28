@@ -233,6 +233,7 @@ function render() {
   ctx.restore();
   layer(0.9, 312, CF, canopy);
   layer(1.2, 820, VN, vine);
+  if (boss && B && B.night) drawNight();
   if (flash > 0) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = 'rgba(255,255,235,' + ((flash / 14) * 0.65).toFixed(3) + ')';

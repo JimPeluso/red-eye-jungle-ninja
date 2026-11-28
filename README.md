@@ -61,9 +61,11 @@ When a boss gets mad (half health), it has its own special move. Watch for the w
 - **Dune: Sandstorm.** Duck, fast!
 - **Crystal: Crystal Rain.** Stay out of the shadows (they're close together).
 - **Bolt: Thunder Clap.** Jump both rings of lightning!
+- **Dusk: Nightfall.** It gets dark! Follow the fireflies and stand in their light before the shadow thorns shoot up.
 - **Splash: Geysers.** Step off the ripples.
 - **Spore: Mushroom Pop.** Step off the wobbly ground before a giant mushroom pops up.
 - **Nightshade: Shadow Snakes.** Jump the three snakes that slither out of the dark pool!
+- **Goldscale: Coin Storm.** Stay out of the shadows, then grab the coins. They go in the gold pot, and you win it when you beat Goldscale!
 - **Inferno: Fire Wall.** Jump over the flames!
 - **Cyclone: Lightning Clouds.** Get out from under the storm clouds.
 - **Toxic: Poison Gas.** Duck!

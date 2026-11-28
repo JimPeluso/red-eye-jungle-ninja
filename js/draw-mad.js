@@ -1,5 +1,5 @@
 /* Drawing the mad moves: their looks (LOOKS), and each part's drawing: ground spots, sky drops, the big wave, the
-   sweep, the roller and the runners. */
+   sweep, the roller, the runners and the night. */
 'use strict';
 /* Looks: how each mad move looks and lands, by the name in its `look` (MAD in mad.js). A new move that reuses a part
    usually needs only a new look here: colours, and for something new one small drawing.
@@ -15,7 +15,8 @@
    - Roller: draw(w) draws it all.
    - Runners: draw(w) draws one: its warning where it sets off (while w.warn > 0), then on its way. When it sets off
      it lands like a ground spot (shake, dust, spark, bits, sound), plus bolt (lightning strikes there) and trail
-     (dust puffs as it goes). */
+     (dust puffs as it goes).
+   - Night: night: true; draw(z) draws one stretch of what comes up out of the ground, over the dark (drawNight). */
 const LOOKS = {
   vines: { draw: drawVines, shake: 6, dust: 10, sound: 'whoosh' }, // Moss
   lightning: { draw: drawLightning, shake: 5, spark: true, sound: 'zap' }, // Thunder
@@ -110,12 +111,28 @@ const LOOKS = {
   }, // Bolt
   // cols: outline, body, glow (a bright outline, so they show up on a night level)
   shade: { draw: drawShade, cols: ['#05081a', '#24346a', '#b0ff6a'], sound: 'hiss' }, // Nightshade
+  gold: {
+    ring: '255, 214, 90', // glints of gold
+    draw: drawBigCoin,
+    shake: 4,
+    dust: 6,
+    bits: ['#ffc928', '#d98a0b', '#fff3b0'],
+    sound: 'clang',
+  }, // Goldscale
+  // cols: thorn, its edge, the glow at its tip, the row behind
+  thorns: {
+    draw: drawThorns,
+    night: true,
+    cols: ['#1e1038', '#8a66d8', '#e0ccff', '#0d0720'],
+    shake: 8,
+    sound: 'thud',
+  }, // Dusk
 };
 
 function drawZones() {
   for (const z of zones)
     if (z.sky) drawSkyDrop(z, LOOKS[z.kind]);
-    else LOOKS[z.kind].draw(z);
+    else if (!LOOKS[z.kind].night) LOOKS[z.kind].draw(z); // Nightfall's thorns are drawn over the dark (drawNight)
 }
 /* Moss's Vine Grab: a patch of leaves that rustles harder as the vines get closer, then four vines shoot up,
    sway, and sink back down. */
@@ -524,6 +541,24 @@ function drawCrystal(x, y) {
   ctx.fill();
   ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
   ell(x - 4, y - 12, 2, 5);
+}
+/** Coin Storm: a big gold coin (the little coins' look, bigger), spinning as it falls. */
+function drawBigCoin(x, y) {
+  const s = Math.max(0.25, Math.abs(Math.cos(T * 0.12 + x * 0.02)));
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, 1);
+  ctx.fillStyle = '#7a4a05';
+  circle(0, 0, 21);
+  ctx.fillStyle = '#d98a0b';
+  circle(0, 0, 19);
+  ctx.fillStyle = '#ffc928';
+  circle(0, 0, 14.5);
+  ctx.fillStyle = '#a8650a';
+  ctx.fillRect(-5, -5, 10, 10);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+  circle(-7, -7, 3);
+  ctx.restore();
 }
 function drawFireball(x, y) {
   ctx.fillStyle = '#e8481c';
@@ -1037,5 +1072,152 @@ function drawShade(w) {
     ctx.moveTo(head - 25, GY - 12);
     ctx.lineTo(head - 28, GY - 9);
     ctx.stroke();
+  }
+}
+
+/* ---------- the night (Dusk's Nightfall) ----------
+   One dark layer over the whole screen with soft holes in it: Red Eye's glow, the boss's head, any snakes and the
+   safe spots. It's drawn small (NIGHT_W px wide) on a canvas of its own and stretched over the screen, which softens
+   the edges of the holes for free: no shadows, and no big gradients on the screen itself. Over it: the safe spots'
+   glow on the ground, the thorns, the fireflies and the boss's glowing eye. render() calls it last, over the canopy.
+   Cost, measured without a graphics chip (the tests' browsers): WebKit about +4 ms a frame, Chromium more. On the
+   iPad the stretching is done by the graphics chip, so it should be much less: check with ?fps (CLAUDE.md). If it
+   ever needs to be cheaper: cutting the holes straight out of the dark in a few see-through layers (even-odd fills)
+   measured +0.7 ms in WebKit, but the edges of the light come out as hard rings. */
+const NIGHT_W = 160;
+let nightCv = null,
+  nightCx = null;
+function drawNight() {
+  const n = B.night,
+    k = nightDark(n),
+    lit = Math.min(1, Math.max(0, (n.t - 18) / 30)); // the spots light up as the fireflies get there
+  if (!nightCv) {
+    nightCv = document.createElement('canvas');
+    nightCx = nightCv.getContext('2d');
+  }
+  const c = nightCx,
+    f = NIGHT_W / viewW,
+    H = Math.max(1, Math.round((WH - TOP) * f));
+  if (nightCv.width !== NIGHT_W || nightCv.height !== H) {
+    nightCv.width = NIGHT_W;
+    nightCv.height = H;
+  }
+  c.globalCompositeOperation = 'source-over';
+  c.clearRect(0, 0, NIGHT_W, H);
+  c.fillStyle = `rgba(4, 6, 26, ${(0.92 * k).toFixed(3)})`;
+  c.fillRect(0, 0, NIGHT_W, H);
+  c.globalCompositeOperation = 'destination-out';
+  const holes = [
+    [p.x + p.w / 2, p.y + 28, 95, 1],
+    [B.hx - 10, B.hy, 70, 0.6],
+    ...snakes.filter(q => q.alive).map(q => [q.x, q.y - 16, 50, 0.7]), // so a snake can't sneak up in the dark
+    ...n.spots.map(x => [x, GY - 40, n.w / 2 + 36, lit]),
+  ];
+  for (const [x, y, r, a] of holes) {
+    if (a <= 0) continue;
+    const X = (x - cam) * f,
+      Y = (y - TOP) * f,
+      R = r * f,
+      g = c.createRadialGradient(X, Y, 0, X, Y, R);
+    g.addColorStop(0, `rgba(0, 0, 0, ${a})`);
+    g.addColorStop(0.5, `rgba(0, 0, 0, ${(a * 0.8).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = g;
+    c.fillRect(X - R, Y - R, 2 * R, 2 * R);
+  }
+  ctx.drawImage(nightCv, 0, TOP, viewW, WH - TOP);
+  ctx.save();
+  ctx.translate(-cam, 0);
+  // the safe spots glow on the ground, exactly as wide as the gaps in the thorns
+  ctx.fillStyle = `rgba(220, 255, 140, ${(0.35 * lit * k).toFixed(3)})`;
+  for (const x of n.spots) ell(x, GY + 3, n.w / 2, 7);
+  for (const z of zones) if (LOOKS[z.kind].night) LOOKS[z.kind].draw(z);
+  fireflies(n);
+  if (B.st !== 'defeat') {
+    ctx.fillStyle = `rgba(255, 80, 60, ${(0.3 * k).toFixed(3)})`;
+    circle(B.hx - 24, B.hy + 1, 14); // its eye glows
+  }
+  ctx.restore();
+}
+/** Nightfall's fireflies: they fly out from Red Eye in a little arc to the safe spots and circle there, glowing
+    steadily (never blinking), until the thorns have gone. Then they float away. */
+function fireflies(n) {
+  const per = 7,
+    away = Math.max(0, n.t - n.lift) / NIGHT_OUT;
+  if (away >= 1) return;
+  n.spots.forEach((sx, s) => {
+    for (let i = 0; i < per; i++) {
+      const j = s * per + i,
+        u = Math.min(1, Math.max(0, (n.t - 4 - i * 3) / 34)),
+        e = u * u * (3 - 2 * u),
+        a = T * 0.06 * (j % 2 ? 1 : -1) + j * 2.4,
+        tx = sx + Math.cos(a) * n.w * 0.32,
+        ty = GY - 30 - hh(j) * 44 + Math.sin(a * 1.3) * 10,
+        ox = n.x + (hh(j + 7) - 0.5) * 50,
+        oy = n.y + (hh(j + 3) - 0.5) * 40,
+        x = ox + (tx - ox) * e + Math.sin(T * 0.11 + j) * 3,
+        y = oy + (ty - oy) * e - Math.sin(e * Math.PI) * 50 - away * 90;
+      ctx.fillStyle = `rgba(220, 255, 120, ${(0.25 * (1 - away)).toFixed(3)})`;
+      circle(x, y, 8);
+      ctx.fillStyle = `rgba(246, 255, 170, ${(1 - away).toFixed(3)})`;
+      circle(x, y, 2.6);
+    }
+  });
+}
+/* Nightfall's shadow thorns, a wall of them: in the last 36 frames of the warning their tips poke up all along the
+   stretch; then they shoot up, taller than a jump, and sink back down. A shorter, darker row stands behind, and each
+   front thorn has two little barbs. */
+function drawThorns(z) {
+  const [dark, edge, tip, back] = LOOKS[z.kind].cols,
+    up = z.t - z.warn,
+    n = Math.max(1, Math.round(z.w / 24)),
+    gap = z.w / n,
+    top = up < 0 ? 12 * (1 - -up / 36) : z.h * spotUp(z);
+  if (top <= 0.5) return;
+  ctx.lineJoin = 'round';
+  const thorn = (x, h, bw, lean) => {
+    ctx.beginPath();
+    ctx.moveTo(x - bw, GY + 2);
+    ctx.quadraticCurveTo(x - bw * 0.3, GY - h * 0.55, x + lean, GY - h);
+    ctx.quadraticCurveTo(x + bw * 0.3, GY - h * 0.55, x + bw, GY + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  };
+  ctx.fillStyle = back;
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = 1.5;
+  for (let i = 1; i < n; i++) {
+    const x = z.x - z.w / 2 + gap * i;
+    thorn(x, top * (0.62 + 0.12 * hh(Math.round(x) * 0.71)), gap * 0.5, 0);
+  }
+  for (let i = 0; i < n; i++) {
+    const x = z.x - z.w / 2 + gap * (i + 0.5),
+      r = hh(Math.round(x) * 0.37),
+      h = top * (up < 0 ? 0.6 + 0.4 * r : 0.82 + 0.18 * r),
+      lean = (r - 0.5) * 12 * (h / z.h),
+      bw = gap * 0.62;
+    ctx.fillStyle = dark;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 2;
+    thorn(x, h, bw, lean);
+    if (h > 60)
+      for (const [q, side] of [
+        [0.38, r < 0.5 ? 1 : -1],
+        [0.62, r < 0.5 ? -1 : 1],
+      ]) {
+        // a barb: on the thorn's side at height q, pointing up and out
+        const y = GY - h * q,
+          sx = x + lean * q + side * bw * 0.42 * (1 - q);
+        ctx.beginPath();
+        ctx.moveTo(sx, y + 7);
+        ctx.lineTo(sx + side * 13, y - 13);
+        ctx.lineTo(sx - side * 1, y - 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    ctx.fillStyle = tip;
+    circle(x + lean, GY - h + 2, 2.4);
   }
 }

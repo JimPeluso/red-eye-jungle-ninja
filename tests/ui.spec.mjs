@@ -591,3 +591,15 @@ test.describe('security', () => {
     }
   });
 });
+
+test('the try-it helpers on this computer: ?mad=15 starts Dusk one hit from mad, ?fps adds the frame rate', async ({
+  page,
+}) => {
+  await openGame(page, { query: '?test&mad=15&fps' });
+  await page.locator('#goT').click();
+  await tick(page, 2);
+  expect(
+    await page.evaluate(() => [__t.mode, __t.li, __t.B.cfg.name, __t.B.hp === Math.floor(__t.B.max / 2) + 1]),
+  ).toEqual(['play', 14, 'Dusk', true]);
+  await expect(page.locator('.fps')).toHaveCount(1);
+});

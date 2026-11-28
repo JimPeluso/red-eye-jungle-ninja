@@ -163,9 +163,11 @@ const MOVES = [
   [12, 'Dune', 'Sandstorm!', 'duck'],
   [13, 'Crystal', 'Crystal Rain!', 'walk'],
   [14, 'Bolt', 'Thunder Clap!', 'jump', { at: 92, times: 2, x: 300 }],
+  [15, 'Dusk', 'Nightfall!', 'walk'],
   [16, 'Splash', 'Geysers!', 'walk'],
   [17, 'Spore', 'Mushroom Pop!', 'walk'],
   [18, 'Nightshade', 'Shadow Snakes!', 'jump', { at: 46, times: 3, x: 300 }],
+  [19, 'Goldscale', 'Coin Storm!', 'walk'],
   [20, 'Inferno', 'Fire Wall!', 'jump', { at: 46, times: 1 }],
   [21, 'Cyclone', 'Lightning Clouds!', 'walk'],
   [22, 'Toxic', 'Poison Gas!', 'duck'],
@@ -228,3 +230,122 @@ for (const [n, boss, move, how, opts] of MOVES)
       expect(after, 'the sword hits the dazed boss').toBeLessThan(before);
     });
   });
+
+// Goldscale's Coin Storm (Level 19): the little coins go into the gold pot, which is paid out only when Goldscale is
+// beaten, at most 10 a fight (Dad's rule, so "Try again" and the move coming back can't be used to farm coins).
+/** Waits out the Coin Storm going on now with Red Eye safe, then grabs every little coin it left. Returns [how many
+    he grabbed, the pot, his coins]. */
+const grabStorm = page =>
+  page.evaluate(() => {
+    const t = __t,
+      loose = () => t.coins.filter(c => c.pot && !c.got);
+    t.p.inv = 1e6;
+    for (let i = 0; i < 300 && (t.zones.length || loose().some(c => !c.landed)); i++) t.step();
+    let got = 0;
+    for (const c of loose()) {
+      t.respawnAt(c.x - 17, 460);
+      t.p.inv = 1e6;
+      for (let i = 0; i < 2; i++) t.step();
+      got += c.got ? 1 : 0;
+    }
+    return [got, t.B.pot, t.p.coins];
+  });
+/** Makes Goldscale do the Coin Storm again now, then grabStorm. */
+const nextStorm = async page => {
+  expect(await page.evaluate(() => (__t.B.madIn = 1))).toBe(1);
+  expect(await nextAttack(page)).toBe('mad');
+  return grabStorm(page);
+};
+
+test('Coin Storm: the coins go into the gold pot, at most 10 a fight, paid out only when Goldscale is beaten', async ({
+  page,
+}, testInfo) => {
+  expect(await madBoss(page, 19)).toBe('Coin Storm!');
+  const start = await page.evaluate(() => __t.p.coins),
+    drops = await page.evaluate(() => __t.zones.length);
+  await tick(page, 1);
+  await expect(page.locator('#pot'), 'the pot shows up in the HUD').toBeVisible();
+  await expect(page.locator('#hpot')).toHaveText('0/10');
+  const [got, pot, coins] = await grabStorm(page);
+  await tick(page, 1);
+  await shot(page, testInfo, 'coin-storm-pot');
+  expect(got, 'each big coin bursts into 2 little ones').toBe(2 * drops);
+  expect([pot, coins], 'they went into the pot, not his coins').toEqual([got, start]);
+  await expect(page.locator('#hpot')).toHaveText(`${pot}/10`);
+  let total = pot;
+  for (let i = 0; i < 4; i++) {
+    const [more, inPot, mine] = await nextStorm(page);
+    total += more;
+    expect([inPot, mine], 'into the pot, never more than 10').toEqual([Math.min(10, total), start]);
+  }
+  expect(total, 'the pot is full').toBe(10);
+
+  // "Try again" (a fresh fight, which is what retry() does in a boss fight): the pot is gone, and nothing was paid
+  await page.evaluate(() => __t.startBoss(__t.LEVELS[18].boss));
+  await tick(page, 1);
+  await expect(page.locator('#pot')).toBeHidden();
+  expect(await page.evaluate(() => __t.p.coins)).toBe(start);
+
+  // beating Goldscale pays the pot out
+  await tick(page, 130);
+  await makeMad(page);
+  expect(await nextAttack(page)).toBe('mad');
+  const [, paid] = await grabStorm(page);
+  await page.evaluate(() => {
+    __t.B.hp = 1;
+    __t.bossHit(1);
+  });
+  await tick(page, 1);
+  expect(await page.evaluate(() => __t.p.coins), 'the pot is paid out').toBe(start + paid);
+  await expect(page.locator('#pot')).toBeHidden();
+});
+
+// Dusk's Nightfall (Level 15): the dark, the fireflies and the safe spots.
+/** Starts Nightfall again with Red Eye standing at x (feet at y), or moved into the first safe spot as soon as it
+    starts, then plays it out with him standing still. Returns [hearts lost, how dark it got each frame]. */
+const nightAt = (page, { x = 120, y = 460, spot = false }) =>
+  page.evaluate(
+    ({ x, y, spot }) => {
+      const t = __t;
+      t.zones.length = 0;
+      t.B.night = null;
+      t.respawnAt(x, y);
+      for (let i = 0; i < 3; i++) t.step(); // he lands
+      Object.assign(t.B, { st: 'idle', t: 1, madIn: 1 });
+      t.step();
+      if (t.B.st !== 'mad') return [null, []];
+      if (spot) t.respawnAt(t.B.night.spots[0] - 17, 460);
+      t.p.inv = 0; // respawning makes him invincible for a moment
+      const hearts = t.p.hearts,
+        dark = [];
+      for (let i = 0; i < 400 && t.B.night; i++) {
+        dark.push(t.nightDark(t.B.night));
+        t.step();
+      }
+      return [hearts - t.p.hearts, dark];
+    },
+    { x, y, spot },
+  );
+
+test('Nightfall: the dark falls and lifts gently, the fireflies lead away from Red Eye, and only their light is safe', async ({
+  page,
+}, testInfo) => {
+  expect(await madBoss(page, 15)).toBe('Nightfall!');
+  const { spots, at } = await page.evaluate(() => ({ spots: __t.B.night.spots, at: __t.p.x + 17 }));
+  expect(spots.length, 'two safe spots').toBe(2);
+  for (const x of spots) expect(Math.abs(x - at), 'not where Red Eye stands').toBeGreaterThanOrEqual(150);
+  await tick(page, 60);
+  await shot(page, testInfo, 'nightfall-fireflies');
+
+  // standing in the fireflies' light all the way through: safe, and the dark never changes in a flash
+  const [lost, dark] = await nightAt(page, { spot: true });
+  expect(lost, 'safe in the light').toBe(0);
+  expect(Math.max(...dark), 'it gets dark').toBeGreaterThan(0.99);
+  const jumps = dark.slice(1).map((d, i) => Math.abs(d - dark[i]));
+  expect(Math.max(...jumps), 'no flash: at most 1/30 darker or lighter a frame').toBeLessThanOrEqual(1 / 30 + 1e-9);
+  expect(dark.at(-1), 'and it lifts again').toBeLessThan(0.05);
+
+  // the thorns reach the high log (168px up), so the light is the way to dodge
+  const [onLog] = await nightAt(page, { x: 300, y: 292 });
+  expect(onLog, 'the high log is not safe').toBe(1);
+});

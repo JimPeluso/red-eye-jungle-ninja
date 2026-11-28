@@ -78,6 +78,10 @@ There's **no build step**.
 **Run it**
 - Double-click `index.html`, or `./dev npm run serve` and go to <http://localhost:8000>.
 - To try it on the iPad before pushing: serve it and open `http://<laptop-ip>:8000` on the same Wi-Fi.
+- Two helpers that only work from this computer's server (or a local file), never on the live site:
+  - `?mad=15`: Play starts Level 15's boss fight with the boss one hit from getting mad, to try a mad move fast.
+  - `?fps`: the frame rate at the top of the screen, and the lowest it got while a Nightfall was dark. Use it for
+    the iPad frame-rate check: `http://<laptop-ip>:8000/?mad=15&fps`.
 
 **Test it**
 - `./dev npm test` runs everything (about 3 minutes): Chromium as a laptop with a keyboard, and WebKit (Safari's engine) as an iPad in landscape.
@@ -88,16 +92,16 @@ There's **no build step**.
 | `tests/smoke.spec.mjs` | Quick checks: the Rock Snake, the burrowing bosses (Ember, Shadow) go underground, burst up and can be hit while dazed, every level and boss starts, level flow (Master Fang → Level 11, final boss → "You beat the game!"), no two files declare the same top-level name. |
 | `tests/levels.spec.mjs` | The **level model** (below), one test per level: the boss gate can be reached, no dead ends, every coin, pouch and heart can be collected, checkpoints are safe, no snake patrols over a pit, sign text fits, builder rules. |
 | `tests/playthrough.spec.mjs` | A **bot** plays the real game from the title to "You beat the game!" and beats every boss with real hits. It also checks the model against the engine: both say the widest jumpable gap is 244px. |
-| `tests/mad.spec.mjs` | Mad moves: only once mad and then every 3rd attack, bosses without one just get angry, every move has a name, tip, part, look and sound, and every boss with one is in the test table (`MOVES`). For each move: the banner says how to dodge, the warning lasts at least 45 frames, standing still gets hit, a real dodge works, then the dazed boss can be hit. The dodges (walk to safe ground, a log, duck, jump it) are in `tests/dodges.mjs`, played with real key presses. |
+| `tests/mad.spec.mjs` | Mad moves: only once mad and then every 3rd attack, bosses without one just get angry, every move has a name, tip, part, look and sound, and every boss with one is in the test table (`MOVES`). For each move: the banner says how to dodge, the warning lasts at least 45 frames, standing still gets hit, a real dodge works, then the dazed boss can be hit. The dodges (walk to safe ground, a log, duck, jump it) are in `tests/dodges.mjs`, played with real key presses. Also Coin Storm's gold pot (at most 10, empty again after "Try again", paid out on the win) and Nightfall's dark (falls and lifts gently, safe only in the fireflies' light). |
 | `tests/finale.spec.mjs` | The big finish when a boss is beaten: dizzy, topples, the body pops tail to head, the win screen at 200 frames; a Thunder Strike can't restart it; Master Fang flies off; the final boss's sky fireworks and the champion screen at 270 frames. |
 | `tests/snakes.spec.mjs` | The newer snakes (11-15): each one's warning, attack and how it's beaten, that they're placed in the levels, and a "snake zoo" screenshot. |
 | `tests/save.spec.mjs` | Save and Continue: the checkpoint round trip, next level after a clear, leaving mid-boss, New game, beating the game clears the save, broken and tampered saves. |
-| `tests/ui.spec.mjs` | Every key; the iPad touch pads (no dead spots, sliding never sneaks, one-thumb sneak-walk, Sword-to-Jump roll and jump attack, touch timing help); the game controller (a pretend one); pause, saving, tampered saves, Game Over → Try again, the HUD, the boss-defeat regression, and security (no outside requests, no CSP violations, no test hook on the live site). |
+| `tests/ui.spec.mjs` | Every key; the iPad touch pads (no dead spots, sliding never sneaks, one-thumb sneak-walk, Sword-to-Jump roll and jump attack, touch timing help); the game controller (a pretend one); pause, saving, tampered saves, Game Over → Try again, the HUD, the boss-defeat regression, security (no outside requests, no CSP violations, no test hook on the live site), and the `?mad` and `?fps` try-it helpers. |
 
 - Every test fails on any page error or failed file load.
 - Tests use a seeded `Math.random` and Playwright's clock paused, so runs are identical. `tick(page, n)` in `tests/helpers.mjs` moves the game n frames (60 = 1 second). `run(page, n)` does the same without drawing: drawing an iPad-sized frame is slow in WebKit, so use `run`, or a loop inside `page.evaluate`, for anything longer than a few frames.
 - Screenshots go to `tests/shots/<browser>/` (gitignored). **Look at them after any visual change.** Tests prove things work, not that they look right.
-- The `?test` hook, `window.__t`, only exists when the page is opened from a local file or `localhost`, never on the live site. It has getters for `p`, `snakes`, `B`, `mode`, `li`, `lit`, `coins`, `LT`, `spits`, `waves`, `zones` and `parts`, the `key` and `tch` inputs, and `LEVELS`, `BOSSES`, `PALS`, `MAD`, `PARTS`, `LOOKS`, `moverBox`, `sfx`, `mkSnake`, `startLevel`, `startBoss`, `respawnAt`, `bossHit`, `unlocked`, `step` and `draw`.
+- The `?test` hook, `window.__t`, only exists when the page is opened from a local file or `localhost`, never on the live site. It has getters for `p`, `snakes`, `B`, `mode`, `li`, `lit`, `coins`, `LT`, `spits`, `waves`, `zones` and `parts`, the `key` and `tch` inputs, and `LEVELS`, `BOSSES`, `PALS`, `MAD`, `PARTS`, `LOOKS`, `moverBox`, `nightDark`, `sfx`, `mkSnake`, `startLevel`, `startBoss`, `respawnAt`, `bossHit`, `unlocked`, `step` and `draw`.
 
 **The level model** (`tests/model/`)
 - `measure.mjs` records Red Eye's jumps and falls frame by frame from the real `step()`, so changes to jumping or running are picked up automatically.
@@ -142,7 +146,7 @@ Rules that follow from that:
 | `js/sound.js` | All sound effects (`sfx.*`), synthesised with Web Audio. There are no sound files. |
 | `js/enemies.js` | `ebox` (hit boxes), `moveSnake` (behaviour per kind), `hitEnemy`, `kill`, `gain` (super meter) |
 | `js/player.js` | Shadow Clones, Thunder Strike, `hurt`, `fallen`, `over`, `levelClear`, `champ` |
-| `js/mad.js` | Mad moves: `MAD` (each boss's extra attack once it's mad: a part plus options), `PARTS` (spots, drops, wave, sweep, roller, runners), `getMad`, `startMad`, the dazed state, ground spots (`zones`: warn, then erupt; also the Fire Snake's flames), and the movers (`stepMover`, `moverBox`: the big wave, the sweep, the roller, the runners) |
+| `js/mad.js` | Mad moves: `MAD` (each boss's extra attack once it's mad: a part plus options), `PARTS` (spots, drops, wave, sweep, roller, runners, night), `getMad`, `startMad`, the dazed state, ground spots (`zones`: warn, then erupt; also the Fire Snake's flames), the movers (`stepMover`, `moverBox`: the big wave, the sweep, the roller, the runners), the night (`B.night`, `nightDark`) and the gold pot (`POT_MAX`, `potCoins`, `payPot`) |
 | `js/snake-kinds.js` | The newer snakes, kinds 11-15: `moveNewSnake`, `shieldFront`, `ghostFaded`, `clangOff` |
 | `js/boss.js` | Giant cobra AI: `pickAttack`, `summon`, `bossHit`, `bossStep` state machine, and the big finish when it's beaten (`startDefeat`, `defeatStep`, `popBody`) |
 | `js/duel.js` | Master Fang sword duel. **Not used** (he said "no duel"); kept switchable. |
@@ -150,7 +154,7 @@ Rules that follow from that:
 | `js/draw-world.js` | Drawing helpers (`rr`, `circle`, `ell`), trees, ground, water/lava/clouds, logs, signs, lanterns, gate, coins, items |
 | `js/draw-enemies.js` | `snake()` and the special snakes (`drawRock`, `twoHead`, flying wings) |
 | `js/draw-ninjas.js` | `fig()` (any ninja), `ninja()` (Red Eye), `fang()`, plus dormant evil-ninja and duel drawing |
-| `js/draw-mad.js` | Drawing the mad moves: `LOOKS` (each move's colours, drawing and how it lands, by name), then each part's drawing: Moss's leaves and vines, Thunder's crackling circles and lightning, the falling fireballs and rocks with their shadows, the big wave, Fang's sword wave, the Spike Ball, the runners (the Twister, Rex's waves of earth, Bolt's rings of lightning, the Shadow Snakes); also the Fire Snake's flames |
+| `js/draw-mad.js` | Drawing the mad moves: `LOOKS` (each move's colours, drawing and how it lands, by name), then each part's drawing: Moss's leaves and vines, Thunder's crackling circles and lightning, the falling fireballs and rocks with their shadows, the big wave, Fang's sword wave, the Spike Ball, the runners (the Twister, Rex's waves of earth, Bolt's rings of lightning, the Shadow Snakes), the big gold coins, and the night (`drawNight`: the dark, the fireflies, the shadow thorns); also the Fire Snake's flames |
 | `js/draw-snake-kinds.js` | Drawing the newer snakes: their colours (`NEW_SKIN`), the hanging Drop Snake, the coiling Spring Snake, flame crests, shields, ghost fading |
 | `js/draw-boss.js` | The giant cobra body (`bodyPts`) and head (with X eyes when beaten), temple walls and torches |
 | `js/render.js` | Lightning bolts, health bars, shock waves, grass, then `world()` and `render()` |
@@ -299,7 +303,7 @@ The hood markings are a ring and a diamond. They once looked like a second pair 
 
 Boss fight mechanics:
 - Every boss has a **phase 2** below half health: faster, more snakes.
-- **Mad moves** (`js/mad.js`): a boss with a `mad` field gets mad at phase 2. A banner names the move ("Moss is mad! Vine Grab!"), the move comes straight away, then every 3rd attack. The designer picked one for every boss (November 28, 2026); these are built so far, in level order:
+- **Mad moves** (`js/mad.js`): a boss with a `mad` field gets mad at phase 2. A banner names the move ("Moss is mad! Vine Grab!"), the move comes straight away, then every 3rd attack. The designer picked one for every boss (November 28, 2026), and every boss a level uses has its move now. In level order:
 
   | Boss | `mad` | Move | Warning | Dodge |
   |---|---|---|---|---|
@@ -317,17 +321,19 @@ Boss fight mechanics:
   | Rex (11) | `stomp` | **Rex Stomp** | the ground cracks, glows and bulges in front of Rex; he rears up, then stomps, three times | jump all three waves of earth (about 17 frames of slack each), or stand on a log |
   | Crystal (13) | `crystals` | **Crystal Rain** | shadows ringed in crystal light, closer together than Cave-in | stay out of the shadows |
   | Bolt (14) | `clap` | **Thunder Clap** | sparks crackle on a glowing ring in front of Bolt; he rears up, then slams down and lightning strikes, twice | jump both rings of lightning (about 17 frames of slack each), or stand on a log |
+  | Dusk (15) | `nightfall` | **Nightfall** | night falls: the screen goes dark (Red Eye's glow and Dusk's head still show) and fireflies fly from Red Eye to two safe spots, which light up | stand in the fireflies' light (the shadow thorns are taller than a jump and reach both logs) |
   | Splash (16) | `geysers` | **Geysers** | ripples spread on three wide spots, then they bulge | step off them (150px tall) |
   | Spore (17) | `mushrooms` | **Mushroom Pop** | the ground bulges and wobbles, cracks and puffs spores; a red cap peeks out | step off it (130px tall: no standing jump gets through) |
   | Nightshade (18) | `shadows` | **Shadow Snakes** | a dark pool spreads in front of Nightshade, with glowing eyes in it | jump the three snakes (about 16 frames of slack each), or stand on a log |
+  | Goldscale (19) | `coinstorm` | **Coin Storm** | four shadows grow, glinting gold, one after another; then big gold coins drop in | stay out of the shadows; then grab the little coins (below) |
   | Inferno (20) | `firewall` | **Fire Wall** | a row of flames rises behind Inferno | jump it (about 9 frames of slack), or stand on a log |
   | Cyclone (21) | `clouds` | **Lightning Clouds** | storm clouds gather high over three wide ringed spots, with rain | get out from under them (it can't be jumped) |
   | Toxic (22) | `gas` | **Poison Gas** | a green cloud forms, with a dashed line | duck (Sneak) |
   | Spike King (23) | `ball` | **Spike Ball** | poof, he curls into a spiky ball that shakes and growls | jump over it, there and back (it hurts at most once) |
 
-  **Still to build** (his picks, cheapest first; Dad's decisions in brackets):
-  - Coin Storm (Goldscale, 19). [The coins go into a pot shown on screen, paid out only when Goldscale is beaten, at most 10, so they can't be farmed with "Try again".]
-  - Nightfall (Dusk, 15): the screen goes dark and fireflies show the safe spots. [Check the frame rate on the real iPad before merging.]
+  **The gold pot** (Coin Storm; Dad's rule): each big coin bursts into 2 little coins, and the ones Red Eye grabs go into a pot shown in the HUD (`B.pot`, "3/10"), not into his coins. The pot is paid out when Goldscale is beaten ("Gold pot! +8"). At most `POT_MAX` (10) coins a fight: once the pot and the coins lying around add up to 10, the big coins leave no more. "Try again" starts a fresh fight with an empty pot. Without this he could farm coins, because a mad move comes back every 3rd attack and "Try again" keeps the coins he has.
+
+  **The dark** (Nightfall; Dad's rule: check the frame rate on the real iPad before merging, the same risk that sank the "realistic" art). It's one small canvas (160px wide) with soft holes in it (Red Eye's glow, the boss's head, snakes, the safe spots), stretched over the screen: one image a frame, with no shadows or big gradients (`drawNight`; its comment has the measurements and a cheaper fallback). It falls over 30 frames and lifts over 40, never in a flash.
 
   The banner's third line is the move's `tip`, how to dodge it ("Duck! (Sneak)").
 
@@ -336,11 +342,12 @@ Boss fight mechanics:
   | Part (`PARTS`) | What happens | Options | Used by |
   |---|---|---|---|
   | `spots` | ground spots (`zones`) appear around Red Eye, one right under him, warn, then erupt | `n`, `gap`, `w`, `h`, `act`, `stay` | Vine Grab, Lightning Call, Lava Geysers, Geysers, Mushroom Pop, Lightning Clouds |
-  | `drops` | shadows grow one after another, then something drops into each (zones with `sky: true`) | `n`, `gap` | Fire Rain, Cave-in, Crystal Rain |
+  | `drops` | shadows grow one after another, then something drops into each (zones with `sky: true`) | `n`, `gap`, `coins` (little coins each one bursts into, for the gold pot) | Fire Rain, Cave-in, Crystal Rain, Coin Storm |
   | `wave` | a big wave rises behind the boss, then rolls across (`waves`, `big: true`); can't be blocked | `h`, `speed` | Tidal Wave, Mud Wave, Fire Wall |
   | `sweep` | something forms in front of the boss, then flies across (`waves`, `sweep: true`) | `y` (70 = head height), `speed`, `sword` | Fang Slash, Poison Fog, Sandstorm, Poison Gas |
   | `roller` | the boss curls into a ball that rolls there and back (`waves`, `roll: true`) | `r`, `speed` | Spike Ball |
   | `runners` | things come along the ground from just in front of the boss, one after another, each with its own warning where it sets off (`waves`, `run: true`); sword and stars clang off them | `n`, `every` (frames between them), `w`, `h`, `speed`, `slam` (the boss rears up and stomps as each one goes) | Twister, Rex Stomp, Thunder Clap, Shadow Snakes |
+  | `night` | night falls (`B.night`, drawn by `drawNight`), fireflies fly from Red Eye to safe spots, then the ground everywhere else erupts (wide zones with a `night: true` look, drawn over the dark) | `n` (safe spots), `w`, `h`, `warn` (84 frames: longer, because it's dark), `act` | Nightfall |
 
   - A move only lists the options that differ from its part's `def`, plus `sound` (the `sfx` played when it starts).
   - `look` names an entry in `LOOKS` (`js/draw-mad.js`): its colours, its drawing and how it lands (shake, dust, bits, sound). The comment above `LOOKS` says what each part's looks need.
