@@ -68,6 +68,10 @@ const clampCam = v => {
 const rnd = (a, b) => a + Math.random() * (b - a);
 /* special snakes take 2 sword hits: the designer's rule is 10% more health than 2 hits */
 const TOUGH = [2, 3, 9, 10, 11, 12, 13, 14, 15];
+/* "30% more health" for every enemy, snakes and bosses (November 28, 2026). The sword still beats a snake in the
+   same number of hits; a basic snake now takes 2 stars or stomps. Set it back to 1 to undo. */
+const ENEMY_HP = 1.3;
+const snakeHp = k => (TOUGH.includes(k) ? 2.2 : 1) * ENEMY_HP;
 const mkSnake = ([x, a, b, y, sp, k0], i) => {
   const k = k0 >= 4 && k0 <= 6 ? [3, 2, 0][k0 - 4] : k0;
   return {
@@ -105,8 +109,8 @@ const mkSnake = ([x, a, b, y, sp, k0], i) => {
     alert: 0,
     dy: 0,
     vy: 0,
-    hp: TOUGH.includes(k) ? 2.2 : 1,
-    mhp: TOUGH.includes(k) ? 2.2 : 1,
+    hp: snakeHp(k),
+    mhp: snakeHp(k),
     inv: 0,
     cd: 40 + i * 17,
     spit: 0,
@@ -231,8 +235,8 @@ function startBoss(n) {
   B = {
     cfg,
     col: cfg.col,
-    hp: cfg.hp,
-    max: cfg.hp,
+    hp: Math.round(cfg.hp * ENEMY_HP),
+    max: Math.round(cfg.hp * ENEMY_HP),
     hx: 990,
     hy: GY - 130,
     from: 0,

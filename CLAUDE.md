@@ -240,6 +240,12 @@ Kinds 11-15 were added in November 2026 and are placed through the `NEW_SNAKES` 
 
 Health 2.2 for the special kinds comes from his rule: "special snakes have 10% more health" than 2 sword hits. Basic snakes take one hit.
 
+**Enemy health ×1.3.** On November 28, 2026 he asked for "30% more heath enmes", for snakes and bosses. One setting, `ENEMY_HP = 1.3` in `js/state.js`, multiplies the health in this table and the boss table below (set it to 1 to undo). In the game:
+- Basic snakes have 1.3 and special ones 2.86, so the sword (2 damage) still beats them in 1 and 2 hits.
+- A basic snake now takes **2 stars or 2 stomps**; special ones still take 3.
+- Sleeping snakes still die in one sneak attack.
+- `tests/snakes.spec.mjs` checks the numbers.
+
 **Adding a new snake kind:**
 1. In `mkSnake` (state.js), add a flag and its health (special kinds go in `TOUGH`). New kinds' movement goes in `js/snake-kinds.js` and their drawing in `js/draw-snake-kinds.js`.
 2. Give it a hit box in `ebox` (enemies.js).
@@ -268,6 +274,8 @@ Health 2.2 for the special kinds comes from his rule: "special snakes have 10% m
 The hood markings are a ring and a diamond. They once looked like a second pair of eyes, so keep them that way.
 
 **Bosses are referenced by index, so never reorder or delete entries. Add new bosses at the end.**
+
+The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`ENEMY_HP`, rounded), so Moss really has 39, Master Fang 104 and the Spike King 182.
 
 | Index | Boss | Level | Health |
 |---|---|---|---|
