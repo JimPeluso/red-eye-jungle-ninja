@@ -280,6 +280,7 @@ function startBoss(n) {
 function toTitle() {
   p = null;
   setLevel(0);
+  loadBank(); // coins grabbed since the last save aren't in the bank: they're back in the level on Continue
   go('title');
 }
 function respawnAt(x, y) {
@@ -303,9 +304,11 @@ function go(m) {
   mode = m;
   document.body.dataset.mode = m;
   for (const id of ['title', 'over', 'win', 'paused', 'champ']) $(id).hidden = id !== m;
+  $('shop').hidden = true; // the shop is a panel on the title screen (openShop)
   if (m === 'title') {
     chips();
     showContinue();
+    showBank();
   }
 }
 function showBanner(s, b, u, isBoss) {

@@ -390,7 +390,7 @@ function potCoins(x, n) {
 /** Red Eye grabs a little coin from a Coin Storm: into the pot. (Once the boss is beaten they're just coins.) */
 function grabPotCoin(c) {
   if (!B || B.pot == null) {
-    p.coins++;
+    earn(1);
     return;
   }
   if (!B.pot) pop(onScreen(c.x), c.y - 26, 'Into the pot!', '#ffc928');
@@ -399,7 +399,7 @@ function grabPotCoin(c) {
 /** The boss is beaten: the pot is paid out. */
 function payPot(b) {
   if (b.pot) {
-    p.coins += b.pot;
+    earn(b.pot);
     pop(onScreen(p.x + 17), p.y - 34, 'Gold pot! +' + b.pot, '#ffc928');
     sfx.chime();
   }

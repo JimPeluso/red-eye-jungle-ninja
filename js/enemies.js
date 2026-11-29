@@ -288,7 +288,7 @@ function kill(s) {
   if (boss && p.ammo < 6) pouches.push({ x: s.x, y: GY - 42, got: false });
   if (sneak) {
     p.sneaks++;
-    p.coins += 3;
+    earn(3);
     pop(s.x, s.y - 60, 'Sneak attack! +3', '#ffc928');
     sfx.chime();
   } else pop(s.x, s.y - (s.type >= 4 ? 84 : 52), s.type >= 4 ? 'Ninja down!' : 'Hiyah!', '#fff');

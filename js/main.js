@@ -113,7 +113,8 @@ function resume() {
   go('play');
 }
 function primary() {
-  if (mode === 'title' && readSave()) continueGame();
+  if (mode === 'title' && shopOpen()) closeShop();
+  else if (mode === 'title' && readSave()) continueGame();
   else if (mode === 'title' || mode === 'champ') newGame();
   else if (mode === 'win') nextFromWin();
   else if (mode === 'over') retry();
@@ -138,6 +139,11 @@ const KM = {
   KeyV: 'V',
 };
 addEventListener('keydown', e => {
+  if (mode === 'title' && shopOpen()) {
+    // in the shop, Enter and Space press the button you're on, like any web page; Escape goes back
+    if (e.code === 'Escape') closeShop();
+    return;
+  }
   if (e.code === 'KeyP' || e.code === 'Escape') {
     if (mode === 'play') pause();
     else if (mode === 'paused') resume();
@@ -307,7 +313,20 @@ $('goW').onclick = nextFromWin;
 $('goW2').onclick = () => startLevel(li);
 $('goC').onclick = toTitle;
 $('goP').onclick = resume;
-$('goQ').onclick = toTitle;
+/** "Quit to title" on the pause and Game Over screens. It saves first, like leaving the app: Continue comes back to
+    the last checkpoint (with full hearts after a Game Over), and the coins so far go in the piggy bank. */
+function quitToTitle() {
+  saveGame();
+  toTitle();
+}
+$('goQ').onclick = quitToTitle;
+$('goO2').onclick = quitToTitle;
+$('goS').onclick = () => {
+  initAudio();
+  openShop();
+};
+$('shopBack').onclick = closeShop;
+$('shopBuy').onclick = buyColour;
 $('pz').onclick = () => {
   if (mode === 'play') pause();
   else if (mode === 'paused') resume();
@@ -366,6 +385,12 @@ if (local && /[?&]test\b/.test(location.search))
     get parts() {
       return parts;
     },
+    get bank() {
+      return bank;
+    },
+    get wardrobe() {
+      return wardrobe;
+    },
     key,
     tch,
     gp,
@@ -378,6 +403,8 @@ if (local && /[?&]test\b/.test(location.search))
     LOOKS,
     moverBox,
     nightDark,
+    COLOURS,
+    wearing,
     sfx,
     mkSnake,
     startLevel,

@@ -249,5 +249,6 @@ function champ() {
   $('cH').textContent = p.hearts + ' of 6';
   $('cT').textContent = fmt(p.time);
   go('champ');
-  clearSave(); // the whole game is beaten: next time starts fresh
+  saveBank();
+  clearSave(); // the whole game is beaten: next time starts fresh (the piggy bank and colours are kept)
 }

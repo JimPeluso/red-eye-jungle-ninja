@@ -407,7 +407,7 @@ function step() {
     if (Math.abs(c.x - cx) < 26 && Math.abs(c.y - cy) < p.h / 2 + 12) {
       c.got = true;
       if (c.pot) grabPotCoin(c);
-      else p.coins++;
+      else earn(1);
       gain(1);
       sparkle(c.x, c.y);
       sfx.coin();
