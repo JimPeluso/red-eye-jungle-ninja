@@ -25,6 +25,8 @@ function hud() {
       '|' +
       (B ? B.hp : -1) +
       '|' +
+      (B && B.pot != null ? B.pot : -1) +
+      '|' +
       bn +
       '|' +
       li +
@@ -36,6 +38,9 @@ function hud() {
   hk = k;
   HE.forEach((h, i) => h.classList.toggle('off', i >= p.hearts));
   $('hc').textContent = p.coins;
+  const pot = boss && B && B.pot != null; // the gold pot (Coin Storm)
+  $('pot').hidden = !pot;
+  if (pot) $('hpot').textContent = B.pot + '/' + POT_MAX;
   $('ha').textContent = p.ammo;
   const sp = p.sp || 0;
   $('supfill').style.width = sp + '%';
@@ -372,6 +377,7 @@ if (local && /[?&]test\b/.test(location.search))
     PARTS,
     LOOKS,
     moverBox,
+    nightDark,
     sfx,
     mkSnake,
     startLevel,
@@ -385,5 +391,38 @@ if (local && /[?&]test\b/.test(location.search))
       hud();
     },
   };
+/* For trying things on the iPad from this computer's server (http://<laptop-ip>:8000), never on the live site:
+   ?mad=15 makes Play start Level 15's boss fight with the boss one hit from getting mad, and ?fps shows the frame
+   rate at the top (and the lowest it got while a Nightfall was dark). */
+const devHost = local || /^(10|192\.168)\./.test(location.hostname),
+  madLevel = devHost ? +(/[?&]mad=(\d+)/.exec(location.search) || [])[1] : 0;
+if (madLevel >= 1 && madLevel <= LEVELS.length)
+  $('goT').onclick = () => {
+    p = null;
+    mode = 'title';
+    startLevel(madLevel - 1);
+    startBoss(LEVELS[madLevel - 1].boss);
+    B.hp = Math.floor(B.max / 2) + 1;
+  };
+if (devHost && /[?&]fps\b/.test(location.search)) {
+  const el = document.createElement('div');
+  el.className = 'fps';
+  document.body.append(el);
+  let n = 0,
+    t0 = performance.now(),
+    low = Infinity;
+  const count = now => {
+    n++;
+    if (now - t0 >= 1000) {
+      const fps = Math.round((n * 1000) / (now - t0));
+      if (B && B.night) low = Math.min(low, fps);
+      el.textContent = fps + ' fps' + (low < Infinity ? ', lowest in the dark ' + low : '');
+      n = 0;
+      t0 = now;
+    }
+    requestAnimationFrame(count);
+  };
+  requestAnimationFrame(count);
+}
 toTitle();
 requestAnimationFrame(frame);

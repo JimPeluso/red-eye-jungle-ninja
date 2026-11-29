@@ -16,7 +16,8 @@
      n how many, gap px between them, w how wide, h how tall they erupt, act frames they can hurt, stay frames the
      boss stays mad after the warning. Dodge: step off them.
    - drops: shadows grow on the ground one after another, then something drops into each (zones with sky: true).
-     n how many, gap px between them. Dodge: stay out of the shadows.
+     n how many, gap px between them, coins how many little coins each one bursts into when it lands (Coin Storm:
+     they go into the gold pot, below). Dodge: stay out of the shadows.
    - wave: a big wave rises behind the boss during the warning, then rolls across the arena (a `waves` entry with
      big: true). It can't be blocked. h how tall, speed px per frame. Dodge: jump it, or stand on a log (Tide's is
      95px tall: a jump only just clears it, so its tip says to use a log).
@@ -30,6 +31,9 @@
      shows its own warning where it sets off, in front of the boss. n how many, every frames between them, w and h
      the part that hurts, speed px per frame, slam (the boss rears up and stomps as each one sets off). Sword and
      stars clang off them. Dodge: jump each one (or stand on a log).
+   - night: night falls over the arena (the screen goes dark: drawNight() in draw-mad.js), fireflies fly out from
+     Red Eye to n safe spots, w px wide, then the ground everywhere else erupts (zones, h tall, for act frames). warn
+     frames of warning: longer than the others, because it's dark. Dodge: follow the fireflies.
    Movers (wave, sweep, roller, runners) are moved by stepMover(). A move hurts at most once, however many movers
    it has. */
 const MAD = {
@@ -139,6 +143,9 @@ const MAD = {
     slam: true,
     sound: 'thunder',
   },
+  // Dusk (15): night falls, fireflies fly from Red Eye to two safe spots, then shadow thorns shoot up everywhere
+  // else. They're taller than a jump and reach past both logs, so the fireflies' light is the way to dodge
+  nightfall: { name: 'Nightfall!', tip: 'Follow the fireflies!', part: 'night', look: 'thorns' },
   // Nightshade (18): three shadow snakes slither out of a dark pool
   shadows: {
     name: 'Shadow Snakes!',
@@ -151,10 +158,20 @@ const MAD = {
     speed: 5,
     sound: 'hiss',
   },
+  // Goldscale (19): big gold coins drop into the shadows, then each bursts into 2 little coins to grab. They go into
+  // the gold pot, paid out when Goldscale is beaten
+  coinstorm: {
+    name: 'Coin Storm!',
+    tip: 'Dodge the shadows, then grab the coins!',
+    part: 'drops',
+    look: 'gold',
+    coins: 2,
+    sound: 'chime',
+  },
 };
 const PARTS = {
   spots: { def: { n: 3, gap: 210, w: 70, h: 100, act: 14, stay: 20, sound: 'crackle' }, start: groundSpots },
-  drops: { def: { n: 4, gap: 150, sound: 'whoosh' }, start: skyDrops },
+  drops: { def: { n: 4, gap: 150, coins: 0, sound: 'whoosh' }, start: skyDrops },
   wave: {
     def: { h: 95, speed: 4.5, sound: 'rumble' },
     start: bigWave,
@@ -166,6 +183,11 @@ const PARTS = {
     def: { n: 3, every: 50, w: 40, h: 46, speed: 6, sound: 'roar' },
     start: runners,
     busy: () => waves.some(w => w.run && (w.warn > 0 || w.x + w.w / 2 > p.x)),
+  },
+  night: {
+    def: { n: 2, w: 100, h: 240, warn: 84, act: 30, sound: 'rumble' },
+    start: nightfall,
+    busy: () => zones.some(z => LOOKS[z.kind].night),
   },
 };
 const MAD_EVERY = 3; // once mad, every 3rd attack is the mad move
@@ -211,10 +233,11 @@ function groundSpots(b, m) {
 }
 
 /* Part: from the sky. Ember's Fire Rain and Shadow's Cave-in: shadows grow on the ground one after another, then a
-   fireball or a rock drops into each. */
+   fireball or a rock drops into each. Goldscale's Coin Storm drops big gold coins that burst into little ones. */
 function skyDrops(b, m) {
+  if (m.coins && b.pot == null) b.pot = 0; // the gold pot shows up in the HUD
   spotsAround(b, m.n, m.gap).forEach((x, i) =>
-    zones.push({ kind: m.look, x, w: 64, h: 60, t: 0, warn: MAD_WARN + i * 10, act: 10, sky: true }),
+    zones.push({ kind: m.look, x, w: 64, h: 60, t: 0, warn: MAD_WARN + i * 10, act: 10, sky: true, coins: m.coins }),
   );
   b.t = MAD_WARN + (m.n - 1) * 10 + 20;
 }
@@ -300,6 +323,87 @@ function setOff(w) {
   w.vx = -w.speed;
   erupt(w.look, w.x);
   if (LOOKS[w.look].bolt) bolts.push({ x: w.x, y: GY, life: 14 });
+}
+
+/* Part: night. Dusk's Nightfall: night falls over the arena, and fireflies fly out from Red Eye to n safe spots.
+   Then shadow thorns shoot up everywhere else: one wide zone for each stretch of ground between the spots, from the
+   far left to the far wall. The spots are never where Red Eye stands; the nearest is 160px away, about 32 frames of
+   running, and any second one is at least 20px of thorns further on. B.night counts the frames for the darkness, which lifts while the boss is dazed. */
+const NIGHT_IN = 30, // frames for the dark to fall
+  NIGHT_OUT = 40; // and to lift again, after the thorns have gone
+function nightfall(b, m) {
+  const a = p.x + 17,
+    spots = [];
+  for (const d of [160, -160, 320, -320, 280, -280, 240, -240]) {
+    const x = a + d;
+    if (spots.length < m.n && x >= 70 && x <= b.hx - 70 && spots.every(s => Math.abs(s - x) >= m.w + 20)) spots.push(x);
+  }
+  spots.sort((l, r) => l - r);
+  const edges = [-80, ...spots.flatMap(x => [x - m.w / 2, x + m.w / 2]), ARENA + 80];
+  for (let i = 0; i < edges.length; i += 2)
+    zones.push({
+      kind: m.look,
+      x: (edges[i] + edges[i + 1]) / 2,
+      w: edges[i + 1] - edges[i],
+      h: m.h,
+      t: 0,
+      warn: m.warn,
+      act: m.act,
+    });
+  const lift = m.warn + m.act + 14; // the thorns have sunk back into the ground
+  b.night = { t: 0, spots, w: m.w, warn: m.warn, lift, end: lift + NIGHT_OUT, x: a, y: p.y + 20 };
+  b.t = lift;
+}
+/** One frame of the night: count up, and it's over once the dark has lifted. */
+function stepNight() {
+  if (B && B.night && ++B.night.t >= B.night.end) B.night = null;
+}
+/** How dark it is (0 to 1): it falls over NIGHT_IN frames and lifts over NIGHT_OUT, never in a flash. */
+const nightDark = n => Math.max(0, Math.min(1, n.t / NIGHT_IN, (n.end - n.t) / NIGHT_OUT));
+
+/* ---------- the gold pot (Coin Storm) ----------
+   The little coins from a Coin Storm go into a pot shown in the HUD (B.pot), not straight into Red Eye's coins. The
+   pot is paid out when the boss is beaten. Dad's rule: at most POT_MAX coins a fight, so "Try again" (a fresh fight,
+   an empty pot) and the mad move coming back every 3rd attack can't be used to farm coins. */
+const POT_MAX = 10;
+/** x moved in from the screen's edges, far enough for a few words of pop-up text to fit. */
+const onScreen = x => Math.max(cam + 80, Math.min(cam + viewW - 80, x));
+/** A big gold coin lands at x and bursts into n little coins, as many as the pot still has room for. */
+function potCoins(x, n) {
+  const loose = coins.filter(c => c.pot && !c.got).length;
+  n = Math.min(n, POT_MAX - (B.pot || 0) - loose);
+  for (let i = 0; i < n; i++) {
+    const dir = x < 160 ? 1 : x > B.hx - 160 ? -1 : i % 2 ? 1 : -1; // they stay in the arena
+    coins.push({
+      x,
+      y: GY - 30,
+      got: false,
+      drop: true,
+      landed: false,
+      vy: -7 - i,
+      vx: dir * (1.6 + i * 0.8),
+      floor: GY - 14,
+      pot: true,
+    });
+  }
+}
+/** Red Eye grabs a little coin from a Coin Storm: into the pot. (Once the boss is beaten they're just coins.) */
+function grabPotCoin(c) {
+  if (!B || B.pot == null) {
+    p.coins++;
+    return;
+  }
+  if (!B.pot) pop(onScreen(c.x), c.y - 26, 'Into the pot!', '#ffc928');
+  B.pot++;
+}
+/** The boss is beaten: the pot is paid out. */
+function payPot(b) {
+  if (b.pot) {
+    p.coins += b.pot;
+    pop(onScreen(p.x + 17), p.y - 34, 'Gold pot! +' + b.pot, '#ffc928');
+    sfx.chime();
+  }
+  b.pot = null;
 }
 
 /** The part of a mover that hurts. The sweep hits a standing Red Eye and flies over a ducking one; the roller's is
@@ -444,7 +548,10 @@ function stepZones(pb) {
   for (const z of zones) {
     z.t++;
     const up = z.t - z.warn;
-    if (up === 0) erupt(z.kind, z.x);
+    if (up === 0) {
+      erupt(z.kind, z.x);
+      if (z.coins) potCoins(z.x, z.coins);
+    }
     if (up >= 0 && up < z.act && p.inv <= 0 && !p.dead && hit(pb, zoneBox(z))) hurt({ x: z.x });
   }
   zones = zones.filter(z => z.t < z.warn + z.act + 14); // 14 more frames to sink back into the ground

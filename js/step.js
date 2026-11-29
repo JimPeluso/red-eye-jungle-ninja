@@ -330,6 +330,7 @@ function step() {
   }
   spits = spits.filter(v => v.life > 0);
   stepZones(pb);
+  stepNight();
   if (boss && B) {
     if (B.cfg.duel) duelStep();
     else bossStep();
@@ -405,7 +406,8 @@ function step() {
     }
     if (Math.abs(c.x - cx) < 26 && Math.abs(c.y - cy) < p.h / 2 + 12) {
       c.got = true;
-      p.coins++;
+      if (c.pot) grabPotCoin(c);
+      else p.coins++;
       gain(1);
       sparkle(c.x, c.y);
       sfx.coin();

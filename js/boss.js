@@ -120,6 +120,8 @@ function startDefeat(b) {
   waves = [];
   spits = [];
   zones = [];
+  payPot(b);
+  if (b.night) b.night.t = Math.max(b.night.t, b.night.end - NIGHT_OUT); // the dark lifts (gently)
   shake = Math.max(shake, 16);
   firework(b.hx - 20, b.hy, ['#ffffff', '#ffe14d', '#fff3a8'], 20, 6); // the winning hit
   if (b.cfg.rider || b.cfg.duel) pop(b.hx, b.hy - 160, b.cfg.rider ? 'Nooo!' : 'Argh!', '#ffc928');

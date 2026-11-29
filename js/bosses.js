@@ -179,6 +179,7 @@ const BOSSES = [
   },
   {
     name: 'Dusk',
+    mad: 'nightfall',
     sub: 'the giant sunset cobra',
     pal: 'sunset',
     hp: 88,
@@ -219,6 +220,7 @@ const BOSSES = [
   },
   {
     name: 'Goldscale',
+    mad: 'coinstorm',
     sub: 'the giant golden cobra',
     pal: 'gold',
     hp: 104,
