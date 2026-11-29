@@ -57,7 +57,7 @@ So:
 - villains are giant snakes
 - fights with a mix of sword, throwing stars and sneaking
 - runs and jumps side to side like Mario
-- collects coins, and **coins should buy new stuff in a shop**. The shop isn't built yet; it's the biggest unbuilt feature.
+- collects coins, and **coins should buy new stuff in a shop**. The shop isn't built yet; it's the biggest unbuilt feature, and it's planned in §9.
 
 He also once mentioned his own snake idea (option "4") but never described it. Ask him about it if snakes come up.
 
@@ -92,7 +92,7 @@ There's **no build step**.
 | `tests/smoke.spec.mjs` | Quick checks: the Rock Snake, the burrowing bosses (Ember, Shadow) go underground, burst up and can be hit while dazed, every level and boss starts, level flow (Master Fang → Level 11, final boss → "You beat the game!"), no two files declare the same top-level name. |
 | `tests/levels.spec.mjs` | The **level model** (below), one test per level: the boss gate can be reached, no dead ends, every coin, pouch and heart can be collected, checkpoints are safe, no snake patrols over a pit, sign text fits, builder rules. |
 | `tests/playthrough.spec.mjs` | A **bot** plays the real game from the title to "You beat the game!" and beats every boss with real hits. It also checks the model against the engine: both say the widest jumpable gap is 244px. |
-| `tests/mad.spec.mjs` | Mad moves: only once mad and then every 3rd attack, bosses without one just get angry, every move has a name, tip, part, look and sound, and every boss with one is in the test table (`MOVES`). For each move: the banner says how to dodge, the warning lasts at least 45 frames, standing still gets hit, a real dodge works, then the dazed boss can be hit. The dodges (walk to safe ground, a log, duck, jump it) are in `tests/dodges.mjs`, played with real key presses. Also Coin Storm's gold pot (at most 10, empty again after "Try again", paid out on the win) and Nightfall's dark (falls and lifts gently, safe only in the fireflies' light). |
+| `tests/mad.spec.mjs` | Mad moves: only once mad and then every 3rd attack, bosses without one just get angry, every move has a name, tip, part, look and sound, and every boss with one is in the test table (`MOVES`). For each move: the banner says how to dodge, the warning lasts at least 45 frames, standing still gets hit, a real dodge works, and the boss can't be hit afterwards until its next attack (no free hit). The dodges (walk to safe ground, a log, duck, jump it) are in `tests/dodges.mjs`, played with real key presses. Also Coin Storm's gold pot (at most 10, empty again after "Try again", paid out on the win) and Nightfall's dark (falls and lifts gently, safe only in the fireflies' light). |
 | `tests/finale.spec.mjs` | The big finish when a boss is beaten: dizzy, topples, the body pops tail to head, the win screen at 200 frames; a Thunder Strike can't restart it; Master Fang flies off; the final boss's sky fireworks and the champion screen at 270 frames. |
 | `tests/snakes.spec.mjs` | The newer snakes (11-15): each one's warning, attack and how it's beaten, that they're placed in the levels, and a "snake zoo" screenshot. |
 | `tests/save.spec.mjs` | Save and Continue: the checkpoint round trip, next level after a clear, leaving mid-boss, New game, beating the game clears the save, broken and tampered saves. |
@@ -146,7 +146,7 @@ Rules that follow from that:
 | `js/sound.js` | All sound effects (`sfx.*`), synthesised with Web Audio. There are no sound files. |
 | `js/enemies.js` | `ebox` (hit boxes), `moveSnake` (behaviour per kind), `hitEnemy`, `kill`, `gain` (super meter) |
 | `js/player.js` | Shadow Clones, Thunder Strike, `hurt`, `fallen`, `over`, `levelClear`, `champ` |
-| `js/mad.js` | Mad moves: `MAD` (each boss's extra attack once it's mad: a part plus options), `PARTS` (spots, drops, wave, sweep, roller, runners, night), `getMad`, `startMad`, the dazed state, ground spots (`zones`: warn, then erupt; also the Fire Snake's flames), the movers (`stepMover`, `moverBox`: the big wave, the sweep, the roller, the runners), the night (`B.night`, `nightDark`) and the gold pot (`POT_MAX`, `potCoins`, `payPot`) |
+| `js/mad.js` | Mad moves: `MAD` (each boss's extra attack once it's mad: a part plus options), `PARTS` (spots, drops, wave, sweep, roller, runners, night), `getMad`, `startMad`, the dazed state (the burrow's), ground spots (`zones`: warn, then erupt; also the Fire Snake's flames), the movers (`stepMover`, `moverBox`: the big wave, the sweep, the roller, the runners), the night (`B.night`, `nightDark`) and the gold pot (`POT_MAX`, `potCoins`, `payPot`) |
 | `js/snake-kinds.js` | The newer snakes, kinds 11-15: `moveNewSnake`, `shieldFront`, `ghostFaded`, `clangOff` |
 | `js/boss.js` | Giant cobra AI: `pickAttack`, `summon`, `bossHit`, `bossStep` state machine, and the big finish when it's beaten (`startDefeat`, `defeatStep`, `popBody`) |
 | `js/duel.js` | Master Fang sword duel. **Not used** (he said "no duel"); kept switchable. |
@@ -364,7 +364,7 @@ Boss fight mechanics:
   - While the Spike King is a ball (`curled()`), the cobra isn't drawn and can't be hit; sword and stars clang off the ball.
   - Ember and Shadow still burrow as a normal attack too.
 - **The big finish** when a boss is beaten (his request: "make something flashier" than coiling back to its cave). The winning hit throws its head back, its eyes turn to X's and it sways, dizzy, with stars; it topples and crashes onto the ground; its body pops into little fireworks from the tail to the head; the head bursts in the biggest one (one soft flash) with confetti in its colours; then the win screen, 200 frames (3.3 s) after the hit. The final boss gets extra fireworks in the sky and 270 frames. Master Fang flies off his cobra. `KO` in `js/boss.js` has the timings.
-- **Fair-play rules for mad moves** (keep them): at least 45 frames (0.75 s) of warning; one clear way to dodge; 1 heart of damage; no flashing; afterwards the boss is **dazed** (head down near Red Eye) and can be hit. `tests/mad.spec.mjs` checks the warning, the dodge and the dazed hit.
+- **Fair-play rules for mad moves** (keep them): at least 45 frames (0.75 s) of warning; one clear way to dodge; 1 heart of damage; no flashing; **no free hit afterwards**: the boss goes straight back to its place (`recover`) and fights on. That last one is Dad's rule (November 29, 2026); before that the boss lay dazed after its move and could be hit. `tests/mad.spec.mjs` checks the warning, the dodge, and that swinging the sword right at the boss's head does nothing until its next attack.
 - **Burrow** (Ember on Level 4 and Shadow on Level 5; his idea: "cave snake can go underground", then "a snake on Level 4 too"). The sequence:
   1. `dive`: the cobra sinks into the ground.
   2. `under`: a dirt mound, with the cobra's back poking out, chases Red Eye.
@@ -509,3 +509,84 @@ If you change hearts, update `newPlayer()`, `retry()` and the "of 6" text in `ch
   - Tests: the level model and the bot playthrough.
   - Fixed: Game Over during a boss's defeat animation, the mute icon never changing, touch buttons staying "held" after switching apps.
 - **November 27, 2026 (evening):** Save and Continue, five new snakes (kinds 11-15), mad moves for the first five bosses (plus the burrow for Ember and Shadow), then Fang Slash, the Spike Ball and the big finish when a boss is beaten. The Pages deploy was split into its own `pages` and `deploy` jobs after one deploy ran a moment too early.
+- **November 28, 2026:** the designer picked a mad move for each of the other 16 bosses, built in four batches, so every boss a level uses has one now. Enemies got 30% more health (`ENEMY_HP`).
+- **November 29, 2026:** mad moves stopped giving a free hit (Dad's rule). The coin shop was planned (§9).
+
+---
+
+## 9. What's next (the plan)
+
+Plans agreed with Dad and the designer, in the order they'll be built. Each phase is its own branch and pull request: the designer tries it on the iPad, and it merges only on Dad's go. When a phase merges, move it to §8 and update the sections it changed. Add new plans here.
+
+### The coin shop
+
+His original idea from the first interview: "coins should buy new stuff in a shop". Dad started it on November 28, 2026.
+
+**Decided**
+
+| Question | Answer |
+|---|---|
+| Where is the shop? | A **Shop** button on the title screen (the designer). To shop in the middle of a game: pause, Quit to title, shop, then Continue. |
+| What can you buy? | **Upgrades**, **new colours** and **super swords** (the designer). Not power-ups for the next level. |
+| Do coins stay saved? | **Yes, a piggy bank**: coins are saved between games, so he can save up (the designer). |
+| Do upgrades stay? | **Never for good.** They only last for the game being played (Dad's rule). |
+
+**Still to decide** (ask before building the phase that needs it)
+
+1. **Which super swords** (the designer; phase 3). Offered on November 29, 2026, pick any:
+   1. Fire Sword: snakes it hits catch fire and take extra damage
+   2. Lightning Sword: every hit also zaps the closest other snake
+   3. Long Sword: reaches much farther
+   4. Giant Sword: hits twice as hard, bosses too
+
+   Red Eye carries one at a time, picked in the shop. No ice sword: ice was removed by request.
+2. **How long "the game being played" lasts** (Dad; phase 2). Proposed: one playthrough. Upgrades are kept through every level, Try again and Continue, even after the app closes, and are gone after New game or beating the game. The other choice, "while the app is open", has a catch: the iPad closes apps in the background by itself, so a bought sword could vanish.
+3. **Whether colours count as upgrades** (Dad; phase 1). Proposed: colours are kept forever once bought, because they only change how Red Eye looks and don't make the game easier.
+4. **The prices** (Dad and the designer). Proposed below.
+
+**Proposed prices.** Each level has about 64 coins, and the whole game has 1,474 (`__t.LEVELS.map(L => L.coins.length)`), plus up to 10 from Goldscale's gold pot.
+
+| What | Price | Lasts | Phase |
+|---|---|---|---|
+| Outfit colour: blue, green, purple or white | 40 each | forever (proposed) | 1 |
+| Gold outfit | 100 | forever (proposed) | 1 |
+| Sword trail colour: blue, green or pink | 40 each | forever (proposed) | 1 |
+| Rainbow sword trail | 100 | forever (proposed) | 1 |
+| Extra heart, up to 2 (8 hearts) | 80 each | one game | 2 |
+| Star pack: start with 10 stars, and pouches give 5 instead of 3 | 60 | one game | 2 |
+| A super sword | 150 each | one game | 3 |
+
+- A fully powered-up game costs about 370 coins, about 6 levels' worth.
+- The headband stays red, because he's Red Eye.
+
+**How the piggy bank works (proposed)**
+
+- Every coin goes into the bank as he grabs it, as well as into this game's count (`p.coins`), which stays the score on the win and champion screens. The gold pot pays into both when Goldscale is beaten.
+- It's a new saved value, `redeye-bank`. Like every saved value it's wrapped in try/catch, then checked and clamped when read, because anyone can edit it.
+- It starts with the coins in the saved game, if there is one, so he can shop straight away.
+- **No double counting:** coins he took stay taken after Try again and Continue (the save keeps `gotCoins`). Replaying a level ("Play this level again", a level chip) earns its coins again, which is normal for a shop game. Coin Storm's limit of 10 a fight still holds.
+
+**Phases**
+
+1. **Piggy bank and the shop screen, with colours.**
+   - The bank, the Shop button showing the bank's total, the shop screen, buying, and "not enough coins".
+   - Outfit colours are `ink` and `arm` in `ninja()` (`js/draw-ninjas.js`); the sword trail is `slash`.
+   - The shop's styles go in `css/style.css` (the Content-Security-Policy allows no inline styles).
+   - Nothing in this phase makes the game easier.
+   - Tests: buying, too few coins, tampered bank values, colours kept after a reload.
+2. **Upgrades for one game.**
+   - Extra hearts: up to 8, so the HUD needs more heart icons. `newPlayer()`, `retry()` and the "of 6" in `champ()` read the maximum (see §5).
+   - The star pack.
+   - Upgrades belong to the game in progress (saved in `redeye-save`) and are cleared when it ends.
+   - Tests: each upgrade works, and it's gone after New game and after beating the game.
+3. **Super swords**, once he's picked them.
+   - Each sword's power goes where the sword hits (`js/step.js`), and its look in `js/draw-ninjas.js`.
+   - Each gets a test of its power, like the snake tests.
+   - Check the balance with the playthrough bot: a stronger sword partly undoes the 30% more health.
+
+The level model and the bot don't use upgrades, so they keep proving the game can be beaten without any.
+
+### Other things on the list
+
+- **Nightfall's iPad frame-rate check** (Dusk, Level 15). It merged without one. Serve the game, open `http://<laptop-ip>:8000/?mad=15&fps` on the iPad, and read "lowest in the dark". If it's choppy, a cheaper way to draw the dark is described in `drawNight`'s comment (`js/draw-mad.js`).
+- **His own snake idea** ("option 4" in the first interview, never described). Ask him about it when snakes come up.

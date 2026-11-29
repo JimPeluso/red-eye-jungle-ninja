@@ -1,6 +1,7 @@
 // Mad moves (js/mad.js): each boss's extra attack once it's mad (half health).
 // Moss (Vine Grab) gets the detailed tests; then every boss with a mad move gets the same checks, from the table at
-// the bottom: the banner, the warning, standing still gets hit, a real dodge (tests/dodges.mjs), the dazed hit.
+// the bottom: the banner, the warning, standing still gets hit, a real dodge (tests/dodges.mjs), and no free hit
+// afterwards (Dad's rule: the boss goes straight back to its place and can't be hit until its next attack).
 import { test, expect, openGame, tick, shot } from './helpers.mjs';
 import { DODGES } from './dodges.mjs';
 
@@ -27,6 +28,25 @@ const nextAttack = page =>
     Object.assign(__t.B, { st: 'idle', t: 1 });
     __t.step();
     return __t.B.st;
+  });
+/** After a dodge (or a hit): waits for the mad move to end, then until the boss's next attack holds Red Eye right
+    in front of its head with the sword mid-swing every frame. Returns [the boss's states in that time, its health
+    before, its health after, the attack that came next]. */
+const noFreeHit = page =>
+  page.evaluate(() => {
+    const t = __t;
+    for (let i = 0; i < 600 && t.B.st === 'mad'; i++) t.step();
+    const seen = [],
+      hp = t.B.hp;
+    for (let i = 0; i < 400 && (t.B.st === 'recover' || t.B.st === 'idle'); i++) {
+      if (seen.at(-1) !== t.B.st) seen.push(t.B.st);
+      t.respawnAt(t.B.hx - 80, t.B.hy + 40); // his body and sword right on the head
+      t.p.inv = 1e6;
+      t.p.face = 1;
+      t.p.sw = 8; // mid-swing
+      t.step();
+    }
+    return [seen, hp, t.B.hp, t.B.st];
   });
 
 test('Moss gets mad at half health: the banner names Vine Grab, and it comes straight away', async ({ page }) => {
@@ -71,7 +91,9 @@ test('standing still on the leaves gets hit, but only after at least 0.75 s of w
   expect(hitAt, 'frames of warning before they could hurt').toBeGreaterThanOrEqual(45);
 });
 
-test('stepping off the leaves dodges Vine Grab, then Moss is dazed and can be hit', async ({ page }) => {
+test('stepping off the leaves dodges Vine Grab, then Moss goes straight back to its place: no free hit', async ({
+  page,
+}) => {
   await fightMoss(page);
   await makeMad(page);
   expect(await nextAttack(page)).toBe('mad');
@@ -81,16 +103,11 @@ test('stepping off the leaves dodges Vine Grab, then Moss is dazed and can be hi
   await page.keyboard.up('ArrowLeft');
   for (let i = 0; i < 12 && (await page.evaluate(() => __t.B.st)) === 'mad'; i++) await tick(page, 10);
   expect(await page.evaluate(() => __t.p.hearts), 'no heart lost').toBe(hearts);
-  expect(await page.evaluate(() => __t.B.st)).toBe('dazed');
-  await tick(page, 15); // the head flops down
-  await page.evaluate(() => {
-    __t.p.x = __t.B.hx - 80;
-    __t.p.face = 1;
-  });
-  const hp = await page.evaluate(() => __t.B.hp);
-  await page.keyboard.press('KeyZ');
-  await tick(page, 12);
-  expect(await page.evaluate(() => __t.B.hp), 'the sword hits a dazed Moss').toBeLessThan(hp);
+  expect(await page.evaluate(() => __t.B.st), 'not dazed: back to its place').toBe('recover');
+  const [seen, before, after, next] = await noFreeHit(page);
+  expect(seen, 'back to its place, then a pause before its next attack').toEqual(['recover', 'idle']);
+  expect(after, 'the sword does nothing until its next attack').toBe(before);
+  expect(next).not.toBe('dazed');
 });
 
 test('bosses without a mad move still just get angry', async ({ page }) => {
@@ -125,22 +142,6 @@ async function madBoss(page, n) {
   const name = await page.locator('#bnB').textContent();
   expect(await nextAttack(page)).toBe('mad');
   return name;
-}
-/** After a dodge (or a hit): waits for the boss to be dazed, then hits it with the sword. Returns [hp before, after]. */
-async function hitDazed(page) {
-  const dazed = await page.evaluate(() => {
-    for (let i = 0; i < 600 && __t.B.st !== 'dazed'; i++) __t.step();
-    for (let i = 0; i < 15; i++) __t.step(); // the head flops down
-    __t.p.inv = 1e6;
-    __t.respawnAt(__t.B.hx - 80, 460);
-    __t.p.face = 1;
-    return __t.B.st;
-  });
-  expect(dazed).toBe('dazed');
-  const hp = await page.evaluate(() => __t.B.hp);
-  await page.keyboard.press('KeyZ');
-  await tick(page, 12);
-  return [hp, await page.evaluate(() => __t.B.hp)];
 }
 
 // Every boss with a mad move, in level order, and the dodge a player would use (tests/dodges.mjs): walk to safe
@@ -220,14 +221,16 @@ for (const [n, boss, move, how, opts] of MOVES)
       expect(hitAt, 'frames of warning before it could hurt').toBeGreaterThanOrEqual(45);
     });
 
-    test('a real dodge works, then the boss is dazed and can be hit', async ({ page }) => {
+    test('a real dodge works, and the boss gets no free hit afterwards', async ({ page }) => {
       await madBoss(page, n);
       const hearts = await page.evaluate(() => __t.p.hearts);
       const dodged = await page.evaluate(DODGES[how], opts);
       expect(dodged, `the dodge (${how}) worked`).toBe(true);
-      const [before, after] = await hitDazed(page);
       expect(await page.evaluate(() => __t.p.hearts), 'no heart lost').toBe(hearts);
-      expect(after, 'the sword hits the dazed boss').toBeLessThan(before);
+      const [seen, before, after, next] = await noFreeHit(page);
+      expect(seen, 'back to its place, then a pause before its next attack').toEqual(['recover', 'idle']);
+      expect(after, 'the sword does nothing until its next attack').toBe(before);
+      expect(next).not.toBe('dazed');
     });
   });
 

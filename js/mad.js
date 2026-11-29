@@ -3,11 +3,12 @@
 /* ---------- mad moves ----------
    A boss with a mad move (BOSSES[i].mad) gets mad at half health: a banner names the move ("Moss is mad! Vine
    Grab!"), the move comes straight away, and from then on every 3rd attack is the mad move.
-   Fair-play rules for every mad move (the designer's, keep them):
+   Fair-play rules for every mad move (keep them):
    - a warning of at least 45 frames (0.75 s) before anything can hurt,
    - one clear way to dodge it,
    - 1 heart of damage, never at the same time as another attack, and no flashing,
-   - afterwards the boss is dazed (head down on the ground near Red Eye) and can be hit.
+   - no free hit afterwards: the boss goes straight back to its place and fights on (Dad's rule, November 29, 2026;
+     before that it lay dazed and could be hit).
    Each move in MAD is one part (PARTS below) with its options, drawn with a look (LOOKS in draw-mad.js, by name).
    A new move that reuses a part is one MAD line, plus a LOOKS entry if it needs a new look. Each move has a `tip`,
    the line under its name in the banner that says how to dodge it, and a `sound` when it starts.
@@ -52,7 +53,7 @@ const MAD = {
   },
   // Thunder: lightning reaches the sky, so it can't be jumped
   lightning: { name: 'Lightning Call!', tip: 'Get out of the circles!', part: 'spots', look: 'lightning', h: 700 },
-  // Tide stays mad (rearing) until its wave has rolled past Red Eye, then it's dazed
+  // Tide stays mad (rearing) until its wave has rolled past Red Eye
   tide: { name: 'Tidal Wave!', tip: 'Jump it, or get on a log!', part: 'wave', look: 'water' },
   fire: { name: 'Fire Rain!', tip: 'Stay out of the shadows!', part: 'drops', look: 'fireball' }, // Ember
   rocks: { name: 'Cave-in!', tip: 'Stay out of the shadows!', part: 'drops', look: 'rock', n: 5 }, // Shadow
@@ -192,7 +193,6 @@ const PARTS = {
 };
 const MAD_EVERY = 3; // once mad, every 3rd attack is the mad move
 const MAD_WARN = 48; // frames of warning (0.8 s); the fair-play minimum is 45
-const MAD_DAZED = 100; // frames the boss stays dazed afterwards (1.7 s)
 
 /** A boss's mad move with all its options: the part's defaults, then the move's own. */
 const madMove = b => ({ ...PARTS[MAD[b.cfg.mad].part].def, ...MAD[b.cfg.mad] });
@@ -328,7 +328,7 @@ function setOff(w) {
 /* Part: night. Dusk's Nightfall: night falls over the arena, and fireflies fly out from Red Eye to n safe spots.
    Then shadow thorns shoot up everywhere else: one wide zone for each stretch of ground between the spots, from the
    far left to the far wall. The spots are never where Red Eye stands; the nearest is 160px away, about 32 frames of
-   running, and any second one is at least 20px of thorns further on. B.night counts the frames for the darkness, which lifts while the boss is dazed. */
+   running, and any second one is at least 20px of thorns further on. B.night counts the frames for the darkness, which lifts as the boss goes back to its place. */
 const NIGHT_IN = 30, // frames for the dark to fall
   NIGHT_OUT = 40; // and to lift again, after the thorns have gone
 function nightfall(b, m) {
@@ -483,8 +483,9 @@ function stepMover(w, pb, swing, blade) {
   }
 }
 
-/** The boss during its mad move: rears up while the move plays out, then goes dazed. For a stomp (Rex Stomp, Thunder
-    Clap) it rears up higher just before each runner sets off, then slams its head down as it goes. */
+/** The boss during its mad move: rears up while the move plays out, then goes straight back to its place ('recover',
+    which can't be hit). For a stomp (Rex Stomp, Thunder Clap) it rears up higher just before each runner sets off,
+    then slams its head down as it goes. */
 function madStep(b, rest) {
   const next = Math.min(...waves.filter(w => w.slam && w.warn > 0).map(w => w.warn));
   if (next <= 6) b.hy += (GY - 50 - b.hy) * 0.5;
@@ -492,15 +493,13 @@ function madStep(b, rest) {
   else b.hy += (rest - 26 - b.hy) * 0.1;
   const busy = PARTS[MAD[b.cfg.mad].part].busy;
   if (--b.t <= 0 && !(busy && busy() && b.t > -300)) {
-    b.st = 'dazed';
-    b.t = MAD_DAZED;
-    b.dazeTo = Math.max(170, b.hx - 90); // the head flops down a little closer to Red Eye
-    sfx.thud();
-    shake = Math.max(shake, 8);
+    b.st = 'recover'; // no free hit: back to its place, then its next attack
+    b.t = 40;
+    b.to = b.hx;
   }
 }
-/** Dazed: head down on the ground, can be hit (step.js treats it like 'stuck'), then back up. Used after a mad move
-    and after the burrow's burst (then it dives back down its hole). */
+/** Dazed: head down on the ground, can be hit (step.js treats it like 'stuck'), then back up. Used after the
+    burrow's burst (then it dives back down its hole). Mad moves don't daze the boss any more. */
 function dazedStep(b) {
   b.hx += (b.dazeTo - b.hx) * 0.12;
   b.hy += (GY - 34 - b.hy) * 0.25;
