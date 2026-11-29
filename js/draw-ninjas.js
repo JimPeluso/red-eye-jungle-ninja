@@ -174,11 +174,30 @@ function fig(o) {
   ctx.restore();
 }
 const RAINBOW = ['#bf5af2', '#0a84ff', '#34c759', '#ffd60a', '#ff9f0a', '#ff3b30'];
+/** Red Eye's look for fig(), with his pose: the colours he's wearing from the shop (js/shop.js), and what never
+    changes (the red headband, his glowing red eye, the Thunder Blade). The game (ninja) and the shop's preview both
+    draw him with this, so they always match. */
+function redEyeLook(pose) {
+  const outfit = wearing('outfit'),
+    trail = wearing('trail');
+  return {
+    s: 1,
+    thunder: true,
+    ...pose,
+    slash: trail.edge,
+    band: trail.band,
+    rainbow: trail.rainbow,
+    ink: outfit.ink,
+    arm: outfit.arm,
+    acc: '#e8302a',
+    eye: '#ff2a2a',
+    glow: 'rgba(255,50,40,.35)',
+    skin: '#f4c99b',
+  };
+}
 function ninja() {
   const cx = p.x + p.w / 2,
-    fy = p.y + p.h,
-    outfit = wearing('outfit'), // his colours from the shop (js/shop.js)
-    trail = wearing('trail');
+    fy = p.y + p.h;
   ctx.save();
   let a = 1;
   if (p.hidden) a = 0.55;
@@ -189,29 +208,20 @@ function ninja() {
     ctx.fillStyle = 'rgba(0,0,0,.22)';
     ell(cx, fy + 1, 17, 4);
   }
-  fig({
-    x: cx,
-    fy,
-    face: p.face,
-    s: 1,
-    crouch: p.crouch,
-    on: p.on || p.dead > 0,
-    run: p.run,
-    vx: p.vx,
-    sw: p.sw,
-    stcd: p.stcd,
-    thunder: true,
-    raise: p.sup > 0,
-    slash: trail.edge,
-    band: trail.band,
-    rainbow: trail.rainbow,
-    ink: outfit.ink,
-    arm: outfit.arm,
-    acc: '#e8302a',
-    eye: '#ff2a2a',
-    glow: 'rgba(255,50,40,.35)',
-    skin: '#f4c99b',
-  });
+  fig(
+    redEyeLook({
+      x: cx,
+      fy,
+      face: p.face,
+      crouch: p.crouch,
+      on: p.on || p.dead > 0,
+      run: p.run,
+      vx: p.vx,
+      sw: p.sw,
+      stcd: p.stcd,
+      raise: p.sup > 0,
+    }),
+  );
   if (p.frozen > 0) {
     const top = fy - p.h - 12,
       j = Math.sin(T * 1.7) * (p.frozen < 20 ? 1.5 : 0);

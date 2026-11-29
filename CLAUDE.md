@@ -136,7 +136,7 @@ Rules that follow from that:
 
 | File | What's in it |
 |---|---|
-| `js/core.js` | `$`, the canvas `cv`/`ctx`, world constants `WH=580` (world height), `GY=460` (top of the ground), `STEP` (60 fps tick), `ARENA=960` (boss arena width) |
+| `js/core.js` | `$`, the canvas `cv`/`ctx`, world constants `WH=580` (world height), `GY=460` (top of the ground), `STEP` (60 fps tick), `ARENA=960` (boss arena width), `drawOn` (borrow the drawing code for another canvas) |
 | `js/palettes.js` | `PALS`: the colours of every world |
 | `js/levels.js` | Levels 1–10 (hand-made), `genLevel()` and Levels 11–23, `LEVELS`, `arena()` |
 | `js/bosses.js` | `BOSSES`: every giant cobra |
@@ -155,7 +155,7 @@ Rules that follow from that:
 | `js/step.js` | `step()`, one game tick: input, physics, collisions, enemies, items, camera |
 | `js/draw-world.js` | Drawing helpers (`rr`, `circle`, `ell`), trees, ground, water/lava/clouds, logs, signs, lanterns, gate, coins, items |
 | `js/draw-enemies.js` | `snake()` and the special snakes (`drawRock`, `twoHead`, flying wings) |
-| `js/draw-ninjas.js` | `fig()` (any ninja), `ninja()` (Red Eye), `fang()`, plus dormant evil-ninja and duel drawing |
+| `js/draw-ninjas.js` | `fig()` (any ninja), `ninja()` (Red Eye), `fang()`, plus dormant evil-ninja and duel drawing, `redEyeLook` (his look and shop colours, shared by the game and the shop's preview) |
 | `js/draw-mad.js` | Drawing the mad moves: `LOOKS` (each move's colours, drawing and how it lands, by name), then each part's drawing: Moss's leaves and vines, Thunder's crackling circles and lightning, the falling fireballs and rocks with their shadows, the big wave, Fang's sword wave, the Spike Ball, the runners (the Twister, Rex's waves of earth, Bolt's rings of lightning, the Shadow Snakes), the big gold coins, and the night (`drawNight`: the dark, the fireflies, the shadow thorns); also the Fire Snake's flames |
 | `js/draw-snake-kinds.js` | Drawing the newer snakes: their colours (`NEW_SKIN`), the hanging Drop Snake, the coiling Spring Snake, flame crests, shields, ghost fading |
 | `js/draw-boss.js` | The giant cobra body (`bodyPts`) and head (with X eyes when beaten), temple walls and torches |
@@ -431,7 +431,7 @@ Make variants with `Object.assign({}, BASE, {...})`, the way `PALS.sunset`, `PAL
 
 **Getting hurt.** `hurt(src)` takes `src.dmg || 1` hearts and knocks him back. Falling in a pit costs a heart and returns him to the last safe spot. At 0 hearts it's Game Over: **Try again** (back to the last checkpoint, or the start of the boss fight) or **Quit to title** (saves first, so Continue does the same).
 
-**His colours.** `ninja()` draws him in the outfit and sword trail he's wearing from the shop (`wearing()`): the outfit is `ink` and `arm`, the trail is `band` and `edge` (or `rainbow`, six thin bands). The headband and eyes stay red.
+**His colours.** `ninja()` draws him in the outfit and sword trail he's wearing from the shop (`wearing()`): the outfit is `ink` and `arm`, the trail is `band` and `edge` (or `rainbow`, six thin bands). The headband and his one glowing eye stay red. His whole look comes from `redEyeLook(pose)`, and the shop's preview draws him with it too (through `drawOn`), so the shop always shows the same Red Eye as the game. Don't hand-draw him anywhere else.
 
 **Keyboard**
 

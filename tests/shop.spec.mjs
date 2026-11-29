@@ -32,6 +32,20 @@ const grab = (page, ...which) =>
     }
     return which.map(i => __t.coins[i].got);
   }, which);
+/** The colour of the shop's preview at a spot on Red Eye, in world units from his feet (he faces right). */
+const previewAt = (page, dx, dy) =>
+  page.evaluate(
+    ([dx, dy]) => {
+      const c = document.getElementById('preview'),
+        P = __t.PREVIEW,
+        k = c.width / P.w;
+      const px = c.getContext('2d').getImageData(Math.round((P.x + dx) * k), Math.round((P.fy + dy) * k), 1, 1);
+      return [...px.data.slice(0, 3)];
+    },
+    [dx, dy],
+  );
+/** How far a colour [r, g, b] is from a '#rrggbb' one (the biggest difference of the three). */
+const off = (c, hex) => Math.max(...c.map((v, i) => Math.abs(v - parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16))));
 const swatch = (page, kind, id) => page.locator(`.swatch[data-kind="${kind}"][data-id="${id}"]`);
 
 test('the piggy bank starts with the coins in the saved game, and the Shop button shows it', async ({ page }) => {
@@ -111,7 +125,10 @@ test('the shop: try a colour on, too few coins says how many more, buy one, wear
   await expect(page.locator('#shopMsg')).toHaveText('You need 50 more coins for that one. Keep playing!');
   await expect(page.locator('#shopBuy')).toBeHidden();
   const gold = await page.evaluate(() => __t.COLOURS.outfit.find(c => c.id === 'gold').ink);
-  await expect(page.locator('#pvBody'), 'the preview shows it').toHaveAttribute('fill', gold);
+  // the preview is the game's own Red Eye (fig, the same as in a level): the outfit he's trying on, and one red eye
+  expect(off(await previewAt(page, -9, -38), gold), 'the preview wears it').toBeLessThanOrEqual(12);
+  expect(off(await previewAt(page, 8.5, -50), '#ff2a2a'), 'his glowing red eye').toBeLessThanOrEqual(12);
+  expect(off(await previewAt(page, 3, -50.5), '#f4c99b'), 'and only the one').toBeLessThanOrEqual(12);
   await shot(page, testInfo, 'shop-try-on');
 
   // blue costs 40: buy it

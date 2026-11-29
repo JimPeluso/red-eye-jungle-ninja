@@ -133,15 +133,28 @@ function buyColour() {
   showShop('You got it!');
   return true;
 }
+/** The shop's preview: the world units it shows, and where Red Eye's feet go. */
+const PREVIEW = { w: 120, h: 124, x: 46, fy: 114 };
+/** Draws the preview: Red Eye by the game's own code (fig and redEyeLook, js/draw-ninjas.js) in what he's wearing
+    or trying on, mid-swing so his sword's trail shows. */
+function drawPreview() {
+  const c = $('preview'),
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+  c.width = Math.round(c.clientWidth * dpr); // sharp on the iPad's Retina screen (this also clears it)
+  c.height = Math.round(c.clientHeight * dpr);
+  const g = c.getContext('2d'),
+    k = c.width / PREVIEW.w;
+  g.setTransform(k, 0, 0, k, 0, 0);
+  drawOn(g, () => {
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ell(PREVIEW.x, PREVIEW.fy + 1, 17, 4);
+    fig(redEyeLook({ x: PREVIEW.x, fy: PREVIEW.fy, face: 1, on: true, run: 0, vx: 0, sw: 6, stcd: 0 }));
+  });
+}
 /** Draws the shop: the bank, the preview of Red Eye, every colour, and Buy (or how many more coins it needs). */
 function showShop(msg) {
   $('bankN').textContent = bank;
-  const o = wearing('outfit'),
-    t = wearing('trail');
-  for (const id of ['pvBody', 'pvHead', 'pvLegL', 'pvLegR']) $(id).setAttribute('fill', o.ink);
-  $('pvArm').setAttribute('fill', o.arm);
-  $('pvBand').setAttribute('stroke', t.rainbow ? 'url(#pvRainbow)' : t.band);
-  $('pvEdge').setAttribute('stroke', t.rainbow ? 'none' : t.edge);
+  drawPreview();
   for (const kind of ['outfit', 'trail']) {
     const list = $(kind === 'outfit' ? 'shopOutfit' : 'shopTrail');
     list.replaceChildren(

@@ -404,6 +404,7 @@ if (local && /[?&]test\b/.test(location.search))
     moverBox,
     nightDark,
     COLOURS,
+    PREVIEW,
     wearing,
     sfx,
     mkSnake,
