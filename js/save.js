@@ -13,6 +13,7 @@ const SAVE_KEY = 'redeye-save';
 const START = { x: 110, y: GY };
 
 function saveGame({ next = false } = {}) {
+  saveBank(); // the piggy bank is saved with the game, so the two always agree (js/shop.js)
   if (!p || mode === 'title' || mode === 'champ') return;
   const stats = {
     hearts: p.hearts,

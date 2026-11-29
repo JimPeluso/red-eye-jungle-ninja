@@ -93,16 +93,27 @@ function fig(o) {
     ang = -2.1 + k * 3;
     if (o.sw >= 3 && o.sw <= 13) {
       ctx.lineCap = 'butt';
-      ctx.strokeStyle = 'rgba(255,255,255,.7)';
-      ctx.lineWidth = 10;
-      ctx.beginPath();
-      ctx.arc(ax, ay, 42, -2.1, ang);
-      ctx.stroke();
-      ctx.strokeStyle = o.slash || 'rgba(160,225,255,.55)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(ax, ay, 50, -2, ang);
-      ctx.stroke();
+      if (o.rainbow) {
+        // the shop's rainbow trail: six thin bands, violet inside to red outside
+        ctx.lineWidth = 3;
+        RAINBOW.forEach((c, i) => {
+          ctx.strokeStyle = c;
+          ctx.beginPath();
+          ctx.arc(ax, ay, 36 + i * 3, -2.1, ang);
+          ctx.stroke();
+        });
+      } else {
+        ctx.strokeStyle = o.band || 'rgba(255,255,255,.7)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(ax, ay, 42, -2.1, ang);
+        ctx.stroke();
+        ctx.strokeStyle = o.slash || 'rgba(160,225,255,.55)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(ax, ay, 50, -2, ang);
+        ctx.stroke();
+      }
     }
   } else if (o.raise) ang = -1.57;
   else if (o.ready) ang = -2.4;
@@ -162,6 +173,28 @@ function fig(o) {
   }
   ctx.restore();
 }
+const RAINBOW = ['#bf5af2', '#0a84ff', '#34c759', '#ffd60a', '#ff9f0a', '#ff3b30'];
+/** Red Eye's look for fig(), with his pose: the colours he's wearing from the shop (js/shop.js), and what never
+    changes (the red headband, his glowing red eye, the Thunder Blade). The game (ninja) and the shop's preview both
+    draw him with this, so they always match. */
+function redEyeLook(pose) {
+  const outfit = wearing('outfit'),
+    trail = wearing('trail');
+  return {
+    s: 1,
+    thunder: true,
+    ...pose,
+    slash: trail.edge,
+    band: trail.band,
+    rainbow: trail.rainbow,
+    ink: outfit.ink,
+    arm: outfit.arm,
+    acc: '#e8302a',
+    eye: '#ff2a2a',
+    glow: 'rgba(255,50,40,.35)',
+    skin: '#f4c99b',
+  };
+}
 function ninja() {
   const cx = p.x + p.w / 2,
     fy = p.y + p.h;
@@ -175,27 +208,20 @@ function ninja() {
     ctx.fillStyle = 'rgba(0,0,0,.22)';
     ell(cx, fy + 1, 17, 4);
   }
-  fig({
-    x: cx,
-    fy,
-    face: p.face,
-    s: 1,
-    crouch: p.crouch,
-    on: p.on || p.dead > 0,
-    run: p.run,
-    vx: p.vx,
-    sw: p.sw,
-    stcd: p.stcd,
-    thunder: true,
-    raise: p.sup > 0,
-    slash: 'rgba(255,245,157,.85)',
-    ink: '#1d2033',
-    arm: '#2b3049',
-    acc: '#e8302a',
-    eye: '#ff2a2a',
-    glow: 'rgba(255,50,40,.35)',
-    skin: '#f4c99b',
-  });
+  fig(
+    redEyeLook({
+      x: cx,
+      fy,
+      face: p.face,
+      crouch: p.crouch,
+      on: p.on || p.dead > 0,
+      run: p.run,
+      vx: p.vx,
+      sw: p.sw,
+      stcd: p.stcd,
+      raise: p.sup > 0,
+    }),
+  );
   if (p.frozen > 0) {
     const top = fy - p.h - 12,
       j = Math.sin(T * 1.7) * (p.frozen < 20 ? 1.5 : 0);

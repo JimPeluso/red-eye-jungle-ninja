@@ -61,7 +61,8 @@ body {
   inset: 0;
   overflow: hidden;
 }
-canvas {
+#c {
+  /* the game's canvas fills the screen (the shop's preview is a canvas too) */
   position: absolute;
   inset: 0;
   width: 100%;
@@ -607,6 +608,134 @@ kbd {
   }
   .banner {
     top: 14%;
+  }
+}
+
+/* the title screen's buttons, and the coin shop (js/shop.js) */
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 16px;
+  justify-content: center;
+  align-items: center;
+}
+.go.gold {
+  background: var(--gold);
+  color: var(--line);
+  box-shadow:
+    0 6px 0 #a8650a,
+    0 12px 24px rgba(0, 0, 0, 0.3);
+}
+.go.gold:active {
+  box-shadow: 0 2px 0 #a8650a;
+}
+.card.shop {
+  max-width: 800px;
+}
+.card .bank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.bank svg {
+  width: 30px;
+  height: 30px;
+}
+.bank b {
+  font:
+    30px/1 'Lilita One',
+    system-ui,
+    sans-serif;
+  color: var(--gold);
+}
+.shopbody {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  text-align: left;
+}
+.preview {
+  width: 190px;
+  height: 196px; /* PREVIEW in js/shop.js: 120 x 124 */
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 55%, rgba(255, 255, 255, 0.14), transparent 70%);
+}
+.shopbody h3 {
+  margin: 0 0 8px;
+  font:
+    22px/1 'Lilita One',
+    system-ui,
+    sans-serif;
+  color: #fff;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 80px;
+  padding: 8px 4px 9px;
+  border-radius: 14px;
+  border: 3px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font:
+    800 14px/1.1 'Nunito',
+    system-ui,
+    sans-serif;
+}
+.swatch.on {
+  border-color: var(--gold);
+  background: rgba(255, 201, 40, 0.18);
+}
+.swatch .dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+}
+.swatch .dot.rainbow {
+  background: conic-gradient(#ff3b30, #ff9f0a, #ffd60a, #34c759, #0a84ff, #bf5af2, #ff3b30);
+}
+.swatch small {
+  font:
+    800 12px/1 'Nunito',
+    system-ui,
+    sans-serif;
+  color: var(--gold);
+}
+.card .shopmsg {
+  min-height: 1.3em;
+  margin: 4px 0 16px;
+}
+@media (max-width: 620px) {
+  .shopbody {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+@media (max-height: 560px) {
+  .shopbody {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+  .preview {
+    width: 120px;
+    height: 124px;
+  }
+  .swatch {
+    padding: 5px 4px 6px;
+  }
+  .swatches {
+    margin-bottom: 8px;
   }
 }
 

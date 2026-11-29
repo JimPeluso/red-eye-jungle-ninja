@@ -14,6 +14,12 @@ Open the link in Safari, tap **Share → Add to Home Screen**, and it launches f
 
 The game remembers where you got to. Next time, tap **Continue** to go back to your last checkpoint with your hearts, coins and stars.
 
+## The shop
+
+Every coin you grab goes into your **piggy bank**, and it stays there between games. On the title screen, tap **Shop** to spend it on new colours for Red Eye: a blue, green, purple, white or gold outfit, and a blue, green, pink or rainbow trail for his sword. Tap a colour to try it on first. Colours you buy are yours to keep.
+
+Need more coins in the middle of a game? Pause, tap **Quit to title**, go shopping, then tap **Continue**.
+
 ## Controls
 
 | Action | Keyboard | iPad | Game controller |

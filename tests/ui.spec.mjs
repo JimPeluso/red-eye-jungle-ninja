@@ -546,6 +546,10 @@ test.describe('security', () => {
       );
     });
     await openGame(page);
+    // the shop colours its buttons from JS (allowed), never with inline style attributes (blocked)
+    await page.locator('#goS').click();
+    await page.locator('.swatch[data-kind="outfit"][data-id="gold"]').click();
+    await page.locator('#shopBack').click();
     await page.locator('#goT').click();
     await page.keyboard.down('ArrowRight');
     for (let i = 0; i < 10; i++) await tapKey(page, i % 2 ? 'Space' : 'KeyZ', 10);
