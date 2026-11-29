@@ -71,7 +71,7 @@ When a boss gets mad (half health), it has its own special move. Watch for the w
 - **Toxic: Poison Gas.** Duck!
 - **Spike King: Spike Ball.** Jump over it, and again when it bounces back.
 
-After its move the boss is dizzy for a moment. That's your chance to hit it! And when you beat a boss, watch it pop into fireworks.
+A mad move never gives you a free hit: the boss goes right back to fighting. Dodge it, then wait for your chance. And when you beat a boss, watch it pop into fireworks.
 
 ## Run it yourself
 

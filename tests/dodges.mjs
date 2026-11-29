@@ -51,8 +51,8 @@ export const DODGES = {
 
   /** jump: a standing jump each time a roller, big wave or runner comes at Red Eye, when the part of it that hurts
       is `at` px from his body. `times`: how many jumps that should take (the Spike Ball: there and back; runners: one
-      each). Done when he has landed after the last one and it has gone past him (the boss is dazed by then, or soon
-      after). It starts on open ground, at x (470 unless it says): where Red Eye starts a fight, a jump lands him on
+      each). Done when he has landed after the last one and it has gone past him (the boss's move is over by then, or
+      soon after). It starts on open ground, at x (470 unless it says): where Red Eye starts a fight, a jump lands him on
       the low log instead. Runners set off just in front of the boss, so they start further back (x 300, under the
       high log, which a jump can't reach). */
   jump: ({ at, times, x = 470 }) => {
