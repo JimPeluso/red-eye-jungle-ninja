@@ -1,9 +1,6 @@
 // Menus, controls, saving and security: the things a player touches, in both browsers (laptop keyboard, iPad touch).
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
-import path from 'node:path';
-import { test, expect, openGame, tick, tapKey, mode, root, gameURL, finishBoss } from './helpers.mjs';
+import { test, expect, openGame, tick, tapKey, mode, gameURL, finishBoss, reopen, serveGame } from './helpers.mjs';
 
 const p = page => page.evaluate(() => JSON.parse(JSON.stringify(__t.p)));
 const play = async (page, level = 0) => {
@@ -399,21 +396,20 @@ test('the game pauses when the tab is hidden', async ({ page }) => {
 });
 
 test.describe('saving', () => {
-  test('sound on/off is remembered after a reload', async ({ page }) => {
-    await openGame(page);
+  test('sound on/off is remembered after a reload', async ({ page, site }) => {
+    await openGame(page, { url: site });
     await expect(page.locator('#sOn')).toBeVisible();
     await page.locator('#snd').click();
     await expect(page.locator('#sOff')).toBeVisible();
     await expect(page.locator('#sOn')).toBeHidden();
     await expect(page.locator('#snd')).toHaveAttribute('aria-pressed', 'true');
-    await page.reload();
-    await page.waitForFunction(() => !!window.__t);
+    page = await reopen(page); // the game opened again, in a new tab
     await expect(page.locator('#sOff')).toBeVisible();
     await expect(page.locator('#sOn')).toBeHidden();
   });
 
-  test('beating a level unlocks the next one, and that survives a reload', async ({ page }) => {
-    await openGame(page);
+  test('beating a level unlocks the next one, and that survives a reload', async ({ page, site }) => {
+    await openGame(page, { url: site });
     await expect(page.locator('.chip:not([disabled])')).toHaveCount(1);
     await page.evaluate(() => {
       __t.startLevel(0);
@@ -430,8 +426,7 @@ test.describe('saving', () => {
     await page.keyboard.press('Escape');
     await page.locator('#goQ').click(); // quit to title
     await expect(page.locator('.chip:not([disabled])')).toHaveCount(2);
-    await page.reload();
-    await page.waitForFunction(() => !!window.__t);
+    page = await reopen(page); // the game opened again, in a new tab
     await expect(page.locator('.chip:not([disabled])')).toHaveCount(2);
     await page.locator('.chip[data-i="1"]').click();
     expect(await page.evaluate(() => [__t.li, __t.mode])).toEqual([1, 'play']);
@@ -564,18 +559,7 @@ test.describe('security', () => {
   });
 
   test('the ?test hook exists on this computer but not on any other address', async ({ page }) => {
-    const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
-    const server = createServer(async (req, res) => {
-      const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-      if (!file.startsWith(root)) return res.writeHead(403).end();
-      try {
-        res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' });
-        res.end(await readFile(file));
-      } catch {
-        res.writeHead(404).end();
-      }
-    }).listen(0);
-    await new Promise(r => server.once('listening', r));
+    const server = await serveGame();
     const port = server.address().port;
     const lan = Object.values(networkInterfaces())
       .flat()

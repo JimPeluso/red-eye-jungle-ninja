@@ -1,16 +1,6 @@
 // Save and Continue (js/save.js): the game remembers where Red Eye got to, and the title screen offers Continue.
-import { test, expect, openGame, tick, finishBoss, mode } from './helpers.mjs';
+import { test, expect, openGame, tick, finishBoss, mode, reopen } from './helpers.mjs';
 
-/** Reloads the page (like closing and reopening the game) and pauses the clock again. */
-async function reopen(page) {
-  await page.reload();
-  await page.waitForFunction(() => !!window.__t);
-  try {
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
-  } catch {
-    // already paused
-  }
-}
 const hide = page =>
   page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { value: true, configurable: true });
@@ -34,8 +24,8 @@ test('with no save, the title shows Play only', async ({ page }) => {
   await expect(page.locator('#goN')).toBeHidden();
 });
 
-test('Continue picks up at the last checkpoint; beaten snakes and taken coins stay gone', async ({ page }) => {
-  await openGame(page);
+test('Continue picks up at the last checkpoint; beaten snakes and taken coins stay gone', async ({ page, site }) => {
+  await openGame(page, { url: site });
   await page.locator('#goT').click();
   await page.evaluate(() => {
     __t.snakes[0].alive = false;
@@ -49,7 +39,7 @@ test('Continue picks up at the last checkpoint; beaten snakes and taken coins st
   await page.keyboard.up('ArrowRight');
   expect(await page.evaluate(() => __t.lit[0])).toBe(true);
 
-  await reopen(page);
+  page = await reopen(page); // the game opened again, in a new tab
   await expect(page.locator('#goCont')).toBeVisible();
   await expect(page.locator('#contInfo')).toHaveText('Level 1: The Jungle Floor, checkpoint 1');
   await expect(page.locator('#goT')).toBeHidden();
@@ -58,8 +48,8 @@ test('Continue picks up at the last checkpoint; beaten snakes and taken coins st
   expect(await page.evaluate(() => [__t.snakes[0].alive, __t.coins[0].got, __t.lit[0]])).toEqual([false, true, true]);
 });
 
-test('clearing a level saves the start of the next one, with the coins', async ({ page }) => {
-  await openGame(page);
+test('clearing a level saves the start of the next one, with the coins', async ({ page, site }) => {
+  await openGame(page, { url: site });
   await page.locator('#goT').click();
   await page.evaluate(() => {
     __t.p.coins = 12;
@@ -72,35 +62,35 @@ test('clearing a level saves the start of the next one, with the coins', async (
   });
   await finishBoss(page);
   expect(await mode(page)).toBe('win');
-  await reopen(page);
+  page = await reopen(page); // the game opened again, in a new tab
   await expect(page.locator('#contInfo')).toHaveText('Level 2: The Treetops');
   await page.locator('#goCont').click();
   const s = await state(page);
   expect([s.mode, s.li, s.coins, s.x]).toEqual(['play', 1, 12, 110]);
 });
 
-test('leaving the app in a boss fight: Continue starts that boss fight again', async ({ page }) => {
-  await openGame(page);
+test('leaving the app in a boss fight: Continue starts that boss fight again', async ({ page, site }) => {
+  await openGame(page, { url: site });
   await page.locator('#goT').click();
   await page.evaluate(() => __t.startBoss(__t.LEVELS[0].boss));
   await tick(page, 130);
   await page.evaluate(() => (__t.B.hp = 5));
   await hide(page);
-  await reopen(page);
+  page = await reopen(page); // the game opened again, in a new tab
   await expect(page.locator('#contInfo')).toHaveText('Level 1: The Jungle Floor, boss fight');
   await page.locator('#goCont').click();
   expect(await page.evaluate(() => [__t.mode, __t.li, !!__t.B && __t.B.hp === __t.B.max])).toEqual(['play', 0, true]);
 });
 
-test('leaving the app keeps the coins picked up since the last checkpoint', async ({ page }) => {
-  await openGame(page);
+test('leaving the app keeps the coins picked up since the last checkpoint', async ({ page, site }) => {
+  await openGame(page, { url: site });
   await page.locator('#goT').click();
   await page.evaluate(() => {
     __t.coins[3].got = true;
     __t.p.coins = 20;
   });
   await hide(page);
-  await reopen(page);
+  page = await reopen(page); // the game opened again, in a new tab
   await page.locator('#goCont').click();
   expect(await page.evaluate(() => [__t.p.coins, __t.coins[3].got, Math.round(__t.p.x)])).toEqual([20, true, 110]);
 });
