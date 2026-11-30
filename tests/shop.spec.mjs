@@ -1,22 +1,11 @@
 // The coin shop (js/shop.js): the piggy bank (coins kept between games), the shop on the title screen, and colours
 // for Red Eye (kept forever once bought). Also "Quit to title" on the Game Over screen, which saves like Pause does.
-import { test, expect, openGame, tick, shot, finishBoss, mode } from './helpers.mjs';
+import { test, expect, openGame, tick, shot, finishBoss, mode, reopen } from './helpers.mjs';
 
-/** Reloads the page (like closing and reopening the game) and pauses the clock again. */
-async function reopen(page) {
-  await page.reload();
-  await page.waitForFunction(() => !!window.__t);
-  try {
-    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
-  } catch {
-    // already paused
-  }
-}
-/** Saved values to start with, set before the game loads (only on the first load, not on reopen()). */
+/** Saved values to start with, as if he'd played before: written before the game loads. (Only for this tab, which
+    is never reloaded; reopen() opens another one.) */
 const saved = (page, values) =>
   page.addInitScript(values => {
-    if (sessionStorage.getItem('seeded')) return;
-    sessionStorage.setItem('seeded', '1');
     for (const [k, v] of Object.entries(values)) localStorage.setItem(k, v);
   }, values);
 const stored = (page, key) => page.evaluate(k => localStorage.getItem(k), key);
@@ -66,8 +55,9 @@ test('a new player has an empty piggy bank', async ({ page }) => {
 
 test('every coin goes into the piggy bank too, saved with the game: Quit to title shows it, and it stays', async ({
   page,
+  site,
 }) => {
-  await openGame(page);
+  await openGame(page, { url: site });
   await page.locator('#goT').click();
   expect(await grab(page, 0, 1, 2)).toEqual([true, true, true]);
   expect(await page.evaluate(() => [__t.p.coins, __t.bank])).toEqual([3, 3]);
@@ -77,14 +67,14 @@ test('every coin goes into the piggy bank too, saved with the game: Quit to titl
   await expect(page.locator('#bankInfo')).toHaveText('3 coins');
   expect(await stored(page, 'redeye-bank')).toBe('3');
 
-  await reopen(page);
-  await expect(page.locator('#bankInfo')).toHaveText('3 coins');
-  await page.locator('#goCont').click();
+  const again = await reopen(page);
+  await expect(again.locator('#bankInfo')).toHaveText('3 coins');
+  await again.locator('#goCont').click();
   expect(
-    await page.evaluate(() => [__t.p.coins, __t.coins.slice(0, 3).map(c => c.got)]),
+    await again.evaluate(() => [__t.p.coins, __t.coins.slice(0, 3).map(c => c.got)]),
     'and they stay taken',
   ).toEqual([3, [true, true, true]]);
-  expect(await bank(page)).toBe(3);
+  expect(await bank(again)).toBe(3);
 });
 
 test('the gold pot is paid into the piggy bank when Goldscale is beaten', async ({ page }) => {
@@ -108,9 +98,10 @@ test('the gold pot is paid into the piggy bank when Goldscale is beaten', async 
 
 test('the shop: try a colour on, too few coins says how many more, buy one, wear it, and it stays', async ({
   page,
+  site,
 }, testInfo) => {
   await saved(page, { 'redeye-bank': '50' });
-  await openGame(page);
+  await openGame(page, { url: site });
   await page.locator('#goS').click();
   await expect(page.locator('#shop')).toBeVisible();
   await expect(page.locator('#title')).toBeHidden();
@@ -156,9 +147,9 @@ test('the shop: try a colour on, too few coins says how many more, buy one, wear
   await expect(page.locator('#bankInfo')).toHaveText('10 coins');
 
   // kept after closing the game, and Red Eye wears it in the game
-  await reopen(page);
-  await page.locator('#goT').click();
-  expect(await page.evaluate(() => [__t.wardrobe.outfit, __t.wearing('outfit').id, __t.bank])).toEqual([
+  const again = await reopen(page);
+  await again.locator('#goT').click();
+  expect(await again.evaluate(() => [__t.wardrobe.outfit, __t.wearing('outfit').id, __t.bank])).toEqual([
     'blue',
     'blue',
     10,
