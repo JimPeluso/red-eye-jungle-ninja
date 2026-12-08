@@ -706,6 +706,15 @@ kbd {
 .swatch .dot.rainbow {
   background: conic-gradient(#ff3b30, #ff9f0a, #ffd60a, #34c759, #0a84ff, #bf5af2, #ff3b30);
 }
+.swatch .upicon {
+  width: 34px;
+  height: 34px;
+}
+.swatch .upicon.heart path {
+  fill: #ff4b3e;
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
 .swatch small {
   font:
     800 12px/1 'Nunito',

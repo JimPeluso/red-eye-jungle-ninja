@@ -17,6 +17,8 @@ function saveGame({ next = false } = {}) {
   if (!p || mode === 'title' || mode === 'champ') return;
   const stats = {
     hearts: p.hearts,
+    maxHearts: p.maxHearts,
+    pouch: p.pouch,
     coins: p.coins,
     ammo: p.ammo,
     sp: Math.floor(p.sp || 0),
@@ -28,7 +30,8 @@ function saveGame({ next = false } = {}) {
   if (next) {
     // a level was just cleared: Continue starts the next one
     if (li + 1 >= LEVELS.length) return;
-    s = { v: 1, li: li + 1, boss: false, cp: START, ...stats };
+    // a level was just cleared: Continue starts the next one, fresh (full hearts, and this level's upgrades are over)
+    s = { v: 1, li: li + 1, boss: false, cp: START, ...stats, hearts: 6, maxHearts: 6, pouch: 3 };
   } else if (boss) {
     s = { v: 1, li, boss: true, cp: START, ...stats };
   } else {
@@ -61,12 +64,15 @@ function readSave() {
     const L = LEVELS[s.li];
     const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v)) || 0));
     const flags = (a, n) => (Array.isArray(a) && a.length === n ? a.map(v => v === 1 || v === true) : null);
-    const lantern = s.cp && L.lant.findIndex(([x, y]) => x === s.cp.x && y === s.cp.y);
+    const lantern = s.cp && L.lant.findIndex(([x, y]) => x === s.cp.x && y === s.cp.y),
+      maxHearts = int(s.maxHearts, 6, MAX_HEARTS);
     return {
       li: s.li,
       boss: s.boss === true,
       checkpoint: lantern >= 0 ? lantern : -1, // -1: the start of the level
-      hearts: int(s.hearts, 0, 6) || 6, // 0 means it was saved on Game Over: come back with full hearts
+      maxHearts, // up to 8 with the shop's extra hearts (js/shop.js)
+      pouch: s.pouch === PACK_POUCH ? PACK_POUCH : 3,
+      hearts: int(s.hearts, 0, maxHearts) || maxHearts, // 0 means it was saved on Game Over: come back with full hearts
       coins: int(s.coins, 0, 1e7),
       ammo: int(s.ammo, 0, 999),
       sp: int(s.sp, 0, 100),
@@ -99,7 +105,7 @@ function continueGame() {
   }
   p = null;
   mode = 'title';
-  startLevel(s.li);
+  startLevel(s.li, { kit: false }); // the upgrades are added below, after the saved ones
   if (s.boss) startBoss(LEVELS[s.li].boss);
   else {
     s.lit?.forEach((on, i) => (lit[i] = on));
@@ -109,6 +115,8 @@ function continueGame() {
     s.gotHearts?.forEach((got, i) => (items[i].got = got));
   }
   Object.assign(p, {
+    maxHearts: s.maxHearts,
+    pouch: s.pouch,
     hearts: s.hearts,
     coins: s.coins,
     ammo: s.boss ? Math.max(8, s.ammo) : s.ammo,
@@ -122,6 +130,7 @@ function continueGame() {
     p.cp = { x, y };
     respawnAt(x, y);
   }
+  useKit(); // upgrades bought since (in the shop on the title screen) are added for the rest of this level
   saveGame();
 }
 

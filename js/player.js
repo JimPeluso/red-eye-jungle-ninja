@@ -246,7 +246,7 @@ function nextFromWin() {
 }
 function champ() {
   $('cC').textContent = p.coins;
-  $('cH').textContent = p.hearts + ' of 6';
+  $('cH').textContent = p.hearts + ' of ' + p.maxHearts;
   $('cT').textContent = fmt(p.time);
   go('champ');
   saveBank();

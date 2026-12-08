@@ -1,5 +1,6 @@
-// The coin shop (js/shop.js): the piggy bank (coins kept between games), the shop on the title screen, and colours
-// for Red Eye (kept forever once bought). Also "Quit to title" on the Game Over screen, which saves like Pause does.
+// The coin shop (js/shop.js): the piggy bank (coins kept between games), the shop on the title and "Level clear!"
+// screens, colours for Red Eye (kept forever once bought) and upgrades (for one level). Also "Quit to title" on the
+// Game Over screen, which saves like Pause does.
 import { test, expect, openGame, tick, shot, finishBoss, mode, reopen } from './helpers.mjs';
 
 /** Saved values to start with, as if he'd played before: written before the game loads. (Only for this tab, which
@@ -100,20 +101,20 @@ test('the shop: try a colour on, too few coins says how many more, buy one, wear
   page,
   site,
 }, testInfo) => {
-  await saved(page, { 'redeye-bank': '50' });
+  await saved(page, { 'redeye-bank': '100' });
   await openGame(page, { url: site });
   await page.locator('#goS').click();
   await expect(page.locator('#shop')).toBeVisible();
   await expect(page.locator('#title')).toBeHidden();
-  await expect(page.locator('#bankN')).toHaveText('50');
+  await expect(page.locator('#bankN')).toHaveText('100');
   await expect(page.locator('#shopOutfit .swatch')).toHaveCount(6);
   await expect(page.locator('#shopTrail .swatch')).toHaveCount(5);
   await expect(swatch(page, 'outfit', 'black').locator('small')).toHaveText('Wearing');
-  await expect(swatch(page, 'outfit', 'blue').locator('small')).toHaveText('40 coins');
+  await expect(swatch(page, 'outfit', 'blue').locator('small')).toHaveText('80 coins');
 
-  // gold costs 100: he can try it on, but not buy it yet
+  // gold costs 200: he can try it on, but not buy it yet
   await swatch(page, 'outfit', 'gold').click();
-  await expect(page.locator('#shopMsg')).toHaveText('You need 50 more coins for that one. Keep playing!');
+  await expect(page.locator('#shopMsg')).toHaveText('You need 100 more coins for that one. Keep playing!');
   await expect(page.locator('#shopBuy')).toBeHidden();
   const gold = await page.evaluate(() => __t.COLOURS.outfit.find(c => c.id === 'gold').ink);
   // the preview is the game's own Red Eye (fig, the same as in a level): the outfit he's trying on, and one red eye
@@ -122,15 +123,15 @@ test('the shop: try a colour on, too few coins says how many more, buy one, wear
   expect(off(await previewAt(page, 3, -50.5), '#f4c99b'), 'and only the one').toBeLessThanOrEqual(12);
   await shot(page, testInfo, 'shop-try-on');
 
-  // blue costs 40: buy it
+  // blue costs 80: buy it
   await swatch(page, 'outfit', 'blue').click();
-  await expect(page.locator('#shopBuy')).toHaveText('Buy Blue for 40');
+  await expect(page.locator('#shopBuy')).toHaveText('Buy Blue for 80');
   await page.locator('#shopBuy').click();
   await expect(page.locator('#shopMsg')).toHaveText('You got it!');
-  await expect(page.locator('#bankN')).toHaveText('10');
+  await expect(page.locator('#bankN')).toHaveText('20');
   await expect(swatch(page, 'outfit', 'blue').locator('small')).toHaveText('Wearing');
   await expect(page.locator('#shopBuy')).toBeHidden();
-  expect(await stored(page, 'redeye-bank')).toBe('10');
+  expect(await stored(page, 'redeye-bank')).toBe('20');
   expect(JSON.parse(await stored(page, 'redeye-colours'))).toEqual({
     own: ['outfit:blue'],
     outfit: 'blue',
@@ -141,10 +142,10 @@ test('the shop: try a colour on, too few coins says how many more, buy one, wear
   await swatch(page, 'outfit', 'black').click();
   await expect(swatch(page, 'outfit', 'blue').locator('small')).toHaveText('Wear');
   await swatch(page, 'outfit', 'blue').click();
-  await expect(page.locator('#bankN')).toHaveText('10');
+  await expect(page.locator('#bankN')).toHaveText('20');
   await page.locator('#shopBack').click();
   await expect(page.locator('#title')).toBeVisible();
-  await expect(page.locator('#bankInfo')).toHaveText('10 coins');
+  await expect(page.locator('#bankInfo')).toHaveText('20 coins');
 
   // kept after closing the game, and Red Eye wears it in the game
   const again = await reopen(page);
@@ -152,7 +153,7 @@ test('the shop: try a colour on, too few coins says how many more, buy one, wear
   expect(await again.evaluate(() => [__t.wardrobe.outfit, __t.wearing('outfit').id, __t.bank])).toEqual([
     'blue',
     'blue',
-    10,
+    20,
   ]);
 });
 
@@ -252,18 +253,6 @@ test('beating the game keeps the piggy bank and the colours', async ({ page }) =
 });
 
 test.describe('Game Over: "Quit to title"', () => {
-  /** Red Eye on his last heart, hit by venom: Game Over. */
-  const gameOver = async page => {
-    await page.evaluate(() => {
-      const p = __t.p;
-      p.hearts = 1;
-      p.inv = 0;
-      __t.spits.push({ x: p.x + 17 + 40, y: p.y + 28, vx: -4, life: 200 });
-    });
-    for (let t = 0; t < 20 && (await mode(page)) === 'play'; t++) await tick(page, 10);
-    expect(await mode(page)).toBe('over');
-  };
-
   test('in a level: back to the title, and Continue comes back to the checkpoint with full hearts', async ({
     page,
   }) => {
@@ -297,5 +286,187 @@ test.describe('Game Over: "Quit to title"', () => {
       true,
       6,
     ]);
+  });
+});
+
+// Upgrades (December 7, 2026): bought in the shop for the next level, and used up when it starts. They last for that
+// level and its boss fight (Try again and Continue keep them), then the level after starts without them.
+/** Beats level n's boss straight away (n counts from 0), to get to the "Level clear!" screen. */
+async function clearLevel(page, n) {
+  await page.evaluate(n => {
+    __t.startLevel(n);
+    __t.startBoss(__t.LEVELS[n].boss);
+  }, n);
+  await tick(page, 130);
+  await page.evaluate(() => {
+    __t.B.hp = 1;
+    __t.bossHit(2);
+  });
+  await finishBoss(page);
+  expect(await mode(page)).toBe('win');
+}
+/** Red Eye's hearts, the most he can have, stars, and stars in a pouch. */
+const kitOn = page => page.evaluate(() => [__t.p.hearts, __t.p.maxHearts, __t.p.ammo, __t.p.pouch]);
+/** Red Eye on his last heart, hit by venom: Game Over. */
+async function gameOver(page) {
+  await page.evaluate(() => {
+    const p = __t.p;
+    p.hearts = 1;
+    p.inv = 0;
+    __t.spits.push({ x: p.x + 17 + 40, y: p.y + 28, vx: -4, life: 200 });
+  });
+  for (let t = 0; t < 20 && (await mode(page)) === 'play'; t++) await tick(page, 10);
+  expect(await mode(page)).toBe('over');
+}
+
+test('the "Level clear!" screen has a Shop button: the shop opens over it, and Back comes back', async ({
+  page,
+}, testInfo) => {
+  await saved(page, { 'redeye-bank': '45' });
+  await openGame(page);
+  await clearLevel(page, 0);
+  await expect(page.locator('#goWS')).toBeVisible();
+  await expect(page.locator('#bankWin')).toHaveText('45 coins');
+  await shot(page, testInfo, 'level-clear-shop-button');
+  await page.locator('#goWS').click();
+  await expect(page.locator('#shop')).toBeVisible();
+  await expect(page.locator('#win')).toBeHidden();
+  expect(await mode(page), 'still on the "Level clear!" screen underneath').toBe('win');
+  await page.locator('#shopBack').click();
+  await expect(page.locator('#win')).toBeVisible();
+  await expect(page.locator('#shop')).toBeHidden();
+  await page.locator('#goWS').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#win'), 'Escape goes back too').toBeVisible();
+});
+
+test('upgrades: bought at the end of a level, used up by the next: 8 hearts, 10 stars, pouches give 5', async ({
+  page,
+}, testInfo) => {
+  await saved(page, { 'redeye-bank': '100' });
+  await openGame(page);
+  await clearLevel(page, 0);
+  await page.locator('#goWS').click();
+  await expect(page.locator('#shopUp .swatch')).toHaveCount(2);
+
+  // two extra hearts (30 each), the most for one level
+  await swatch(page, 'upgrade', 'heart').click();
+  await expect(page.locator('#shopMsg')).toHaveText('One more heart for your next level.');
+  await expect(page.locator('#shopBuy')).toHaveText('Buy Extra heart for 30');
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#shopMsg')).toHaveText('Extra heart ready for your next level!');
+  await page.locator('#shopBuy').click();
+  await expect(swatch(page, 'upgrade', 'heart').locator('small')).toHaveText('2 ready');
+  await expect(page.locator('#shopBuy')).toBeHidden();
+  await swatch(page, 'upgrade', 'heart').click();
+  await expect(page.locator('#shopMsg')).toHaveText("That's the most for one level!");
+
+  // the star pack (20)
+  await swatch(page, 'upgrade', 'stars').click();
+  await page.locator('#shopBuy').click();
+  await expect(swatch(page, 'upgrade', 'stars').locator('small')).toHaveText('Ready');
+  await expect(page.locator('#bankN')).toHaveText('20');
+  expect(JSON.parse(await stored(page, 'redeye-kit'))).toEqual({ heart: 2, stars: 1 });
+  await shot(page, testInfo, 'shop-upgrades');
+
+  // the next level starts with them, and the shop's kit is used up
+  await page.locator('#shopBack').click();
+  await page.locator('#goW').click();
+  expect(await page.evaluate(() => [__t.li, { ...__t.kit }])).toEqual([1, { heart: 0, stars: 0 }]);
+  expect(await kitOn(page), 'hearts, the most, stars, in a pouch').toEqual([8, 8, 10, 5]);
+  await tick(page, 150);
+  await expect(page.locator('#hearts svg:not([hidden])'), 'the HUD shows 8 hearts').toHaveCount(8);
+  await shot(page, testInfo, 'hud-8-hearts');
+
+  // a pouch gives 5
+  const more = await page.evaluate(() => {
+    const [x, y] = __t.LEVELS[1].pouch[0],
+      before = __t.p.ammo;
+    __t.respawnAt(x - 17, y + 28);
+    __t.p.inv = 1e6;
+    __t.step();
+    return __t.p.ammo - before;
+  });
+  expect(more, 'stars from a pouch').toBe(5);
+
+  // Try again keeps them, and so does the boss fight
+  await gameOver(page);
+  await page.locator('#goO').click();
+  expect((await kitOn(page)).slice(0, 2), 'Try again: back to 8 hearts').toEqual([8, 8]);
+  await page.evaluate(() => __t.startBoss(__t.LEVELS[1].boss));
+  expect(await kitOn(page).then(k => [k[0], k[1], k[3]]), 'the boss fight').toEqual([8, 8, 5]);
+
+  // the level after starts without them
+  await tick(page, 130);
+  await page.evaluate(() => {
+    __t.B.hp = 1;
+    __t.bossHit(2);
+  });
+  await finishBoss(page);
+  await page.locator('#goW').click();
+  expect(await kitOn(page).then(k => [k[0], k[1], k[3]]), 'Level 3: back to normal').toEqual([6, 6, 3]);
+  await tick(page, 1);
+  await expect(page.locator('#hearts svg:not([hidden])')).toHaveCount(6);
+});
+
+test('upgrades bought on the title screen go to the level played next, and Continue keeps them', async ({
+  page,
+  site,
+}) => {
+  await saved(page, { 'redeye-bank': '30' });
+  await openGame(page, { url: site });
+  await page.locator('#goS').click();
+  await swatch(page, 'upgrade', 'heart').click();
+  await page.locator('#shopBuy').click();
+  await page.locator('#shopBack').click();
+  await expect(page.locator('#bankInfo')).toHaveText('0 coins');
+  await page.locator('#goT').click();
+  expect((await kitOn(page)).slice(0, 2)).toEqual([7, 7]);
+
+  // lose a heart, then light the first lantern (a checkpoint, which saves)
+  await page.evaluate(() => {
+    __t.p.hearts = 5;
+    __t.respawnAt(2090, 460);
+    __t.p.inv = 1e6;
+  });
+  await page.keyboard.down('ArrowRight');
+  await tick(page, 6);
+  await page.keyboard.up('ArrowRight');
+  expect(await page.evaluate(() => __t.lit[0])).toBe(true);
+  const again = await reopen(page);
+  await again.locator('#goCont').click();
+  expect((await kitOn(again)).slice(0, 2), 'still 7 hearts at most, with the 5 he had').toEqual([5, 7]);
+});
+
+test.describe('tampered upgrades', () => {
+  for (const [value, expected] of [
+    ['{"heart":99,"stars":5}', { heart: 2, stars: 1 }],
+    ['{"heart":-3,"stars":"x"}', { heart: 0, stars: 0 }],
+    ['[2]', { heart: 0, stars: 0 }],
+    ['abc', { heart: 0, stars: 0 }],
+  ])
+    test(`upgrades bought: "${value}"`, async ({ page }) => {
+      await saved(page, { 'redeye-kit': value });
+      await openGame(page);
+      expect(await page.evaluate(() => ({ ...__t.kit }))).toEqual(expected);
+      await page.locator('#goS').click();
+      await expect(page.locator('#shopUp .swatch')).toHaveCount(2);
+    });
+
+  test('a saved game with too many hearts or a made-up pouch', async ({ page }) => {
+    await saved(page, {
+      'redeye-save': JSON.stringify({
+        v: 1,
+        li: 0,
+        boss: false,
+        cp: { x: 110, y: 460 },
+        hearts: 99,
+        maxHearts: 99,
+        pouch: 7,
+      }),
+    });
+    await openGame(page);
+    await page.locator('#goCont').click();
+    expect(await kitOn(page).then(k => [k[0], k[1], k[3]])).toEqual([8, 8, 3]);
   });
 });

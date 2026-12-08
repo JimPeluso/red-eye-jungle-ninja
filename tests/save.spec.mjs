@@ -57,6 +57,7 @@ test('clearing a level saves the start of the next one, with the coins', async (
   });
   await tick(page, 130);
   await page.evaluate(() => {
+    __t.p.hearts = 2; // he only just won
     __t.B.hp = 1;
     __t.bossHit(2);
   });
@@ -66,7 +67,13 @@ test('clearing a level saves the start of the next one, with the coins', async (
   await expect(page.locator('#contInfo')).toHaveText('Level 2: The Treetops');
   await page.locator('#goCont').click();
   const s = await state(page);
-  expect([s.mode, s.li, s.coins, s.x]).toEqual(['play', 1, 12, 110]);
+  expect([s.mode, s.li, s.coins, s.x, s.hearts], 'a fresh start, full hearts, like "Next level"').toEqual([
+    'play',
+    1,
+    12,
+    110,
+    6,
+  ]);
 });
 
 test('leaving the app in a boss fight: Continue starts that boss fight again', async ({ page, site }) => {

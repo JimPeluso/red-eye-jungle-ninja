@@ -416,8 +416,8 @@ function step() {
   for (const q of pouches)
     if (!q.got && Math.abs(q.x - cx) < 30 && Math.abs(q.y - cy) < p.h / 2 + 16) {
       q.got = true;
-      p.ammo += 3;
-      pop(q.x, q.y - 24, '+3 stars', '#fff');
+      p.ammo += p.pouch;
+      pop(q.x, q.y - 24, '+' + p.pouch + ' stars', '#fff');
       sparkle(q.x, q.y);
       sfx.chime();
     }
@@ -428,9 +428,9 @@ function step() {
       it.dy = Math.min(0, it.dy + it.vy);
       continue;
     }
-    if (p.hearts < 6 && Math.abs(it.x - cx) < 28 && Math.abs(it.y - cy) < p.h / 2 + 16) {
+    if (p.hearts < p.maxHearts && Math.abs(it.x - cx) < 28 && Math.abs(it.y - cy) < p.h / 2 + 16) {
       it.got = true;
-      p.hearts = Math.min(6, p.hearts + 1);
+      p.hearts = Math.min(p.maxHearts, p.hearts + 1);
       pop(it.x, it.y - 24, '+1 heart', '#ff8a80');
       sparkle(it.x, it.y);
       sfx.chime();
