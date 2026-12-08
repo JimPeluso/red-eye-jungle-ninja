@@ -593,3 +593,13 @@ test('the try-it helpers on this computer: ?mad=15 starts Dusk one hit from mad,
   ).toEqual(['play', 14, 'Dusk', true]);
   await expect(page.locator('.fps')).toHaveCount(1);
 });
+
+test('the try-it helper ?coins=600 fills the piggy bank, to try the shop', async ({ page }) => {
+  await openGame(page, { query: '?test&coins=600' });
+  await expect(page.locator('#bankInfo')).toHaveText('600 coins');
+  expect(await page.evaluate(() => [__t.bank, localStorage.getItem('redeye-bank')])).toEqual([600, '600']);
+  await page.locator('#goS').click();
+  await page.locator('#shopWeapons .swatch').first().click();
+  await page.locator('#shopBuy').click();
+  expect(await page.evaluate(() => [__t.bank, __t.kit.weapon])).toEqual([540, 'katana']);
+});

@@ -78,10 +78,12 @@ There's **no build step**.
 **Run it**
 - Double-click `index.html`, or `./dev npm run serve` and go to <http://localhost:8000>.
 - To try it on the iPad before pushing: serve it and open `http://<laptop-ip>:8000` on the same Wi-Fi.
-- Two helpers that only work from this computer's server (or a local file), never on the live site:
+- Helpers that only work from this computer's server (or a local file), never on the live site:
   - `?mad=15`: Play starts Level 15's boss fight with the boss one hit from getting mad, to try a mad move fast.
   - `?fps`: the frame rate at the top of the screen, and the lowest it got while a Nightfall was dark. Use it for
     the iPad frame-rate check: `http://<laptop-ip>:8000/?mad=15&fps`.
+  - `?coins=600`: fills the piggy bank with 600 coins, to try the shop and the weapons. It only changes that
+    server's piggy bank: the browser keeps the live game's separately, so the real one is untouched.
 
 **Test it**
 - `./dev npm test` runs everything (about 3 minutes): Chromium as a laptop with a keyboard, and WebKit (Safari's engine) as an iPad in landscape.
@@ -98,7 +100,7 @@ There's **no build step**.
 | `tests/save.spec.mjs` | Save and Continue: the checkpoint round trip, next level after a clear, leaving mid-boss, New game, beating the game clears the save, broken and tampered saves. |
 | `tests/shop.spec.mjs` | The coin shop: the piggy bank starts with the saved game's coins, every coin goes in (saved with the game, so Quit to title shows it), the gold pot pays in; trying a colour on, "you need N more coins", buying, wearing, kept after reopening; screenshots of Red Eye in shop colours; the shop on the "Level clear!" screen; upgrades (2 hearts at most, the star pack, used up by the next level, kept through Try again, the boss fight and Continue, gone the level after); tampered bank, colours and upgrades; the two tabs; Escape leaves the shop; beating the game keeps the bank; Game Over → Quit to title → Continue. |
 | `tests/weapons.spec.mjs` | The weapons from the shop: each one's power in the real game (damage, speed, reach, the Sai's two stabs and all-round block, the Kamas hitting behind, the Fire Sword's burn and the Lightning Sword's zap, on snakes and on a boss), that the Thunder Blade is unchanged; buying one for the next level, swapping it, carried through Try again, the boss fight and Continue, gone the level after; tampered saved weapons; screenshots of each one held, sneaking and swinging, and in the shop's preview. |
-| `tests/ui.spec.mjs` | Every key; the iPad touch pads (no dead spots, sliding never sneaks, one-thumb sneak-walk, Sword-to-Jump roll and jump attack, touch timing help); the game controller (a pretend one); pause, saving, tampered saves, Game Over → Try again, the HUD, the boss-defeat regression, security (no outside requests, no CSP violations, also with the shop open, no test hook on the live site), and the `?mad` and `?fps` try-it helpers. |
+| `tests/ui.spec.mjs` | Every key; the iPad touch pads (no dead spots, sliding never sneaks, one-thumb sneak-walk, Sword-to-Jump roll and jump attack, touch timing help); the game controller (a pretend one); pause, saving, tampered saves, Game Over → Try again, the HUD, the boss-defeat regression, security (no outside requests, no CSP violations, also with the shop open, no test hook on the live site), and the `?mad`, `?fps` and `?coins` try-it helpers. |
 
 - Every test fails on any page error or failed file load.
 - To check that something is remembered (a save, the piggy bank, the sound setting): open the game from the test web server, `openGame(page, { url: site })` (the `site` fixture in `tests/helpers.mjs`), then close and reopen it with `reopen(page)`, which opens it again in a new tab at the same address. **Not from the file, and not with `page.reload()`**: in the test browser, Chromium sometimes opens a local file (`file://`) with empty storage, in a reload or a new tab alike (about 1 time in 24). That once failed CI on `main` and held back a deploy. WebKit and the real https site don't do this.
