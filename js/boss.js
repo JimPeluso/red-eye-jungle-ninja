@@ -33,7 +33,7 @@ function pickAttack() {
   const other = A.filter(a => a !== 'lunge' && a !== 'summon' && a !== 'burrow');
   if (!other.length || r < 0.6 || b.count % 3 === 0) {
     b.st = 'windup';
-    b.t = b.phase === 2 ? 32 : 46;
+    b.t = lungeFrames(b).windup;
     b.from = b.hx;
     sfx.hiss();
     return;
@@ -42,6 +42,13 @@ function pickAttack() {
   b.st = k;
   b.t = k === 'wave' ? 50 : k === 'slam' ? 40 : k === 'spikes' ? 46 : 30;
   if (k !== 'wave') sfx.hiss();
+}
+/** The lunge's timing in frames: the wind-up (rearing back, the warning) and the strike. Dad asked for it 10% faster
+    (December 7, 2026), and faster still on later levels: 10% faster on Level 1, up to 25% faster on the last one.
+    The time the head stays stuck afterwards, when Red Eye can hit it, doesn't change. */
+function lungeFrames(b) {
+  const k = 0.9 - (0.15 * li) / (LEVELS.length - 1);
+  return { windup: Math.round((b.phase === 2 ? 32 : 46) * k), strike: Math.round(16 * k) };
 }
 function summon() {
   const b = B,
@@ -245,14 +252,14 @@ function bossStep() {
       b.hx += (b.from + 26 - b.hx) * 0.1;
       if (--b.t <= 0) {
         b.st = 'lunge';
-        b.t = 16;
+        b.t = b.strike = lungeFrames(b).strike;
         b.from = b.hx;
         b.to = Math.max(110, b.hx - 300);
         sfx.lunge();
       }
       break;
     case 'lunge': {
-      const k = 1 - b.t / 16,
+      const k = 1 - b.t / b.strike,
         e = 1 - (1 - k) * (1 - k);
       b.hx = b.from + (b.to - b.from) * e;
       b.hy = GY - 168 + 134 * e;

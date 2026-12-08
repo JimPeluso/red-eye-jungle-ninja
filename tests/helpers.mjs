@@ -3,6 +3,8 @@
 // and Playwright's clock paused, so the game only moves when a test calls tick(). That makes every run identical.
 import { test as base, expect } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -28,24 +30,65 @@ export async function shot(page, testInfo, name) {
 const fileQuirk = (url, text) =>
   url.startsWith('file:') && /manifest\.webmanifest$/.test(url) && /Origin null/.test(text);
 
+/** Collects the page's errors (it throws, logs an error, or a file it needs fails to load) into `errors`. */
+function watchErrors(page, errors) {
+  page.redEyeErrors = errors; // reopen() watches the new tab with the same list
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('requestfailed', r => {
+    if (!fileQuirk(r.url(), r.failure()?.errorText || '')) errors.push(`failed to load ${r.url()}`);
+  });
+  page.on('console', m => {
+    if (m.type() !== 'error') return;
+    // The manifest quirk logs twice, once without a URL; requestfailed above still catches any other file.
+    if (/Origin null is not allowed by Access-Control-Allow-Origin/.test(m.text())) return;
+    // Playwright adds a <style> tag to the page for every WebKit screenshot, and the game's CSP blocks it.
+    // The game itself never adds <style> tags; ui.spec.mjs checks for real CSP violations without screenshots.
+    if (/^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/.test(m.text())) return;
+    errors.push(m.text());
+  });
+}
+
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.woff2': 'font/woff2',
+  '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
+};
+/** Serves the game folder over http on a free port (server.address().port), like `npm run serve` but inside the
+    test. Close it when done. */
+export async function serveGame() {
+  const server = createServer(async (req, res) => {
+    const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    if (!file.startsWith(root)) return res.writeHead(403).end();
+    try {
+      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+      res.end(await readFile(file));
+    } catch {
+      res.writeHead(404).end();
+    }
+  }).listen(0);
+  await new Promise(r => server.once('listening', r));
+  return server;
+}
+
 /** Every test fails if the page throws, logs an error, or a file it needs fails to load. */
 export const test = base.extend({
+  /** The game's address on a little web server, http://127.0.0.1:<port>/index.html (one server per test worker).
+      Tests that check something is remembered open the game here, not from the file: see reopen(). */
+  site: [
+    async ({}, use) => {
+      const server = await serveGame();
+      await use(`http://127.0.0.1:${server.address().port}/index.html`);
+      server.close();
+    },
+    { scope: 'worker' },
+  ],
   pageErrors: [
     async ({ page }, use) => {
       const errors = [];
-      page.on('pageerror', e => errors.push(String(e)));
-      page.on('requestfailed', r => {
-        if (!fileQuirk(r.url(), r.failure()?.errorText || '')) errors.push(`failed to load ${r.url()}`);
-      });
-      page.on('console', m => {
-        if (m.type() !== 'error') return;
-        // The manifest quirk logs twice, once without a URL; requestfailed above still catches any other file.
-        if (/Origin null is not allowed by Access-Control-Allow-Origin/.test(m.text())) return;
-        // Playwright adds a <style> tag to the page for every WebKit screenshot, and the game's CSP blocks it.
-        // The game itself never adds <style> tags; ui.spec.mjs checks for real CSP violations without screenshots.
-        if (/^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/.test(m.text())) return;
-        errors.push(m.text());
-      });
+      watchErrors(page, errors);
       await use(errors);
       expect(errors, 'errors in the page').toEqual([]);
     },
@@ -125,6 +168,18 @@ export async function holdKey(page, code, n) {
 export async function tapKey(page, code, n = 1) {
   await page.keyboard.press(code);
   await tick(page, n);
+}
+
+/** Opens the game again in a new tab, at the same address, like closing it and opening it again. Returns the new
+    tab: use it from then on. The old tab stays open, and the new one gets the same error checks.
+    Tests that use this open the game from the test web server (`site`), not the file: in the test browser,
+    Chromium sometimes opens a local file (file://) with empty storage, in a reload or a new tab alike (about 1 in
+    24), so "is it remembered?" tests failed now and then, and once held back a deploy. The live site is https. */
+export async function reopen(page, options = {}) {
+  const again = await page.context().newPage();
+  if (page.redEyeErrors) watchErrors(again, page.redEyeErrors);
+  await openGame(again, { url: page.url().split('?')[0], ...options });
+  return again;
 }
 
 /** Reads the game mode: 'title' | 'play' | 'paused' | 'over' | 'win' | 'champ'. */

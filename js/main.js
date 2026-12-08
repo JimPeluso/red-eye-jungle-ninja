@@ -18,6 +18,8 @@ function hud() {
   const bn = BN.t > 0 && mode === 'play',
     k =
       p.hearts +
+      '/' +
+      p.maxHearts +
       '|' +
       p.coins +
       '|' +
@@ -36,7 +38,10 @@ function hud() {
       Math.floor(p.sp || 0);
   if (k === hk) return;
   hk = k;
-  HE.forEach((h, i) => h.classList.toggle('off', i >= p.hearts));
+  HE.forEach((h, i) => {
+    h.toggleAttribute('hidden', i >= p.maxHearts); // 7 and 8 only with the shop's extra hearts
+    h.classList.toggle('off', i >= p.hearts);
+  });
   $('hc').textContent = p.coins;
   const pot = boss && B && B.pot != null; // the gold pot (Coin Storm)
   $('pot').hidden = !pot;
@@ -98,7 +103,7 @@ function retry() {
     return;
   }
   initAudio();
-  p.hearts = 6;
+  p.hearts = p.maxHearts;
   p.ammo = Math.max(p.ammo, 3);
   respawnAt(p.cp.x, p.cp.y);
   go('play');
@@ -113,7 +118,7 @@ function resume() {
   go('play');
 }
 function primary() {
-  if (mode === 'title' && shopOpen()) closeShop();
+  if (shopOpen()) closeShop();
   else if (mode === 'title' && readSave()) continueGame();
   else if (mode === 'title' || mode === 'champ') newGame();
   else if (mode === 'win') nextFromWin();
@@ -139,7 +144,7 @@ const KM = {
   KeyV: 'V',
 };
 addEventListener('keydown', e => {
-  if (mode === 'title' && shopOpen()) {
+  if (shopOpen()) {
     // in the shop, Enter and Space press the button you're on, like any web page; Escape goes back
     if (e.code === 'Escape') closeShop();
     return;
@@ -325,8 +330,9 @@ $('goS').onclick = () => {
   initAudio();
   openShop();
 };
+$('goWS').onclick = openShop; // the shop on the "Level clear!" screen
 $('shopBack').onclick = closeShop;
-$('shopBuy').onclick = buyColour;
+$('shopBuy').onclick = buyPicked;
 $('pz').onclick = () => {
   if (mode === 'play') pause();
   else if (mode === 'paused') resume();
@@ -391,6 +397,9 @@ if (local && /[?&]test\b/.test(location.search))
     get wardrobe() {
       return wardrobe;
     },
+    get kit() {
+      return kit;
+    },
     key,
     tch,
     gp,
@@ -403,7 +412,9 @@ if (local && /[?&]test\b/.test(location.search))
     LOOKS,
     moverBox,
     nightDark,
+    lungeFrames,
     COLOURS,
+    UPGRADES,
     PREVIEW,
     wearing,
     sfx,

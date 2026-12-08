@@ -59,6 +59,17 @@
               d="M13 22C6 16.5 1.5 12.6 1.5 7.8 1.5 4.4 4.1 2 7.2 2c2.4 0 4.4 1.4 5.8 3.4C14.4 3.4 16.4 2 18.8 2c3.1 0 5.7 2.4 5.7 5.8 0 4.8-4.5 8.7-11.5 14.2Z"
             />
           </svg>
+          <!-- hearts 7 and 8: only with the shop's extra hearts -->
+          <svg viewBox="0 0 26 24" hidden>
+            <path
+              d="M13 22C6 16.5 1.5 12.6 1.5 7.8 1.5 4.4 4.1 2 7.2 2c2.4 0 4.4 1.4 5.8 3.4C14.4 3.4 16.4 2 18.8 2c3.1 0 5.7 2.4 5.7 5.8 0 4.8-4.5 8.7-11.5 14.2Z"
+            />
+          </svg>
+          <svg viewBox="0 0 26 24" hidden>
+            <path
+              d="M13 22C6 16.5 1.5 12.6 1.5 7.8 1.5 4.4 4.1 2 7.2 2c2.4 0 4.4 1.4 5.8 3.4C14.4 3.4 16.4 2 18.8 2c3.1 0 5.7 2.4 5.7 5.8 0 4.8-4.5 8.7-11.5 14.2Z"
+            />
+          </svg>
         </div>
         <div class="stat">
           <svg viewBox="0 0 24 24">
@@ -244,6 +255,8 @@
           <div class="shopbody">
             <canvas class="preview" id="preview" role="img" aria-label="Red Eye in his colours"></canvas>
             <div>
+              <h3>Upgrades for your next level</h3>
+              <div class="swatches" id="shopUp"></div>
               <h3>Outfit</h3>
               <div class="swatches" id="shopOutfit"></div>
               <h3>Sword trail</h3>
@@ -273,7 +286,10 @@
             <span>Coins</span><b id="wC">0</b><span>Enemies defeated</span><b id="wK">0</b><span>Sneak attacks</span
             ><b id="wS">0</b><span>Level time</span><b id="wT">0:00</b>
           </div>
-          <button class="go" id="goW">Next level</button>
+          <div class="btns">
+            <button class="go" id="goW">Next level</button>
+            <button class="go cont gold" id="goWS">Shop<small id="bankWin">0 coins</small></button>
+          </div>
           <div><button class="link" id="goW2">Play this level again</button></div>
         </div>
       </div>

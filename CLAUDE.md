@@ -57,7 +57,7 @@ So:
 - villains are giant snakes
 - fights with a mix of sword, throwing stars and sneaking
 - runs and jumps side to side like Mario
-- collects coins, and **coins should buy new stuff in a shop**. The shop's first part is built (the piggy bank and colours for Red Eye); upgrades and super swords are planned in §9.
+- collects coins, and **coins should buy new stuff in a shop**. The shop is built (a piggy bank, colours for Red Eye, and upgrades for the next level); new weapons and super swords are planned in §9.
 
 He also once mentioned his own snake idea (option "4") but never described it. Ask him about it if snakes come up.
 
@@ -89,20 +89,21 @@ There's **no build step**.
 
 | Test file | What it checks |
 |---|---|
-| `tests/smoke.spec.mjs` | Quick checks: the Rock Snake, the burrowing bosses (Ember, Shadow) go underground, burst up and can be hit while dazed, every level and boss starts, level flow (Master Fang → Level 11, final boss → "You beat the game!"), no two files declare the same top-level name. |
+| `tests/smoke.spec.mjs` | Quick checks: the Rock Snake, the boss lunge's timing on early and late levels, the burrowing bosses (Ember, Shadow) go underground, burst up and can be hit while dazed, every level and boss starts, level flow (Master Fang → Level 11, final boss → "You beat the game!"), no two files declare the same top-level name. |
 | `tests/levels.spec.mjs` | The **level model** (below), one test per level: the boss gate can be reached, no dead ends, every coin, pouch and heart can be collected, checkpoints are safe, no snake patrols over a pit, sign text fits, builder rules. |
 | `tests/playthrough.spec.mjs` | A **bot** plays the real game from the title to "You beat the game!" and beats every boss with real hits. It also checks the model against the engine: both say the widest jumpable gap is 244px. |
 | `tests/mad.spec.mjs` | Mad moves: only once mad and then every 3rd attack, bosses without one just get angry, every move has a name, tip, part, look and sound, and every boss with one is in the test table (`MOVES`). For each move: the banner says how to dodge, the warning lasts at least 45 frames, standing still gets hit, a real dodge works, and the boss can't be hit afterwards until its next attack (no free hit). The dodges (walk to safe ground, a log, duck, jump it) are in `tests/dodges.mjs`, played with real key presses. Also Coin Storm's gold pot (at most 10, empty again after "Try again", paid out on the win) and Nightfall's dark (falls and lifts gently, safe only in the fireflies' light). |
 | `tests/finale.spec.mjs` | The big finish when a boss is beaten: dizzy, topples, the body pops tail to head, the win screen at 200 frames; a Thunder Strike can't restart it; Master Fang flies off; the final boss's sky fireworks and the champion screen at 270 frames. |
 | `tests/snakes.spec.mjs` | The newer snakes (11-15): each one's warning, attack and how it's beaten, that they're placed in the levels, and a "snake zoo" screenshot. |
 | `tests/save.spec.mjs` | Save and Continue: the checkpoint round trip, next level after a clear, leaving mid-boss, New game, beating the game clears the save, broken and tampered saves. |
-| `tests/shop.spec.mjs` | The coin shop: the piggy bank starts with the saved game's coins, every coin goes in (saved with the game, so Quit to title shows it), the gold pot pays in; trying a colour on, "you need N more coins", buying, wearing, kept after a reload; screenshots of Red Eye in shop colours; tampered bank and colours; Escape leaves the shop; beating the game keeps the bank; Game Over → Quit to title → Continue. |
+| `tests/shop.spec.mjs` | The coin shop: the piggy bank starts with the saved game's coins, every coin goes in (saved with the game, so Quit to title shows it), the gold pot pays in; trying a colour on, "you need N more coins", buying, wearing, kept after reopening; screenshots of Red Eye in shop colours; the shop on the "Level clear!" screen; upgrades (2 hearts at most, the star pack, used up by the next level, kept through Try again, the boss fight and Continue, gone the level after); tampered bank, colours and upgrades; Escape leaves the shop; beating the game keeps the bank; Game Over → Quit to title → Continue. |
 | `tests/ui.spec.mjs` | Every key; the iPad touch pads (no dead spots, sliding never sneaks, one-thumb sneak-walk, Sword-to-Jump roll and jump attack, touch timing help); the game controller (a pretend one); pause, saving, tampered saves, Game Over → Try again, the HUD, the boss-defeat regression, security (no outside requests, no CSP violations, also with the shop open, no test hook on the live site), and the `?mad` and `?fps` try-it helpers. |
 
 - Every test fails on any page error or failed file load.
+- To check that something is remembered (a save, the piggy bank, the sound setting): open the game from the test web server, `openGame(page, { url: site })` (the `site` fixture in `tests/helpers.mjs`), then close and reopen it with `reopen(page)`, which opens it again in a new tab at the same address. **Not from the file, and not with `page.reload()`**: in the test browser, Chromium sometimes opens a local file (`file://`) with empty storage, in a reload or a new tab alike (about 1 time in 24). That once failed CI on `main` and held back a deploy. WebKit and the real https site don't do this.
 - Tests use a seeded `Math.random` and Playwright's clock paused, so runs are identical. `tick(page, n)` in `tests/helpers.mjs` moves the game n frames (60 = 1 second). `run(page, n)` does the same without drawing: drawing an iPad-sized frame is slow in WebKit, so use `run`, or a loop inside `page.evaluate`, for anything longer than a few frames.
 - Screenshots go to `tests/shots/<browser>/` (gitignored). **Look at them after any visual change.** Tests prove things work, not that they look right.
-- The `?test` hook, `window.__t`, only exists when the page is opened from a local file or `localhost`, never on the live site. It has getters for `p`, `snakes`, `B`, `mode`, `li`, `lit`, `coins`, `LT`, `spits`, `waves`, `zones`, `parts`, `bank` and `wardrobe`, the `key` and `tch` inputs, and `LEVELS`, `BOSSES`, `PALS`, `MAD`, `PARTS`, `LOOKS`, `moverBox`, `nightDark`, `COLOURS`, `wearing`, `sfx`, `mkSnake`, `startLevel`, `startBoss`, `respawnAt`, `bossHit`, `unlocked`, `step` and `draw`.
+- The `?test` hook, `window.__t`, only exists when the page is opened from a local file or `localhost`, never on the live site. It has getters for `p`, `snakes`, `B`, `mode`, `li`, `lit`, `coins`, `LT`, `spits`, `waves`, `zones`, `parts`, `bank`, `wardrobe` and `kit`, the `key` and `tch` inputs, and `LEVELS`, `BOSSES`, `PALS`, `MAD`, `PARTS`, `LOOKS`, `moverBox`, `nightDark`, `lungeFrames`, `COLOURS`, `UPGRADES`, `PREVIEW`, `wearing`, `sfx`, `mkSnake`, `startLevel`, `startBoss`, `respawnAt`, `bossHit`, `unlocked`, `step` and `draw`.
 
 **The level model** (`tests/model/`)
 - `measure.mjs` records Red Eye's jumps and falls frame by frame from the real `step()`, so changes to jumping or running are picked up automatically.
@@ -143,7 +144,7 @@ Rules that follow from that:
 | `js/scenery.js` | Coins (Level 1 hand-placed in `CO`, others via `autoCoins`), seeded background scenery, `load(level)` |
 | `js/state.js` | Game state variables, helpers (`hit`, `rnd`, `pp`), `mkSnake`, `newPlayer`, `startLevel`, `startBoss`, `go(mode)`, banners, unlocks |
 | `js/save.js` | Save and Continue: `saveGame`, `readSave` (checks every saved value), `continueGame`, `clearSave`, `showContinue` (the title screen buttons) |
-| `js/shop.js` | The coin shop: the piggy bank (`bank`, `earn`, `loadBank`, `saveBank`), the colours (`COLOURS`, `wardrobe`, `wearing`) and the shop screen (`openShop`, `showShop`, `buyColour`) |
+| `js/shop.js` | The coin shop: the piggy bank (`bank`, `earn`, `loadBank`, `saveBank`), the colours (`COLOURS`, `wardrobe`, `wearing`), the upgrades (`UPGRADES`, `kit`, `useKit`) and the shop screen (`openShop`, `showShop`, `pick`, `buyPicked`) |
 | `js/effects.js` | Particles (`puff`, `dust`, `sparkle`, `firework`) and pop-up text (`pop`) |
 | `js/sound.js` | All sound effects (`sfx.*`), synthesised with Web Audio. There are no sound files. |
 | `js/enemies.js` | `ebox` (hit boxes), `moveSnake` (behaviour per kind), `hitEnemy`, `kill`, `gain` (super meter) |
@@ -185,14 +186,16 @@ Rules that follow from that:
   - The first time, it starts with the coins in the saved game, so he could shop straight away.
   - New game and beating the game keep it. Replaying a level earns its coins again, which is normal for a shop game.
 - `redeye-colours` is the colours he's bought (`own`, like `"outfit:gold"`) and is wearing (`outfit`, `trail`). Kept forever (Dad's rule).
+- `redeye-kit` is the **upgrades** bought for the next level (`heart`: 0-2 extra hearts, `stars`: 0-1 star pack). `useKit()` hands them to Red Eye when a level starts (`startLevel`) or is continued (`continueGame`), as far as they fit (8 hearts at most; the rest waits for the next level), then they're `p.maxHearts` and `p.pouch` for that level and its boss fight. Upgrades last one level (Dad's rule): the next level's `newPlayer()` starts without them.
 - `redeye-save` is the game in progress (`js/save.js`), so the title screen can offer **Continue**.
   - **When it saves:** a level starts; a lantern checkpoint lights; a boss fight starts; a level is cleared (the save then points at the next level's start); the player leaves the app; **Quit to title** (on the pause and Game Over screens; a save made on Game Over comes back with full hearts).
-  - **What it keeps:** the level, the last checkpoint, hearts, coins, stars, super meter, time, kills and sneak attacks, which snakes are beaten, and which coins, pouches and hearts were taken.
+  - **What it keeps:** the level, the last checkpoint, hearts (and the most he can have, `maxHearts`), the stars in a pouch (`pouch`), coins, stars, super meter, time, kills and sneak attacks, which snakes are beaten, and which coins, pouches and hearts were taken.
+  - After a level is cleared, the save points at the next level's start with full hearts and no upgrades, the same as pressing "Next level". (Before December 7, 2026, Continue there kept the hearts he finished the level with.)
   - **Continue** goes back to the last checkpoint, or the start of a boss fight. Beaten snakes stay beaten, like "Try again" after a Game Over.
   - **New game** starts over and keeps unlocked levels. **Beating the game** clears the save.
   - If a level's snakes, coins or lanterns change, old saves skip the "beaten / taken" lists for that level but keep the rest. A breaking change to the format needs a new `v` number.
 - Saves are per web address. The game used to live at a claude.ai artifact link, so unlocks didn't carry over to GitHub Pages.
-- Saved values are untrusted (anyone can edit them in their browser): `unlocked()`, `readSave()`, `readBank()` and `readColours()` check and clamp them, and `tests/ui.spec.mjs`, `tests/save.spec.mjs` and `tests/shop.spec.mjs` check tampered values.
+- Saved values are untrusted (anyone can edit them in their browser): `unlocked()`, `readSave()`, `readBank()`, `readColours()` and `readKit()` check and clamp them, and `tests/ui.spec.mjs`, `tests/save.spec.mjs` and `tests/shop.spec.mjs` check tampered values.
 
 The old claude.ai artifact link is frozen at version 38. Its snapshot/restore code (`window.claude.hot`) was removed from this repo on November 27, 2026.
 
@@ -382,6 +385,7 @@ Boss fight mechanics:
   6. `redive` and `rise`: it sinks back and comes up at its usual spot.
 
   State lives on `B`: `ug` (underground), `sink` (0 to 1), `mx` (mound x), `hole` (x of the hole). The drawing is `underground()`, `burrowBack()`, `burrowNeck()` and `burrowFront()` in draw-boss.js, which clip the cobra at ground level. While `B.ug` is true there's no neck wall, only a soft wall at x=760. It's always picked as the second attack (so you see it early), then about 35% of the time. To give another boss the attack, add `'burrow'` to its `atk`.
+- The **lunge**: the boss rears back (the wind-up, which is the warning), then strikes, then its head stays stuck on the ground (when Red Eye can hit it). Dad asked for it 10% faster, and faster on later levels (December 7, 2026): `lungeFrames(b)` scales the wind-up and the strike from 10% faster on Level 1 to 25% faster on Level 23 (wind-up 41 → 35 frames, 29 → 24 once the boss is mad; strike 14 → 12). The stuck time doesn't change.
 - The **lunge** counts as a hit with knockback. Its invisible "neck wall" only blocks near ground height and pushes gently (6px per frame). There used to be a bug where the wall dragged and pinned Red Eye during the lunge ("I freeze and get stuck"), so **don't bring back a hard wall**.
 
 ### Palettes (`js/palettes.js`)
@@ -414,7 +418,7 @@ Make variants with `Object.assign({}, BASE, {...})`, the way `PALS.sunset`, `PAL
 
 ## 5. Red Eye: moves and numbers
 
-**Starting stats.** 6 hearts and 5 throwing stars; each pouch gives +3 stars.
+**Starting stats.** 6 hearts and 5 throwing stars; each pouch gives +3 stars. With the shop's upgrades, for one level: up to 8 hearts (`p.maxHearts`), and the star pack (start with 10 stars, and pouches give 5: `p.pouch`).
 
 **Sword (the Thunder Blade).** Does 2 damage to snakes and has extra reach.
 
@@ -467,7 +471,7 @@ Make variants with `Object.assign({}, BASE, {...})`, the way `PALS.sunset`, `PAL
 
 Using a controller hides the touch buttons; touching the screen brings them back. `tests/ui.spec.mjs` tests the controller with a pretend one.
 
-If you change hearts, update `newPlayer()`, `retry()` and the "of 6" text in `champ()`.
+Hearts are `p.hearts` out of `p.maxHearts`. `newPlayer()` starts at 6, and `retry()`, `champ()` ("5 of 8"), the lantern hearts and the HUD (8 heart icons, 7 and 8 hidden without upgrades) all read `p.maxHearts`, so change the starting number in `newPlayer()` only.
 
 ---
 
@@ -480,8 +484,8 @@ If you change hearts, update `newPlayer()`, `retry()` and the "of 6" text in `ch
 - **Snakes are normal size** (`GS=1`). Giant snakes were tried and reverted.
 - **Cartoon art.** "Realistic" art was tried and fully reverted.
 - **No evil ninjas, no ice snakes or ice balls.** Removed by request; the code is dormant.
-- **6 hearts.**
-- **The coin shop** is on the title screen: a piggy bank that keeps coins between games, and colours for Red Eye that are kept forever. Upgrades and super swords come next (§9).
+- **6 hearts** (up to 8 for one level with the shop's extra hearts).
+- **The coin shop** is on the title screen and the "Level clear!" screen: a piggy bank that keeps coins between games, colours for Red Eye that are kept forever, and upgrades that last one level. Weapons and super swords come next (§9).
 - Title pill: "23 levels, Master Fang and the Spike King". If the level count or the villains change, update it, the champion text and the level-select chips.
 
 ---
@@ -499,7 +503,7 @@ If you change hearts, update `newPlayer()`, `retry()` and the "of 6" text in `ch
 
   `unlocked()` and save restore read `LEVELS.length` and `BOSSES.length`, so they adjust on their own.
 - **`[hidden]{display:none!important}` must stay** in the CSS. All menu screens rely on it.
-- **The shop is a panel on the title screen, not a mode.** The game stays in `'title'` while it's open, so nothing (like leaving the app) can save a made-up game over the real save. Enter and Space press the shop button you're on, like any web page; Escape goes back.
+- **The shop is a panel over the title or "Level clear!" screen, not a mode.** The game stays in `'title'` or `'win'` while it's open (`shopFrom` is where Back goes), so nothing (like leaving the app) can save a made-up game over the real save. Enter and Space press the shop button you're on, like any web page; Escape goes back.
 - **Sounds need a tap first.** Audio only starts after a tap or click (`initAudio()` on Play); that's an iPad rule.
 - **iPad performance.** Avoid creating lots of gradients or shadows per object per frame. The "realistic" art dropped to about 30 fps at Retina resolution. The fixed timestep keeps the game speed right, but it looks choppy.
 - **Fonts** are stored in `fonts/` (Lilita One and Nunito 700/800, Latin letters, SIL Open Font License), so the game never contacts another website.
@@ -523,6 +527,7 @@ If you change hearts, update `newPlayer()`, `retry()` and the "of 6" text in `ch
 - **November 27, 2026 (evening):** Save and Continue, five new snakes (kinds 11-15), mad moves for the first five bosses (plus the burrow for Ember and Shadow), then Fang Slash, the Spike Ball and the big finish when a boss is beaten. The Pages deploy was split into its own `pages` and `deploy` jobs after one deploy ran a moment too early.
 - **November 28, 2026:** the designer picked a mad move for each of the other 16 bosses, built in four batches, so every boss a level uses has one now. Enemies got 30% more health (`ENEMY_HP`).
 - **November 29, 2026:** mad moves stopped giving a free hit (Dad's rule). The coin shop was planned (§9), and its first phase built: the piggy bank and colours for Red Eye. Game Over got a "Quit to title" button, and Quit to title saves now, like leaving the app.
+- **December 7, 2026:** the shop's second phase: upgrades for one level (extra hearts and the star pack) and a Shop button on the "Level clear!" screen. Prices doubled. The boss lunge got 10% faster, and faster still on later levels. Tests that check something is remembered run over a local web address (see §2).
 
 ---
 
@@ -538,48 +543,59 @@ His original idea from the first interview: "coins should buy new stuff in a sho
 
 | Question | Answer |
 |---|---|
-| Where is the shop? | A **Shop** button on the title screen (the designer). To shop in the middle of a game: pause (or Game Over), Quit to title, shop, then Continue. |
-| What can you buy? | **Upgrades**, **new colours** and **super swords** (the designer). Not power-ups for the next level. |
+| Where is the shop? | A **Shop** button on the title screen (the designer), and on the **"Level clear!" screen** after every level, so upgrades can be bought for the next one (Dad, December 7, 2026). |
+| What can you buy? | **Upgrades**, **new colours**, **new weapons** and **super swords**. Not power-ups for the next level. |
 | Do coins stay saved? | **Yes, a piggy bank**: coins are saved between games, so he can save up (the designer). |
-| Do upgrades stay? | **Never for good. Upgrades (and super swords) only last for one level** (Dad, November 29, 2026): that level and its boss fight, through Try again and Continue. They're gone once the level is cleared. |
+| Do upgrades stay? | **Never for good. Upgrades, weapons and super swords only last for one level** (Dad, November 29 and December 7, 2026): that level and its boss fight, through Try again and Continue. They're gone once the level is cleared. |
 | Colours? | **Kept forever** once bought (Dad, November 29, 2026). They only change how Red Eye looks. |
-| Which super swords? | **All four** ("we want super swords", November 29, 2026; Dad answered for both, without numbers, so check with the designer before phase 3): Fire Sword (snakes it hits catch fire and take extra damage), Lightning Sword (every hit also zaps the closest other snake), Long Sword (reaches much farther), Giant Sword (hits twice as hard, bosses too). Red Eye carries one at a time, picked in the shop. No ice sword: ice was removed by request. |
+| Prices? | **Doubled** on December 7, 2026 (Dad: "too inexpensive"). |
+| Weapons? | **Katana, Spear, Axe, Sai and Kamas** ("Commas" in Dad's message, read as kamas, the paired sickles), **and** the four super swords: Fire Sword, Lightning Sword, Long Sword, Giant Sword (Dad, December 7, 2026: "both"). Red Eye carries one at a time, picked in the shop; his Thunder Blade is the free one. No ice sword: ice was removed by request. |
 
 **Still to decide** (ask before building the phase that needs it)
 
-1. **The prices of upgrades and swords** (Dad and the designer). Proposed below. The colour prices are in the game; change them in `COLOURS` (`js/shop.js`).
-2. **A Shop button on the "Level clear!" screen too?** (the designer; phase 2). He picked the title screen only, but upgrades now last one level, so buying them for each level means quitting to the title between levels. Offer it to him when phase 2 is ready.
+1. **What each weapon does** (the designer; phase 3). Proposed, one power each:
 
-**Prices.** Each level has about 64 coins, and the whole game has 1,474 (`__t.LEVELS.map(L => L.coins.length)`), plus up to 10 from Goldscale's gold pot.
+   | Weapon | Proposed power |
+   |---|---|
+   | Katana | quick: swings about 30% faster |
+   | Spear | a long poke: reaches snakes much farther away |
+   | Axe | a heavy chop: slower, but 3 damage instead of 2 |
+   | Sai | a pair: quick double stab, and it blocks venom and spikes while swinging |
+   | Kamas | a pair of sickles: a spin that hits snakes on both sides |
+   | Fire Sword | snakes it hits catch fire and take extra damage |
+   | Lightning Sword | every hit also zaps the closest other snake |
+   | Long Sword | reaches farther (less than the Spear, but a full slash) |
+   | Giant Sword | hits twice as hard, bosses too (more than the Axe, and just as fast as the Thunder Blade) |
+
+   Some overlap (Spear and Long Sword both reach; Axe and Giant Sword both hit hard), so he may want to change some.
+2. **Balance.** A stronger weapon partly undoes the 30% more health. Check with the playthrough bot.
+
+**Prices.** Each level has about 64 coins, and the whole game has 1,474 (`__t.LEVELS.map(L => L.coins.length)`), plus up to 10 from Goldscale's gold pot. Doubled on December 7, 2026.
 
 | What | Price | Lasts | Phase |
 |---|---|---|---|
-| Outfit colour: blue, green, purple or white | 40 each | forever | 1 (built) |
-| Gold outfit | 100 | forever | 1 (built) |
-| Sword trail colour: blue, green or pink | 40 each | forever | 1 (built) |
-| Rainbow sword trail | 100 | forever | 1 (built) |
-| Extra heart, up to 2 (8 hearts) | 15 each (proposed) | one level | 2 |
-| Star pack: start with 10 stars, and pouches give 5 instead of 3 | 10 (proposed) | one level | 2 |
-| A super sword | 30 each (proposed) | one level | 3 |
+| Outfit colour: blue, green, purple or white | 80 each | forever | 1 (built) |
+| Gold outfit | 200 | forever | 1 (built) |
+| Sword trail colour: blue, green or pink | 80 each | forever | 1 (built) |
+| Rainbow sword trail | 200 | forever | 1 (built) |
+| Extra heart, up to 2 (8 hearts) | 30 each | one level | 2 (built) |
+| Star pack: start with 10 stars, and pouches give 5 instead of 3 | 20 | one level | 2 (built) |
+| A weapon or super sword | 60 each | one level | 3 |
 
-- A fully powered-up level costs 70 coins, about one level's worth of coins. (These were 80, 60 and 150 when upgrades were going to last a whole game.)
+- A fully powered-up level (2 hearts, the star pack and a weapon) costs 140 coins, about 2 levels' worth.
 - The headband stays red, because he's Red Eye.
+- Prices are in `COLOURS` and `UPGRADES` at the top of `js/shop.js`.
 
 **Phases**
 
 1. **Piggy bank and the shop screen, with colours. Built November 29, 2026** (how it works: §3 "Saved data", `js/shop.js`). Tap a colour to try it on (the preview and Red Eye behind the shop wear it), then Buy; colours he owns are free to swap.
-2. **Upgrades for one level.**
-   - A new "Upgrades" row in the shop (`js/shop.js`), bought with the bank like the colours.
-   - Extra hearts: up to 8, so the HUD needs more heart icons. `newPlayer()`, `retry()` and the "of 6" in `champ()` read the maximum (see §5).
-   - The star pack.
-   - Upgrades belong to the level being played: saved in `redeye-save` with it, so Try again and Continue keep them, and cleared when the level is cleared (or another level starts). Bought on the title screen, they go to the level that Play, Continue or a level chip starts next.
-   - Tests: each upgrade works, it's kept through Try again and Continue, and it's gone after the level.
-3. **Super swords**, once he's picked them.
-   - Each sword's power goes where the sword hits (`js/step.js`), and its look in `js/draw-ninjas.js`.
-   - Each gets a test of its power, like the snake tests.
-   - Check the balance with the playthrough bot: a stronger sword partly undoes the 30% more health.
+2. **Upgrades for one level, and the shop on the "Level clear!" screen. Built December 7, 2026** (§3 "Saved data", `redeye-kit`; §5). Tap an upgrade, then Buy; it's "ready" for the next level, and used up when that level starts or is continued.
+3. **Weapons and super swords** (the nine above), once he's picked what each does.
+   - A "Weapons" row in the shop, like the upgrades: bought for the next level, one at a time (buying another swaps it).
+   - Each weapon's power goes where the sword hits (`js/step.js`: `blade`, the swing timer `p.sw`, `hitEnemy`), and its look in `fig()` (`js/draw-ninjas.js`), shown in the shop's preview too.
+   - Each gets a test of its power, like the snake tests, and a screenshot.
 
-The level model and the bot don't use upgrades, so they keep proving the game can be beaten without any.
+The level model and the bot don't use upgrades or weapons, so they keep proving the game can be beaten without any.
 
 ### Other things on the list
 

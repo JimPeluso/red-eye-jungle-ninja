@@ -143,6 +143,8 @@ function newPlayer() {
     inv: 0,
     run: 0,
     hearts: 6,
+    maxHearts: 6, // up to 8 with the shop's extra hearts, for one level (useKit in js/shop.js)
+    pouch: 3, // stars in each pouch: 5 with the shop's star pack
     ammo: 5,
     sp: 0,
     sup: 0,
@@ -201,11 +203,13 @@ function setLevel(i) {
   LT = 0;
   cam = 0;
 }
-function startLevel(i) {
+/** Starts level i fresh. The upgrades from the shop come with it (useKit), unless Continue adds them itself. */
+function startLevel(i, { kit = true } = {}) {
   initAudio();
   const k = keepStats();
   setLevel(i);
   if (k) Object.assign(p, k);
+  if (kit) useKit();
   p.lt = 0;
   hk = '';
   go('play');
@@ -216,12 +220,13 @@ function startBoss(n) {
   initAudio();
   const k = keepStats();
   bk = n;
-  const cfg = BOSSES[n];
+  const cfg = BOSSES[n],
+    up = k && { maxHearts: p.maxHearts, pouch: p.pouch }; // the level's upgrades last through its boss fight
   load(arena(n));
   boss = true;
   document.body.dataset.lv = 'boss';
   p = newPlayer();
-  if (k) Object.assign(p, k);
+  if (k) Object.assign(p, k, up, { hearts: up.maxHearts });
   p.x = 120;
   p.cp = { x: 120, y: GY };
   p.safe = { x: 120, y: GY, seg: SEGS[0] };
@@ -308,8 +313,8 @@ function go(m) {
   if (m === 'title') {
     chips();
     showContinue();
-    showBank();
   }
+  if (m === 'title' || m === 'win') showBank(); // the Shop buttons show what's in the piggy bank
 }
 function showBanner(s, b, u, isBoss) {
   BN = { t: 140 };

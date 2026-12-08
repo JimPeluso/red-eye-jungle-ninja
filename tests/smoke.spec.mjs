@@ -167,3 +167,37 @@ test('beating Master Fang leads to Level 11, beating the final boss wins the gam
   const n = await page.evaluate(() => __t.LEVELS.length);
   expect(await beat(n - 1)).toBe('champ');
 });
+
+test('the boss lunge is 10% faster on Level 1, and faster still on later levels', async ({ page }) => {
+  await openGame(page);
+  // Dad, December 7, 2026: [wind-up, strike, wind-up once the boss is mad], in frames (it was 46, 16 and 32)
+  const frames = await page.evaluate(() =>
+    [0, 11, 22].map(i => {
+      __t.startLevel(i);
+      __t.startBoss(__t.LEVELS[i].boss);
+      const calm = __t.lungeFrames(__t.B);
+      __t.B.phase = 2;
+      return [calm.windup, calm.strike, __t.lungeFrames(__t.B).windup];
+    }),
+  );
+  expect(frames).toEqual([
+    [41, 14, 29],
+    [38, 13, 26],
+    [35, 12, 24],
+  ]);
+  // and the real lunge on Level 1 takes that long: wind-up, strike, then stuck (when it can be hit)
+  const took = await page.evaluate(() => {
+    __t.startLevel(0);
+    __t.startBoss(__t.LEVELS[0].boss);
+    for (let i = 0; i < 200 && __t.B.st === 'intro'; i++) __t.step();
+    __t.p.inv = 1e6;
+    Object.assign(__t.B, { st: 'windup', t: __t.lungeFrames(__t.B).windup, from: __t.B.hx });
+    const at = { windup: 0, lunge: 0 };
+    for (let i = 0; i < 200 && __t.B.st !== 'stuck'; i++) {
+      at[__t.B.st]++;
+      __t.step();
+    }
+    return [at.windup, at.lunge, __t.B.st];
+  });
+  expect(took).toEqual([41, 14, 'stuck']);
+});
