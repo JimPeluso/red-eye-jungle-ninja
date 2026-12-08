@@ -541,8 +541,10 @@ test.describe('security', () => {
       );
     });
     await openGame(page);
-    // the shop colours its buttons from JS (allowed), never with inline style attributes (blocked)
+    // the shop colours its buttons from JS (allowed), never with inline style attributes (blocked); both its tabs
     await page.locator('#goS').click();
+    await page.locator('.swatch[data-kind="weapon"][data-id="spear"]').click();
+    await page.locator('#tabLook').click();
     await page.locator('.swatch[data-kind="outfit"][data-id="gold"]').click();
     await page.locator('#shopBack').click();
     await page.locator('#goT').click();

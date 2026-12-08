@@ -71,5 +71,6 @@ function fx() {
   if (shake > 0) shake--;
   for (const b of bolts) b.life--;
   bolts = bolts.filter(b => b.life > 0);
+  stepZaps();
   if (flash > 0) flash--;
 }

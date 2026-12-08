@@ -333,6 +333,8 @@ $('goS').onclick = () => {
 $('goWS').onclick = openShop; // the shop on the "Level clear!" screen
 $('shopBack').onclick = closeShop;
 $('shopBuy').onclick = buyPicked;
+$('tabNext').onclick = () => shopShow('next');
+$('tabLook').onclick = () => shopShow('look');
 $('pz').onclick = () => {
   if (mode === 'play') pause();
   else if (mode === 'paused') resume();
@@ -400,6 +402,9 @@ if (local && /[?&]test\b/.test(location.search))
     get kit() {
       return kit;
     },
+    get zaps() {
+      return zaps;
+    },
     key,
     tch,
     gp,
@@ -415,6 +420,10 @@ if (local && /[?&]test\b/.test(location.search))
     lungeFrames,
     COLOURS,
     UPGRADES,
+    WEAPONS,
+    WEAPON_LOOKS,
+    weaponBox,
+    BURN,
     PREVIEW,
     wearing,
     sfx,

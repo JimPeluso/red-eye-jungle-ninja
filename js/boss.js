@@ -72,16 +72,18 @@ function summon() {
     snakes.push(s);
   }
 }
-function bossHit(d) {
+/** The boss takes d damage (1), then can't be hit again for `inv` frames (a Fire Sword's burn: 0, so it doesn't use
+    up Red Eye's next hit). `say` replaces the usual "Ha!". */
+function bossHit(d, { inv = 24, say } = {}) {
   const b = B;
   if (b.st === 'defeat') return; // already beaten (a Thunder Strike can land during the finish)
   b.hp -= d || 1;
-  b.inv = 24;
+  b.inv = Math.max(b.inv, inv);
   gain(4);
   shake = Math.max(shake, 6);
   sfx.bossHit();
   puff(b.hx, b.hy - 30, '#c7a2ff', 12);
-  pop(b.hx, b.hy - 130, ['Ha!', 'Hiyah!', 'Take that!'][((b.hp % 3) + 3) % 3], '#fff');
+  pop(b.hx, b.hy - 130, say || ['Ha!', 'Hiyah!', 'Take that!'][((b.hp % 3) + 3) % 3], say ? '#ff9f43' : '#fff');
   if (b.hp <= 0) {
     startDefeat(b);
     return;

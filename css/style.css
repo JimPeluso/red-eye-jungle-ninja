@@ -630,14 +630,20 @@ kbd {
   box-shadow: 0 2px 0 #a8650a;
 }
 .card.shop {
+  /* a little tighter than the other cards, so everything fits on the iPad (768 tall) without scrolling */
   max-width: 800px;
+  padding: 18px 28px 20px;
+}
+.card.shop h2 {
+  font-size: clamp(36px, 6vmin, 48px);
+  margin-bottom: 4px;
 }
 .card .bank {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .bank svg {
   width: 30px;
@@ -675,7 +681,7 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 .swatch {
   display: flex;
@@ -710,6 +716,36 @@ kbd {
   width: 34px;
   height: 34px;
 }
+.swatch .wicon {
+  /* a weapon's picture (weaponIcon in js/draw-weapons.js) */
+  width: 40px;
+  height: 40px;
+  margin: -3px 0;
+}
+/* the shop's two tabs: "Next level" and "Colours" */
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.tabs button {
+  font:
+    20px/1 'Lilita One',
+    system-ui,
+    sans-serif;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.25);
+  border: 3px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  padding: 9px 22px;
+  cursor: pointer;
+}
+.tabs button[aria-selected='true'] {
+  color: #2a1a00;
+  background: var(--gold);
+  border-color: var(--gold);
+}
 .swatch .upicon.heart path {
   fill: #ff4b3e;
   stroke: var(--line);
@@ -724,7 +760,7 @@ kbd {
 }
 .card .shopmsg {
   min-height: 1.3em;
-  margin: 4px 0 16px;
+  margin: 2px 0 12px;
 }
 @media (max-width: 620px) {
   .shopbody {

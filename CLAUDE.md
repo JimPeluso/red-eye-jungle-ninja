@@ -96,14 +96,15 @@ There's **no build step**.
 | `tests/finale.spec.mjs` | The big finish when a boss is beaten: dizzy, topples, the body pops tail to head, the win screen at 200 frames; a Thunder Strike can't restart it; Master Fang flies off; the final boss's sky fireworks and the champion screen at 270 frames. |
 | `tests/snakes.spec.mjs` | The newer snakes (11-15): each one's warning, attack and how it's beaten, that they're placed in the levels, and a "snake zoo" screenshot. |
 | `tests/save.spec.mjs` | Save and Continue: the checkpoint round trip, next level after a clear, leaving mid-boss, New game, beating the game clears the save, broken and tampered saves. |
-| `tests/shop.spec.mjs` | The coin shop: the piggy bank starts with the saved game's coins, every coin goes in (saved with the game, so Quit to title shows it), the gold pot pays in; trying a colour on, "you need N more coins", buying, wearing, kept after reopening; screenshots of Red Eye in shop colours; the shop on the "Level clear!" screen; upgrades (2 hearts at most, the star pack, used up by the next level, kept through Try again, the boss fight and Continue, gone the level after); tampered bank, colours and upgrades; Escape leaves the shop; beating the game keeps the bank; Game Over → Quit to title → Continue. |
+| `tests/shop.spec.mjs` | The coin shop: the piggy bank starts with the saved game's coins, every coin goes in (saved with the game, so Quit to title shows it), the gold pot pays in; trying a colour on, "you need N more coins", buying, wearing, kept after reopening; screenshots of Red Eye in shop colours; the shop on the "Level clear!" screen; upgrades (2 hearts at most, the star pack, used up by the next level, kept through Try again, the boss fight and Continue, gone the level after); tampered bank, colours and upgrades; the two tabs; Escape leaves the shop; beating the game keeps the bank; Game Over → Quit to title → Continue. |
+| `tests/weapons.spec.mjs` | The weapons from the shop: each one's power in the real game (damage, speed, reach, the Sai's two stabs and all-round block, the Kamas hitting behind, the Fire Sword's burn and the Lightning Sword's zap, on snakes and on a boss), that the Thunder Blade is unchanged; buying one for the next level, swapping it, carried through Try again, the boss fight and Continue, gone the level after; tampered saved weapons; screenshots of each one held, sneaking and swinging, and in the shop's preview. |
 | `tests/ui.spec.mjs` | Every key; the iPad touch pads (no dead spots, sliding never sneaks, one-thumb sneak-walk, Sword-to-Jump roll and jump attack, touch timing help); the game controller (a pretend one); pause, saving, tampered saves, Game Over → Try again, the HUD, the boss-defeat regression, security (no outside requests, no CSP violations, also with the shop open, no test hook on the live site), and the `?mad` and `?fps` try-it helpers. |
 
 - Every test fails on any page error or failed file load.
 - To check that something is remembered (a save, the piggy bank, the sound setting): open the game from the test web server, `openGame(page, { url: site })` (the `site` fixture in `tests/helpers.mjs`), then close and reopen it with `reopen(page)`, which opens it again in a new tab at the same address. **Not from the file, and not with `page.reload()`**: in the test browser, Chromium sometimes opens a local file (`file://`) with empty storage, in a reload or a new tab alike (about 1 time in 24). That once failed CI on `main` and held back a deploy. WebKit and the real https site don't do this.
 - Tests use a seeded `Math.random` and Playwright's clock paused, so runs are identical. `tick(page, n)` in `tests/helpers.mjs` moves the game n frames (60 = 1 second). `run(page, n)` does the same without drawing: drawing an iPad-sized frame is slow in WebKit, so use `run`, or a loop inside `page.evaluate`, for anything longer than a few frames.
 - Screenshots go to `tests/shots/<browser>/` (gitignored). **Look at them after any visual change.** Tests prove things work, not that they look right.
-- The `?test` hook, `window.__t`, only exists when the page is opened from a local file or `localhost`, never on the live site. It has getters for `p`, `snakes`, `B`, `mode`, `li`, `lit`, `coins`, `LT`, `spits`, `waves`, `zones`, `parts`, `bank`, `wardrobe` and `kit`, the `key` and `tch` inputs, and `LEVELS`, `BOSSES`, `PALS`, `MAD`, `PARTS`, `LOOKS`, `moverBox`, `nightDark`, `lungeFrames`, `COLOURS`, `UPGRADES`, `PREVIEW`, `wearing`, `sfx`, `mkSnake`, `startLevel`, `startBoss`, `respawnAt`, `bossHit`, `unlocked`, `step` and `draw`.
+- The `?test` hook, `window.__t`, only exists when the page is opened from a local file or `localhost`, never on the live site. It has getters for `p`, `snakes`, `B`, `mode`, `li`, `lit`, `coins`, `LT`, `spits`, `waves`, `zones`, `parts`, `bank`, `wardrobe`, `kit` and `zaps`, the `key` and `tch` inputs, and `LEVELS`, `BOSSES`, `PALS`, `MAD`, `PARTS`, `LOOKS`, `moverBox`, `nightDark`, `lungeFrames`, `COLOURS`, `UPGRADES`, `WEAPONS`, `WEAPON_LOOKS`, `weaponBox`, `BURN`, `PREVIEW`, `wearing`, `sfx`, `mkSnake`, `startLevel`, `startBoss`, `respawnAt`, `bossHit`, `unlocked`, `step` and `draw`.
 
 **The level model** (`tests/model/`)
 - `measure.mjs` records Red Eye's jumps and falls frame by frame from the real `step()`, so changes to jumping or running are picked up automatically.
@@ -144,7 +145,8 @@ Rules that follow from that:
 | `js/scenery.js` | Coins (Level 1 hand-placed in `CO`, others via `autoCoins`), seeded background scenery, `load(level)` |
 | `js/state.js` | Game state variables, helpers (`hit`, `rnd`, `pp`), `mkSnake`, `newPlayer`, `startLevel`, `startBoss`, `go(mode)`, banners, unlocks |
 | `js/save.js` | Save and Continue: `saveGame`, `readSave` (checks every saved value), `continueGame`, `clearSave`, `showContinue` (the title screen buttons) |
-| `js/shop.js` | The coin shop: the piggy bank (`bank`, `earn`, `loadBank`, `saveBank`), the colours (`COLOURS`, `wardrobe`, `wearing`), the upgrades (`UPGRADES`, `kit`, `useKit`) and the shop screen (`openShop`, `showShop`, `pick`, `buyPicked`) |
+| `js/weapons.js` | Red Eye's weapons: `WEAPONS` (the Thunder Blade and the nine from the shop, with their numbers and powers), `weapon()` (his now), `startSwing`, `swingHits`, `swingBlocks`, `weaponBox`, `guardBox`, `strike` (a snake), `strikeBoss`, the Fire Sword's burning (`stepBurn`, `stepBossBurn`) and the Lightning Sword's zaps (`zapFrom`, `zaps`) |
+| `js/shop.js` | The coin shop: the piggy bank (`bank`, `earn`, `loadBank`, `saveBank`), the colours (`COLOURS`, `wardrobe`, `wearing`), the upgrades and weapon for the next level (`UPGRADES`, `kit`, `useKit`) and the shop screen (`openShop`, `showShop`, its tabs `shopShow`, `pick`, `buyPicked`) |
 | `js/effects.js` | Particles (`puff`, `dust`, `sparkle`, `firework`) and pop-up text (`pop`) |
 | `js/sound.js` | All sound effects (`sfx.*`), synthesised with Web Audio. There are no sound files. |
 | `js/enemies.js` | `ebox` (hit boxes), `moveSnake` (behaviour per kind), `hitEnemy`, `kill`, `gain` (super meter) |
@@ -157,6 +159,7 @@ Rules that follow from that:
 | `js/draw-world.js` | Drawing helpers (`rr`, `circle`, `ell`), trees, ground, water/lava/clouds, logs, signs, lanterns, gate, coins, items |
 | `js/draw-enemies.js` | `snake()` and the special snakes (`drawRock`, `twoHead`, flying wings) |
 | `js/draw-ninjas.js` | `fig()` (any ninja), `ninja()` (Red Eye), `fang()`, plus dormant evil-ninja and duel drawing, `redEyeLook` (his look and shop colours, shared by the game and the shop's preview) |
+| `js/draw-weapons.js` | The shop's weapons: `WEAPON_LOOKS`, `drawWeapon` (each one), how each moves (`swingAngle`, `heldWeapon`: slash, poke, two stabs, spin) and its trail (`weaponTrail`), burning flames (`burnFlames`), zaps (`zapLine`) and the shop's weapon pictures (`weaponIcon`). The Thunder Blade is still drawn by `fig()` itself. |
 | `js/draw-mad.js` | Drawing the mad moves: `LOOKS` (each move's colours, drawing and how it lands, by name), then each part's drawing: Moss's leaves and vines, Thunder's crackling circles and lightning, the falling fireballs and rocks with their shadows, the big wave, Fang's sword wave, the Spike Ball, the runners (the Twister, Rex's waves of earth, Bolt's rings of lightning, the Shadow Snakes), the big gold coins, and the night (`drawNight`: the dark, the fireflies, the shadow thorns); also the Fire Snake's flames |
 | `js/draw-snake-kinds.js` | Drawing the newer snakes: their colours (`NEW_SKIN`), the hanging Drop Snake, the coiling Spring Snake, flame crests, shields, ghost fading |
 | `js/draw-boss.js` | The giant cobra body (`bodyPts`) and head (with X eyes when beaten), temple walls and torches |
@@ -186,16 +189,16 @@ Rules that follow from that:
   - The first time, it starts with the coins in the saved game, so he could shop straight away.
   - New game and beating the game keep it. Replaying a level earns its coins again, which is normal for a shop game.
 - `redeye-colours` is the colours he's bought (`own`, like `"outfit:gold"`) and is wearing (`outfit`, `trail`). Kept forever (Dad's rule).
-- `redeye-kit` is the **upgrades** bought for the next level (`heart`: 0-2 extra hearts, `stars`: 0-1 star pack). `useKit()` hands them to Red Eye when a level starts (`startLevel`) or is continued (`continueGame`), as far as they fit (8 hearts at most; the rest waits for the next level), then they're `p.maxHearts` and `p.pouch` for that level and its boss fight. Upgrades last one level (Dad's rule): the next level's `newPlayer()` starts without them.
+- `redeye-kit` is the **upgrades and weapon** bought for the next level (`heart`: 0-2 extra hearts, `stars`: 0-1 star pack, `weapon`: a shop weapon's id or `''`). `useKit()` hands them to Red Eye when a level starts (`startLevel`) or is continued (`continueGame`), as far as they fit (8 hearts at most, one weapon; the rest waits for the next level), then they're `p.maxHearts`, `p.pouch` and `p.weapon` for that level and its boss fight. Upgrades and weapons last one level (Dad's rule): the next level's `newPlayer()` starts without them (with the Thunder Blade, `weapon: 'blade'`).
 - `redeye-save` is the game in progress (`js/save.js`), so the title screen can offer **Continue**.
   - **When it saves:** a level starts; a lantern checkpoint lights; a boss fight starts; a level is cleared (the save then points at the next level's start); the player leaves the app; **Quit to title** (on the pause and Game Over screens; a save made on Game Over comes back with full hearts).
-  - **What it keeps:** the level, the last checkpoint, hearts (and the most he can have, `maxHearts`), the stars in a pouch (`pouch`), coins, stars, super meter, time, kills and sneak attacks, which snakes are beaten, and which coins, pouches and hearts were taken.
-  - After a level is cleared, the save points at the next level's start with full hearts and no upgrades, the same as pressing "Next level". (Before December 7, 2026, Continue there kept the hearts he finished the level with.)
+  - **What it keeps:** the level, the last checkpoint, hearts (and the most he can have, `maxHearts`), the stars in a pouch (`pouch`), the weapon he's carrying (`weapon`), coins, stars, super meter, time, kills and sneak attacks, which snakes are beaten, and which coins, pouches and hearts were taken.
+  - After a level is cleared, the save points at the next level's start with full hearts, no upgrades and the Thunder Blade, the same as pressing "Next level". (Before December 7, 2026, Continue there kept the hearts he finished the level with.)
   - **Continue** goes back to the last checkpoint, or the start of a boss fight. Beaten snakes stay beaten, like "Try again" after a Game Over.
   - **New game** starts over and keeps unlocked levels. **Beating the game** clears the save.
   - If a level's snakes, coins or lanterns change, old saves skip the "beaten / taken" lists for that level but keep the rest. A breaking change to the format needs a new `v` number.
 - Saves are per web address. The game used to live at a claude.ai artifact link, so unlocks didn't carry over to GitHub Pages.
-- Saved values are untrusted (anyone can edit them in their browser): `unlocked()`, `readSave()`, `readBank()`, `readColours()` and `readKit()` check and clamp them, and `tests/ui.spec.mjs`, `tests/save.spec.mjs` and `tests/shop.spec.mjs` check tampered values.
+- Saved values are untrusted (anyone can edit them in their browser): `unlocked()`, `readSave()`, `readBank()`, `readColours()` and `readKit()` check and clamp them, and `tests/ui.spec.mjs`, `tests/save.spec.mjs`, `tests/shop.spec.mjs` and `tests/weapons.spec.mjs` check tampered values.
 
 The old claude.ai artifact link is frozen at version 38. Its snapshot/restore code (`window.claude.hot`) was removed from this repo on November 27, 2026.
 
@@ -422,6 +425,25 @@ Make variants with `Object.assign({}, BASE, {...})`, the way `PALS.sunset`, `PAL
 
 **Sword (the Thunder Blade).** Does 2 damage to snakes and has extra reach.
 
+**Weapons from the shop** (`js/weapons.js`, drawn by `js/draw-weapons.js`). The designer picked each one's power on December 8, 2026. He carries one at a time, for one level (§9); without one he has the Thunder Blade. The numbers are in `WEAPONS`; anything not listed is the Thunder Blade's.
+
+| Weapon | Power | Numbers |
+|---|---|---|
+| Thunder Blade (his own) | | 2 damage, a swing every 22 frames, reaches 70 pixels past his front edge, a snake can't be hit again for 24 frames |
+| Katana | swings 30% faster | a swing every 16 frames; a snake can be hit again after 17 |
+| Spear | a long poke | reaches 125 |
+| Axe | a heavy chop | 3 damage, a swing every 30 frames |
+| Sai | two quick stabs, and blocks venom, spikes and shock waves **all round him** while swinging (the others only block in front) | 1 damage a stab, so 2 a swing; a swing every 18 frames; reaches 58. The first stab doesn't knock the snake back, so the second reaches it. |
+| Kamas | a spin that hits snakes on both sides | reaches 64 each way |
+| Fire Sword | what it hits catches fire and takes 1 more damage | `BURN` = 40 frames later |
+| Lightning Sword | every hit also zaps the closest other snake | 2 damage (`ZAP_DMG`) to the closest awake snake within 400 pixels (`ZAP_RANGE`); never the boss |
+| Long Sword | reaches farther | reaches 100 |
+| Giant Sword | hits twice as hard, bosses too | 4 damage |
+
+- Every power works on bosses too where it makes sense: the boss takes the weapon's damage, burns, and its hit zaps a small snake.
+- Every swing animates over 16 frames (`p.sw`). `swingHits()` says when it hits and `weaponBox()` where. `swingBlocks()` and `guardBox()` say what blocks venom, spikes and shock waves.
+- He holds a shop weapon in his hand (`WEAPON_LOOKS`: `rest`, and `low` when sneaking), with the Thunder Blade still on his back. The Thunder Blade's own drawing in `fig()` hasn't changed.
+
 **Super meter** (`p.sp`, 0–100):
 - It fills from hits and kills (`gain()`) and doesn't fill while clones are out.
 - When it's full, he can use one of two super moves:
@@ -528,6 +550,7 @@ Hearts are `p.hearts` out of `p.maxHearts`. `newPlayer()` starts at 6, and `retr
 - **November 28, 2026:** the designer picked a mad move for each of the other 16 bosses, built in four batches, so every boss a level uses has one now. Enemies got 30% more health (`ENEMY_HP`).
 - **November 29, 2026:** mad moves stopped giving a free hit (Dad's rule). The coin shop was planned (§9), and its first phase built: the piggy bank and colours for Red Eye. Game Over got a "Quit to title" button, and Quit to title saves now, like leaving the app.
 - **December 7, 2026:** the shop's second phase: upgrades for one level (extra hearts and the star pack) and a Shop button on the "Level clear!" screen. Prices doubled. The boss lunge got 10% faster, and faster still on later levels. Tests that check something is remembered run over a local web address (see §2).
+- **December 8, 2026:** the shop's third phase: weapons and super swords for one level (Katana, Spear, Axe, Sai, Kamas; Fire, Lightning, Long and Giant swords), each with the power the designer picked (§5). The shop got two tabs, "Next level" and "Colours", to fit them on the iPad.
 
 ---
 
@@ -549,26 +572,12 @@ His original idea from the first interview: "coins should buy new stuff in a sho
 | Do upgrades stay? | **Never for good. Upgrades, weapons and super swords only last for one level** (Dad, November 29 and December 7, 2026): that level and its boss fight, through Try again and Continue. They're gone once the level is cleared. |
 | Colours? | **Kept forever** once bought (Dad, November 29, 2026). They only change how Red Eye looks. |
 | Prices? | **Doubled** on December 7, 2026 (Dad: "too inexpensive"). |
+| Weapon powers? | **The designer accepted all nine proposals** (December 8, 2026: "all good"). They're in §5. |
 | Weapons? | **Katana, Spear, Axe, Sai and Kamas** ("Commas" in Dad's message, read as kamas, the paired sickles), **and** the four super swords: Fire Sword, Lightning Sword, Long Sword, Giant Sword (Dad, December 7, 2026: "both"). Red Eye carries one at a time, picked in the shop; his Thunder Blade is the free one. No ice sword: ice was removed by request. |
 
 **Still to decide** (ask before building the phase that needs it)
 
-1. **What each weapon does** (the designer; phase 3). Proposed, one power each:
-
-   | Weapon | Proposed power |
-   |---|---|
-   | Katana | quick: swings about 30% faster |
-   | Spear | a long poke: reaches snakes much farther away |
-   | Axe | a heavy chop: slower, but 3 damage instead of 2 |
-   | Sai | a pair: quick double stab, and it blocks venom and spikes while swinging |
-   | Kamas | a pair of sickles: a spin that hits snakes on both sides |
-   | Fire Sword | snakes it hits catch fire and take extra damage |
-   | Lightning Sword | every hit also zaps the closest other snake |
-   | Long Sword | reaches farther (less than the Spear, but a full slash) |
-   | Giant Sword | hits twice as hard, bosses too (more than the Axe, and just as fast as the Thunder Blade) |
-
-   Some overlap (Spear and Long Sword both reach; Axe and Giant Sword both hit hard), so he may want to change some.
-2. **Balance.** A stronger weapon partly undoes the 30% more health. Check with the playthrough bot.
+1. **Balance.** A stronger weapon partly undoes the 30% more health. Check with the playthrough bot. At the same price, the Giant Sword (4 damage, normal speed) and the Fire Sword (2, plus 1 from the fire) both beat the Axe (3 damage, slower), so he may want the Axe cheaper or stronger.
 
 **Prices.** Each level has about 64 coins, and the whole game has 1,474 (`__t.LEVELS.map(L => L.coins.length)`), plus up to 10 from Goldscale's gold pot. Doubled on December 7, 2026.
 
@@ -580,20 +589,17 @@ His original idea from the first interview: "coins should buy new stuff in a sho
 | Rainbow sword trail | 200 | forever | 1 (built) |
 | Extra heart, up to 2 (8 hearts) | 30 each | one level | 2 (built) |
 | Star pack: start with 10 stars, and pouches give 5 instead of 3 | 20 | one level | 2 (built) |
-| A weapon or super sword | 60 each | one level | 3 |
+| A weapon or super sword | 60 each | one level | 3 (built) |
 
 - A fully powered-up level (2 hearts, the star pack and a weapon) costs 140 coins, about 2 levels' worth.
 - The headband stays red, because he's Red Eye.
-- Prices are in `COLOURS` and `UPGRADES` at the top of `js/shop.js`.
+- Prices are in `COLOURS` and `UPGRADES` at the top of `js/shop.js`, and in `WEAPONS` (`js/weapons.js`).
 
 **Phases**
 
 1. **Piggy bank and the shop screen, with colours. Built November 29, 2026** (how it works: §3 "Saved data", `js/shop.js`). Tap a colour to try it on (the preview and Red Eye behind the shop wear it), then Buy; colours he owns are free to swap.
 2. **Upgrades for one level, and the shop on the "Level clear!" screen. Built December 7, 2026** (§3 "Saved data", `redeye-kit`; §5). Tap an upgrade, then Buy; it's "ready" for the next level, and used up when that level starts or is continued.
-3. **Weapons and super swords** (the nine above), once he's picked what each does.
-   - A "Weapons" row in the shop, like the upgrades: bought for the next level, one at a time (buying another swaps it).
-   - Each weapon's power goes where the sword hits (`js/step.js`: `blade`, the swing timer `p.sw`, `hitEnemy`), and its look in `fig()` (`js/draw-ninjas.js`), shown in the shop's preview too.
-   - Each gets a test of its power, like the snake tests, and a screenshot.
+3. **Weapons and super swords. Built December 8, 2026** (§5; §3 "Saved data", `kit.weapon` and the save's `weapon`). Two rows in the shop, "Weapons" and "Super swords", on its "Next level" tab (colours moved to a "Colours" tab, so it all fits on the iPad). Tap one to see it in the preview, then Buy; it's "Ready" for the next level. Picking another while one is ready swaps it, for no extra coins.
 
 The level model and the bot don't use upgrades or weapons, so they keep proving the game can be beaten without any.
 

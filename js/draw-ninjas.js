@@ -4,7 +4,8 @@
 function fig(o) {
   const cr = o.crouch,
     ink = o.ink,
-    acc = o.acc;
+    acc = o.acc,
+    W = o.weapon && o.weapon !== 'blade' ? weaponOf(o.weapon) : null; // a weapon from the shop (js/draw-weapons.js)
   ctx.save();
   ctx.translate(o.x, o.fy);
   if (o.rot) ctx.rotate(o.rot);
@@ -36,7 +37,7 @@ function fig(o) {
   ctx.moveTo(-11, hy - 6);
   ctx.quadraticCurveTo(-21, hy - 2 - fl * 2 * sp, -28 - sp * 6, hy + 2 - fl * 4 * sp + hang);
   ctx.stroke();
-  if (o.sw <= 0 || o.armed) {
+  if (o.sw <= 0 || o.armed || W) {
     ctx.strokeStyle = '#4a3421';
     ctx.lineWidth = 4.5;
     ctx.beginPath();
@@ -85,13 +86,16 @@ function fig(o) {
   }
   ctx.fillStyle = acc;
   rr(-13, hy - 12, 27, 5, 2.5);
-  let ang = null;
+  let ang = null,
+    k = null;
   const ax = 5,
     ay = ty + 8;
   if (o.sw > 0) {
-    const k = 1 - o.sw / 16;
-    ang = -2.1 + k * 3;
-    if (o.sw >= 3 && o.sw <= 13) {
+    k = 1 - o.sw / 16;
+    ang = W ? swingAngle(W, k) : -2.1 + k * 3;
+    if (W) {
+      if (o.sw >= 3 && o.sw <= 13) weaponTrail(o, W, ang, ax, ay, k);
+    } else if (o.sw >= 3 && o.sw <= 13) {
       ctx.lineCap = 'butt';
       if (o.rainbow) {
         // the shop's rainbow trail: six thin bands, violet inside to red outside
@@ -118,7 +122,11 @@ function fig(o) {
   } else if (o.raise) ang = -1.57;
   else if (o.ready) ang = -2.4;
   else if (o.armed) ang = 0.8;
-  if (ang !== null) {
+  else if (W && !(o.stcd > 8)) ang = WEAPON_LOOKS[W.id][cr ? 'low' : 'rest']; // holding it, ready
+  if (ang !== null && W) {
+    ctx.translate(ax, ay);
+    heldWeapon(o, W, ang, k);
+  } else if (ang !== null) {
     ctx.translate(ax, ay);
     ctx.rotate(ang);
     ctx.fillStyle = ink;
@@ -174,9 +182,9 @@ function fig(o) {
   ctx.restore();
 }
 const RAINBOW = ['#bf5af2', '#0a84ff', '#34c759', '#ffd60a', '#ff9f0a', '#ff3b30'];
-/** Red Eye's look for fig(), with his pose: the colours he's wearing from the shop (js/shop.js), and what never
-    changes (the red headband, his glowing red eye, the Thunder Blade). The game (ninja) and the shop's preview both
-    draw him with this, so they always match. */
+/** Red Eye's look for fig(), with his pose (which can include `weapon`, one from the shop: js/weapons.js): the
+    colours he's wearing from the shop (js/shop.js), and what never changes (the red headband, his glowing red eye).
+    The game (ninja) and the shop's preview both draw him with this, so they always match. */
 function redEyeLook(pose) {
   const outfit = wearing('outfit'),
     trail = wearing('trail');
@@ -220,6 +228,7 @@ function ninja() {
       sw: p.sw,
       stcd: p.stcd,
       raise: p.sup > 0,
+      weapon: p.weapon,
     }),
   );
   if (p.frozen > 0) {

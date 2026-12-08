@@ -172,8 +172,7 @@ function step() {
   if (swReq > 0) {
     swReq--;
     if (p.swcd <= 0) {
-      p.sw = 16;
-      p.swcd = 22;
+      startSwing(); // the weapon he's carrying (js/weapons.js)
       swReq = 0;
       sfx.swish();
     }
@@ -224,8 +223,11 @@ function step() {
     s.r += 0.45;
   }
   const pb = { x: p.x + 5, y: p.y + 4, w: p.w - 10, h: p.h - 4 };
-  const swing = p.sw >= 3 && p.sw <= 12;
-  const blade = { x: p.face > 0 ? p.x + p.w - 6 : p.x - 70, y: p.y - 10, w: 76, h: p.h + 14 };
+  // his weapon (js/weapons.js): when and where it hits, and what blocks venom, spikes and shock waves
+  const swing = swingHits(),
+    blade = weaponBox(),
+    block = swingBlocks(),
+    guard = guardBox(blade);
   for (const s of snakes) {
     if (!s.alive) continue;
     if (s.sleep && !p.hidden && Math.abs(cx - s.x) < 170 && Math.abs(p.y + p.h - s.y) < 90) {
@@ -235,7 +237,8 @@ function step() {
       sfx.hiss();
     }
     moveSnake(s);
-    if (s.dy < 0 || ghostFaded(s)) continue;
+    stepBurn(s); // the Fire Sword's fire
+    if (!s.alive || s.dy < 0 || ghostFaded(s)) continue;
     const b = ebox(s);
     if (s.rock && !s.rk) {
       if (s.inv <= 0 && swing && hit(blade, b)) {
@@ -255,7 +258,7 @@ function step() {
     if (swing && hit(blade, b)) {
       if (shieldFront(s, cx)) clangOff(s);
       else {
-        hitEnemy(s, 2);
+        strike(s);
         if (!s.alive) continue;
       }
     }
@@ -310,7 +313,7 @@ function step() {
       continue;
     }
     const vb = { x: v.x - 7, y: v.y - 7, w: 14, h: 14 };
-    if (swing && hit(blade, vb)) {
+    if (block && hit(guard, vb)) {
       v.life = 0;
       pop(v.x, v.y - 20, 'Blocked!', '#d7ff7a');
       sparkle(v.x, v.y);
@@ -346,7 +349,7 @@ function step() {
       w.life--;
       if (w.x < -60) w.life = 0;
       const wb = { x: w.x - 14, y: GY - 46, w: 28, h: 46 };
-      if (swing && hit(blade, wb)) {
+      if (block && hit(guard, wb)) {
         w.life = 0;
         pop(w.x, GY - 70, 'Blocked!', '#bfefff');
         sparkle(w.x, GY - 24);
@@ -364,7 +367,8 @@ function step() {
         fb = b.cfg.rider ? { x: b.hx - 12, y: b.hy - 40 - 74, w: 36, h: 74 } : none,
         hb = ball ? none : { x: b.hx - 42, y: b.hy - 30, w: 74, h: 52 },
         stuck = b.st === 'stuck' || b.st === 'dazed';
-      if (swing && b.inv <= 0 && (hit(blade, fb) || (stuck && hit(blade, hb)))) bossHit(2);
+      if (swing && b.inv <= 0 && (hit(blade, fb) || (stuck && hit(blade, hb)))) strikeBoss();
+      stepBossBurn();
       for (const st of stars) {
         if (st.life <= 0) continue;
         const sb = { x: st.x - 8, y: st.y - 8, w: 16, h: 16 };
