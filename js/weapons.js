@@ -13,7 +13,8 @@
      reach  how far in front of him it hits (70 pixels past his front edge)
      move   how it moves: 'arc' (a slash, like the Thunder Blade), 'poke' (Spear), 'stabs' (Sai), 'spin' (Kamas)
    Powers: burn (Fire Sword), zap (Lightning Sword), guard (Sai: blocks all round while swinging), both sides (Kamas).
-   `kind` is its row in the shop: 'weapon' or 'super' (the super swords). */
+   `kind` is its row in the shop: 'weapon' or 'super' (the super swords). Weapons cost 60 and super swords twice
+   that, 120 (Dad, December 8, 2026). */
 const WEAPONS = [
   { id: 'blade', name: 'Thunder Blade', price: 0, about: 'Your own sword.' },
   { id: 'katana', name: 'Katana', kind: 'weapon', price: 60, cd: 16, inv: 17, about: 'Swings 30% faster.' },
@@ -53,7 +54,7 @@ const WEAPONS = [
     id: 'fire',
     name: 'Fire Sword',
     kind: 'super',
-    price: 60,
+    price: 120,
     burn: true,
     about: 'Snakes it hits catch fire and take extra damage.',
   },
@@ -61,12 +62,12 @@ const WEAPONS = [
     id: 'lightning',
     name: 'Lightning Sword',
     kind: 'super',
-    price: 60,
+    price: 120,
     zap: true,
     about: 'Every hit zaps the closest other snake too.',
   },
-  { id: 'long', name: 'Long Sword', kind: 'super', price: 60, reach: 100, about: 'Reaches farther.' },
-  { id: 'giant', name: 'Giant Sword', kind: 'super', price: 60, dmg: 4, about: 'Hits twice as hard, bosses too.' },
+  { id: 'long', name: 'Long Sword', kind: 'super', price: 120, reach: 100, about: 'Reaches farther.' },
+  { id: 'giant', name: 'Giant Sword', kind: 'super', price: 120, dmg: 4, about: 'Hits twice as hard, bosses too.' },
 ].map(w => ({ dmg: 2, cd: 22, inv: 24, reach: 70, move: 'arc', ...w }));
 const BURN = 40, // frames after a Fire Sword hit until the fire does its extra damage (1)
   ZAP_RANGE = 400, // how far the Lightning Sword's zap jumps to the closest other snake

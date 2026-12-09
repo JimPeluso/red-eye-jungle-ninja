@@ -552,7 +552,7 @@ Hearts are `p.hearts` out of `p.maxHearts`. `newPlayer()` starts at 6, and `retr
 - **November 28, 2026:** the designer picked a mad move for each of the other 16 bosses, built in four batches, so every boss a level uses has one now. Enemies got 30% more health (`ENEMY_HP`).
 - **November 29, 2026:** mad moves stopped giving a free hit (Dad's rule). The coin shop was planned (§9), and its first phase built: the piggy bank and colours for Red Eye. Game Over got a "Quit to title" button, and Quit to title saves now, like leaving the app.
 - **December 7, 2026:** the shop's second phase: upgrades for one level (extra hearts and the star pack) and a Shop button on the "Level clear!" screen. Prices doubled. The boss lunge got 10% faster, and faster still on later levels. Tests that check something is remembered run over a local web address (see §2).
-- **December 8, 2026:** the shop's third phase: weapons and super swords for one level (Katana, Spear, Axe, Sai, Kamas; Fire, Lightning, Long and Giant swords), each with the power the designer picked (§5). The shop got two tabs, "Next level" and "Colours", to fit them on the iPad.
+- **December 8, 2026:** the shop's third phase: weapons and super swords for one level (Katana, Spear, Axe, Sai, Kamas; Fire, Lightning, Long and Giant swords), each with the power the designer picked (§5). The shop got two tabs, "Next level" and "Colours", to fit them on the iPad. Weapons cost 60 and super swords 120 (Dad: double). `?coins=600` fills the piggy bank to try them from this computer's server (§2).
 
 ---
 
@@ -579,7 +579,7 @@ His original idea from the first interview: "coins should buy new stuff in a sho
 
 **Still to decide** (ask before building the phase that needs it)
 
-1. **Balance.** A stronger weapon partly undoes the 30% more health. Check with the playthrough bot. At the same price, the Giant Sword (4 damage, normal speed) and the Fire Sword (2, plus 1 from the fire) both beat the Axe (3 damage, slower), so he may want the Axe cheaper or stronger.
+1. **Balance.** A stronger weapon partly undoes the 30% more health. Check with the playthrough bot. The Giant Sword (4 damage, normal speed) and the Fire Sword (2, plus 1 from the fire) both beat the Axe (3 damage, slower). Now that super swords cost double, that's fair, but he may still want the Axe stronger than the other 60-coin weapons.
 
 **Prices.** Each level has about 64 coins, and the whole game has 1,474 (`__t.LEVELS.map(L => L.coins.length)`), plus up to 10 from Goldscale's gold pot. Doubled on December 7, 2026.
 
@@ -591,9 +591,10 @@ His original idea from the first interview: "coins should buy new stuff in a sho
 | Rainbow sword trail | 200 | forever | 1 (built) |
 | Extra heart, up to 2 (8 hearts) | 30 each | one level | 2 (built) |
 | Star pack: start with 10 stars, and pouches give 5 instead of 3 | 20 | one level | 2 (built) |
-| A weapon or super sword | 60 each | one level | 3 (built) |
+| A weapon: Katana, Spear, Axe, Sai or Kamas | 60 each | one level | 3 (built) |
+| A super sword: Fire, Lightning, Long or Giant | 120 each (double: Dad, December 8, 2026) | one level | 3 (built) |
 
-- A fully powered-up level (2 hearts, the star pack and a weapon) costs 140 coins, about 2 levels' worth.
+- A fully powered-up level (2 hearts, the star pack and a weapon) costs 140 coins, about 2 levels' worth, or 200 with a super sword.
 - The headband stays red, because he's Red Eye.
 - Prices are in `COLOURS` and `UPGRADES` at the top of `js/shop.js`, and in `WEAPONS` (`js/weapons.js`).
 
@@ -601,7 +602,7 @@ His original idea from the first interview: "coins should buy new stuff in a sho
 
 1. **Piggy bank and the shop screen, with colours. Built November 29, 2026** (how it works: §3 "Saved data", `js/shop.js`). Tap a colour to try it on (the preview and Red Eye behind the shop wear it), then Buy; colours he owns are free to swap.
 2. **Upgrades for one level, and the shop on the "Level clear!" screen. Built December 7, 2026** (§3 "Saved data", `redeye-kit`; §5). Tap an upgrade, then Buy; it's "ready" for the next level, and used up when that level starts or is continued.
-3. **Weapons and super swords. Built December 8, 2026** (§5; §3 "Saved data", `kit.weapon` and the save's `weapon`). Two rows in the shop, "Weapons" and "Super swords", on its "Next level" tab (colours moved to a "Colours" tab, so it all fits on the iPad). Tap one to see it in the preview, then Buy; it's "Ready" for the next level. Picking another while one is ready swaps it, for no extra coins.
+3. **Weapons and super swords. Built December 8, 2026** (§5; §3 "Saved data", `kit.weapon` and the save's `weapon`). Two rows in the shop, "Weapons" and "Super swords", on its "Next level" tab (colours moved to a "Colours" tab, so it all fits on the iPad). Tap one to see it in the preview, then Buy; it's "Ready" for the next level. Picking another while one is ready swaps it for the difference in price: a weapon for a super sword is 60 more, and the other way gives 60 back.
 
 The level model and the bot don't use upgrades or weapons, so they keep proving the game can be beaten without any.
 

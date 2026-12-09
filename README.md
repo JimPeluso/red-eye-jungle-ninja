@@ -22,7 +22,7 @@ Every coin you grab goes into your **piggy bank**, and it stays there between ga
   - **Upgrades:** up to 2 extra hearts, and a star pack (start with 10 stars, and pouches give 5).
   - **Weapons:** a Katana (swings faster), a Spear (pokes far), an Axe (chops hard), Sai (two stabs, and blocks venom all round) or Kamas (a spin that hits both sides).
   - **Super swords:** the Fire Sword (sets snakes on fire), the Lightning Sword (zaps another snake too), the Long Sword (reaches farther) or the Giant Sword (hits twice as hard).
-  - You carry one weapon at a time. They last the whole level and its boss fight.
+  - Weapons cost 60 coins and super swords 120. You carry one at a time, and it lasts the whole level and its boss fight. Swapping one costs (or gives back) the difference.
 - **Colours:** a blue, green, purple, white or gold outfit for Red Eye, and a blue, green, pink or rainbow trail for his sword. Tap one to try it on first. Colours you buy are yours to keep.
 
 Need more coins in the middle of a game? Pause, tap **Quit to title**, go shopping, then tap **Continue**.

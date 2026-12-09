@@ -79,10 +79,10 @@ test('each weapon: damage, how fast it swings again, how far it reaches', async 
     axe: [3, 30, 70, 60, 'weapon'],
     sai: [1, 18, 58, 60, 'weapon'],
     kamas: [2, 22, 64, 60, 'weapon'],
-    fire: [2, 22, 70, 60, 'super'],
-    lightning: [2, 22, 70, 60, 'super'],
-    long: [2, 22, 100, 60, 'super'],
-    giant: [4, 22, 70, 60, 'super'],
+    fire: [2, 22, 70, 120, 'super'],
+    lightning: [2, 22, 70, 120, 'super'],
+    long: [2, 22, 100, 120, 'super'],
+    giant: [4, 22, 70, 120, 'super'],
   });
 });
 
@@ -277,7 +277,7 @@ const carrying = page => page.evaluate(() => [__t.p.weapon, __t.kit.weapon]);
 test('weapons in the shop: buy one for the next level, swap it, and it lasts that level and its boss fight', async ({
   page,
 }, testInfo) => {
-  await saved(page, { 'redeye-bank': '100' });
+  await saved(page, { 'redeye-bank': '160' });
   await openGame(page);
   await clearLevel(page, 0);
   await page.locator('#goWS').click();
@@ -292,6 +292,7 @@ test('weapons in the shop: buy one for the next level, swap it, and it lasts tha
     'Giant Sword',
   ]);
   await expect(swatch(page, 'katana').locator('small')).toHaveText('60 coins');
+  await expect(swatch(page, 'giant').locator('small')).toHaveText('120 coins'); // super swords cost double
   await expect(page.locator('#shopMsg')).toHaveText('Tap an upgrade or a weapon for your next level.');
 
   // buy the Katana
@@ -300,21 +301,41 @@ test('weapons in the shop: buy one for the next level, swap it, and it lasts tha
   await expect(page.locator('#shopBuy')).toHaveText('Buy Katana for 60');
   await page.locator('#shopBuy').click();
   await expect(page.locator('#shopMsg')).toHaveText('Katana ready for your next level!');
-  await expect(page.locator('#bankN')).toHaveText('40');
+  await expect(page.locator('#bankN')).toHaveText('100');
   await expect(swatch(page, 'katana').locator('small')).toHaveText('Ready');
   await expect(page.locator('#shopBuy')).toBeHidden();
   await swatch(page, 'katana').click();
   await expect(page.locator('#shopMsg')).toHaveText('Ready for your next level!');
 
-  // one at a time: picking another swaps it, for no more coins
-  await swatch(page, 'giant').click();
-  await expect(page.locator('#shopBuy')).toHaveText('Swap for the Giant Sword');
+  // one at a time: picking another swaps it for the difference: same price, free
+  await swatch(page, 'spear').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Swap for the Spear');
   await expect(page.locator('#shopMsg')).toHaveText(
-    'Hits twice as hard, bosses too. You carry one weapon at a time, so it swaps the Katana.',
+    'A long poke that reaches snakes far away. You carry one weapon at a time, so it swaps the Katana.',
+  );
+  // a super sword: 60 more
+  await swatch(page, 'giant').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Swap for the Giant Sword for 60');
+  await expect(page.locator('#shopMsg')).toHaveText(
+    'Hits twice as hard, bosses too. You carry one weapon at a time, so it swaps the Katana for 60 more coins.',
   );
   await page.locator('#shopBuy').click();
   await expect(page.locator('#bankN')).toHaveText('40');
   await expect(swatch(page, 'katana').locator('small')).toHaveText('60 coins');
+  await expect(swatch(page, 'giant').locator('small')).toHaveText('Ready');
+  // and back: 60 coins back
+  await swatch(page, 'axe').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Swap for the Axe');
+  await expect(page.locator('#shopMsg')).toHaveText(
+    'A heavy chop: slower, but 3 damage. You carry one weapon at a time, so it swaps the Giant Sword, and you get 60 coins back.',
+  );
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#shopMsg')).toHaveText('Axe ready for your next level! You got 60 coins back.');
+  await expect(page.locator('#bankN')).toHaveText('100');
+  // and a super sword again, for the rest of the test
+  await swatch(page, 'giant').click();
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#bankN')).toHaveText('40');
   await expect(swatch(page, 'giant').locator('small')).toHaveText('Ready');
   expect(JSON.parse(await stored(page, 'redeye-kit'))).toEqual({ heart: 0, stars: 0, weapon: 'giant' });
   await shot(page, testInfo, 'shop-weapons');
@@ -350,7 +371,7 @@ test('a weapon bought on the title screen: Continue keeps it, and one bought whi
   page,
   site,
 }) => {
-  await saved(page, { 'redeye-bank': '130' });
+  await saved(page, { 'redeye-bank': '190' });
   await openGame(page, { url: site });
   await page.locator('#goS').click();
   await swatch(page, 'spear').click();
@@ -381,8 +402,11 @@ test('too few coins for a weapon says how many more', async ({ page }) => {
   await saved(page, { 'redeye-bank': '50' });
   await openGame(page);
   await page.locator('#goS').click();
-  await swatch(page, 'lightning').click();
+  await swatch(page, 'kamas').click();
   await expect(page.locator('#shopMsg')).toHaveText('You need 10 more coins for that one. Keep playing!');
+  await expect(page.locator('#shopBuy')).toBeHidden();
+  await swatch(page, 'lightning').click();
+  await expect(page.locator('#shopMsg')).toHaveText('You need 70 more coins for that one. Keep playing!');
   await expect(page.locator('#shopBuy')).toBeHidden();
 });
 

@@ -18,7 +18,7 @@
    ---------- weapons ----------
    The weapons and super swords (js/weapons.js) work like the upgrades: one is bought for the next level
    (kit.weapon), and Red Eye carries it for that level and its boss fight (p.weapon). One at a time: buying another
-   swaps it, for no extra coins (they all cost the same).
+   swaps it for the difference in price (a weapon for a super sword is 60 more; the other way gives 60 back).
    Anyone can edit saved values, so all three are checked when read.
    The shop opens from the title screen and the "Level clear!" screen. It has two tabs: "Next level" (upgrades,
    weapons, super swords) and "Colours" (outfit, sword trail). */
@@ -204,7 +204,8 @@ function pick(kind, id) {
   } else picked = { kind, id };
   showShop();
 }
-/** What buying weapon w costs now: its price, or (to swap the one that's ready for another) the difference. */
+/** What buying weapon w costs now: its price, or (to swap the one that's ready for another) the difference, which is
+    less than nothing for a cheaper one: those coins come back. */
 const weaponCost = w => w.price - (kit.weapon ? weaponOf(kit.weapon).price : 0);
 /** Buys what's picked, if there are enough coins in the bank. */
 function buyPicked() {
@@ -213,11 +214,11 @@ function buyPicked() {
     const w = weaponOf(picked.id),
       cost = weaponCost(w);
     if (kit.weapon === w.id || bank < cost) return false;
-    bank -= cost;
+    bank = Math.min(BANK_MAX, bank - cost);
     kit.weapon = w.id;
     saveBank();
     sfx.win();
-    showShop(w.name + ' ready for your next level!');
+    showShop(w.name + ' ready for your next level!' + (cost < 0 ? ' You got ' + -cost + ' coins back.' : ''));
     return true;
   }
   if (picked.kind === 'upgrade') {
@@ -341,9 +342,13 @@ function showShop(msg) {
     swap = arm && kit.weapon && kit.weapon !== arm.id && weaponOf(kit.weapon),
     item = up || arm || (picked && colour(picked.kind, picked.id)),
     full = (up && kit[up.id] >= up.most) || (arm && kit.weapon === arm.id),
-    short = item ? (arm ? weaponCost(arm) : item.price) - bank : 0;
+    cost = arm ? weaponCost(arm) : item?.price,
+    short = item ? cost - bank : 0;
   $('shopBuy').hidden = !item || full || short > 0;
-  if (item) $('shopBuy').textContent = swap ? 'Swap for the ' + arm.name : 'Buy ' + item.name + ' for ' + item.price;
+  if (item)
+    $('shopBuy').textContent = swap
+      ? 'Swap for the ' + arm.name + (cost > 0 ? ' for ' + cost : '')
+      : 'Buy ' + item.name + ' for ' + item.price;
   $('shopMsg').textContent =
     msg ||
     (!item
@@ -357,7 +362,10 @@ function showShop(msg) {
         : short > 0
           ? 'You need ' + short + ' more ' + (short === 1 ? 'coin' : 'coins') + ' for that one. Keep playing!'
           : swap
-            ? arm.about + ' You carry one weapon at a time, so it swaps the ' + swap.name + '.'
+            ? arm.about +
+              ' You carry one weapon at a time, so it swaps the ' +
+              swap.name +
+              (cost > 0 ? ' for ' + cost + ' more coins.' : cost < 0 ? ', and you get ' + -cost + ' coins back.' : '.')
             : up || arm
               ? item.about
               : 'Looking good!');
