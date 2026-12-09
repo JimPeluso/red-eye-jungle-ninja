@@ -132,6 +132,7 @@ function world() {
     if (s.alive && s.x > v0 - 60 && s.x < v1 + 60) {
       if (s.type >= 4) evilNinja(s);
       else snake(s);
+      if (s.burn) burnFlames(s.x, s.y - s.off, 1); // set on fire by the Fire Sword (js/draw-weapons.js)
       if (s.hp < s.mhp && !s.dy) hpBar(s);
     }
   if (boss && B && B.cfg.duel) duelFang();
@@ -143,6 +144,7 @@ function world() {
       if (B.cfg.rider) fang();
       underground(cobraHead);
       if (B.ug) burrowFront();
+      if (B.burn && !B.ug) burnFlames(B.hx, B.hy + 10, 1.8);
     }
   }
   if (PAL.dark) {
@@ -179,6 +181,7 @@ function world() {
   ctx.globalAlpha = 1;
   grass(v0, v1, cx);
   for (const b of bolts) bolt(b);
+  for (const z of zaps) zapLine(z);
   ctx.font = "20px 'Lilita One',system-ui,sans-serif";
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';

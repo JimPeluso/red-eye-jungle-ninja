@@ -107,6 +107,13 @@ test('the shop: try a colour on, too few coins says how many more, buy one, wear
   await expect(page.locator('#shop')).toBeVisible();
   await expect(page.locator('#title')).toBeHidden();
   await expect(page.locator('#bankN')).toHaveText('100');
+  // it opens on the "Next level" tab; the colours have their own
+  await expect(page.locator('#tabNext')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#shopOutfit')).toBeHidden();
+  await page.locator('#tabLook').click();
+  await expect(page.locator('#tabLook')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#shopNext')).toBeHidden();
+  await expect(page.locator('#shopMsg')).toHaveText('Tap a colour to try it on.');
   await expect(page.locator('#shopOutfit .swatch')).toHaveCount(6);
   await expect(page.locator('#shopTrail .swatch')).toHaveCount(5);
   await expect(swatch(page, 'outfit', 'black').locator('small')).toHaveText('Wearing');
@@ -366,13 +373,13 @@ test('upgrades: bought at the end of a level, used up by the next: 8 hearts, 10 
   await page.locator('#shopBuy').click();
   await expect(swatch(page, 'upgrade', 'stars').locator('small')).toHaveText('Ready');
   await expect(page.locator('#bankN')).toHaveText('20');
-  expect(JSON.parse(await stored(page, 'redeye-kit'))).toEqual({ heart: 2, stars: 1 });
+  expect(JSON.parse(await stored(page, 'redeye-kit'))).toEqual({ heart: 2, stars: 1, weapon: '' });
   await shot(page, testInfo, 'shop-upgrades');
 
   // the next level starts with them, and the shop's kit is used up
   await page.locator('#shopBack').click();
   await page.locator('#goW').click();
-  expect(await page.evaluate(() => [__t.li, { ...__t.kit }])).toEqual([1, { heart: 0, stars: 0 }]);
+  expect(await page.evaluate(() => [__t.li, { ...__t.kit }])).toEqual([1, { heart: 0, stars: 0, weapon: '' }]);
   expect(await kitOn(page), 'hearts, the most, stars, in a pouch').toEqual([8, 8, 10, 5]);
   await tick(page, 150);
   await expect(page.locator('#hearts svg:not([hidden])'), 'the HUD shows 8 hearts').toHaveCount(8);
@@ -440,10 +447,14 @@ test('upgrades bought on the title screen go to the level played next, and Conti
 
 test.describe('tampered upgrades', () => {
   for (const [value, expected] of [
-    ['{"heart":99,"stars":5}', { heart: 2, stars: 1 }],
-    ['{"heart":-3,"stars":"x"}', { heart: 0, stars: 0 }],
-    ['[2]', { heart: 0, stars: 0 }],
-    ['abc', { heart: 0, stars: 0 }],
+    ['{"heart":99,"stars":5}', { heart: 2, stars: 1, weapon: '' }],
+    ['{"heart":-3,"stars":"x"}', { heart: 0, stars: 0, weapon: '' }],
+    ['[2]', { heart: 0, stars: 0, weapon: '' }],
+    ['abc', { heart: 0, stars: 0, weapon: '' }],
+    ['{"weapon":"nope"}', { heart: 0, stars: 0, weapon: '' }],
+    ['{"weapon":"blade"}', { heart: 0, stars: 0, weapon: '' }],
+    ['{"weapon":["katana"]}', { heart: 0, stars: 0, weapon: '' }],
+    ['{"heart":1,"weapon":"giant"}', { heart: 1, stars: 0, weapon: 'giant' }],
   ])
     test(`upgrades bought: "${value}"`, async ({ page }) => {
       await saved(page, { 'redeye-kit': value });

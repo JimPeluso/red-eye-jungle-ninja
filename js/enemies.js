@@ -226,7 +226,9 @@ function moveSnake(s) {
     s.dir = -1;
   }
 }
-function hitEnemy(s, d) {
+/** Snake s takes d damage (1), then can't be hit again or bite for `inv` frames, and is knocked back unless `push`
+    is false (the Sai's first stab, js/weapons.js). */
+function hitEnemy(s, d, inv = 24, push = true) {
   if (s.inv > 0) return;
   if (s.sleep) {
     kill(s);
@@ -238,11 +240,11 @@ function hitEnemy(s, d) {
     kill(s);
     return;
   }
-  s.inv = 24;
+  s.inv = inv;
   s.cs = s.type === 3 ? 3 : s.cs;
   s.ct = 30;
   s.atk = 0;
-  s.x = Math.max(s.a, Math.min(s.b, s.x + (s.x < p.x + 17 ? -22 : 22)));
+  if (push) s.x = Math.max(s.a, Math.min(s.b, s.x + (s.x < p.x + 17 ? -22 : 22)));
   puff(s.x, s.y - (s.type >= 4 ? 40 : 16), '#fff', 6);
   sfx.bossHit();
 }

@@ -145,6 +145,7 @@ function newPlayer() {
     hearts: 6,
     maxHearts: 6, // up to 8 with the shop's extra hearts, for one level (useKit in js/shop.js)
     pouch: 3, // stars in each pouch: 5 with the shop's star pack
+    weapon: 'blade', // the Thunder Blade, or a weapon from the shop for one level (js/weapons.js)
     ammo: 5,
     sp: 0,
     sup: 0,
@@ -169,6 +170,7 @@ function clearFx() {
   shake = 0;
   jb = swReq = stReq = suReq = clReq = 0;
   bolts = [];
+  zaps = [];
   flash = 0;
   clones = [];
   cloneT = 0;
@@ -220,8 +222,9 @@ function startBoss(n) {
   initAudio();
   const k = keepStats();
   bk = n;
+  // the level's upgrades and weapon last through its boss fight
   const cfg = BOSSES[n],
-    up = k && { maxHearts: p.maxHearts, pouch: p.pouch }; // the level's upgrades last through its boss fight
+    up = k && { maxHearts: p.maxHearts, pouch: p.pouch, weapon: p.weapon };
   load(arena(n));
   boss = true;
   document.body.dataset.lv = 'boss';

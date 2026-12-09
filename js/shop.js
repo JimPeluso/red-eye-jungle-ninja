@@ -1,4 +1,5 @@
-/* The coin shop: the piggy bank (coins kept between games), colours for Red Eye and upgrades for the next level. */
+/* The coin shop: the piggy bank (coins kept between games), colours for Red Eye, and upgrades and weapons for the
+   next level. */
 'use strict';
 /* ---------- the piggy bank ----------
    Every coin Red Eye grabs goes into this game's count (p.coins, the score on the win screen) and into the piggy
@@ -14,8 +15,13 @@
    'redeye-kit') and used up when it starts or is continued (useKit): then they're Red Eye's for that level and its
    boss fight (p.maxHearts, p.pouch, saved with the game, so Try again and Continue keep them), and the level after
    starts without them (newPlayer).
+   ---------- weapons ----------
+   The weapons and super swords (js/weapons.js) work like the upgrades: one is bought for the next level
+   (kit.weapon), and Red Eye carries it for that level and its boss fight (p.weapon). One at a time: buying another
+   swaps it for the difference in price (a weapon for a super sword is 60 more; the other way gives 60 back).
    Anyone can edit saved values, so all three are checked when read.
-   The shop opens from the title screen and the "Level clear!" screen. Super swords come next (CLAUDE.md §9). */
+   The shop opens from the title screen and the "Level clear!" screen. It has two tabs: "Next level" (upgrades,
+   weapons, super swords) and "Colours" (outfit, sword trail). */
 const BANK_KEY = 'redeye-bank',
   COLOURS_KEY = 'redeye-colours',
   KIT_KEY = 'redeye-kit',
@@ -66,9 +72,10 @@ const COLOUR_KEYS = Object.entries(COLOURS).flatMap(([kind, list]) =>
 );
 let bank = 0,
   wardrobe = { own: [], outfit: 'black', trail: 'yellow' },
-  kit = { heart: 0, stars: 0 }, // upgrades bought for the next level
-  picked = null, // what's picked in the shop: { kind: 'outfit' | 'trail' | 'upgrade', id }
-  shopFrom = 'title'; // the screen the shop was opened from, and goes back to
+  kit = { heart: 0, stars: 0, weapon: '' }, // upgrades and a weapon bought for the next level
+  picked = null, // what's picked in the shop: { kind: 'outfit' | 'trail' | 'upgrade' | 'weapon', id }
+  shopFrom = 'title', // the screen the shop was opened from, and goes back to
+  shopTab = 'next'; // the shop's tab: 'next' (for the next level) or 'look' (colours)
 
 const colour = (kind, id) => COLOURS[kind].find(c => c.id === id);
 const owns = (kind, id, w = wardrobe) => colour(kind, id)?.price === 0 || w.own.includes(kind + ':' + id);
@@ -94,13 +101,16 @@ function readColours() {
   } catch (e) {}
   return w;
 }
-/** The upgrades bought for the next level, as saved, checked: whole numbers from 0 to each one's `most`. */
+/** The upgrades bought for the next level, as saved, checked: whole numbers from 0 to each one's `most`, and a
+    weapon from the shop (or none). */
 function readKit() {
-  const k = { heart: 0, stars: 0 };
+  const k = { heart: 0, stars: 0, weapon: '' };
   try {
     const s = JSON.parse(localStorage.getItem(KIT_KEY));
-    if (s && typeof s === 'object')
+    if (s && typeof s === 'object') {
       for (const u of UPGRADES) k[u.id] = Math.max(0, Math.min(u.most, Math.floor(Number(s[u.id])) || 0));
+      if (typeof s.weapon === 'string' && weaponOf(s.weapon)?.price) k.weapon = s.weapon;
+    }
   } catch (e) {}
   return k;
 }
@@ -127,11 +137,13 @@ function wearing(kind) {
   const id = picked && picked.kind === kind ? picked.id : wardrobe[kind];
   return colour(kind, id) || COLOURS[kind][0];
 }
-/** A level starts (or is continued): Red Eye gets the upgrades bought for it, as far as they fit (8 hearts at
-    most); anything that doesn't fit waits for the next level. The caller saves the game, which saves the kit. */
+/** A level starts (or is continued): Red Eye gets the upgrades and weapon bought for it, as far as they fit (8
+    hearts at most, one weapon); anything that doesn't fit waits for the next level. The caller saves the game, which
+    saves the kit. */
 function useKit() {
   const hearts = Math.min(kit.heart, MAX_HEARTS - p.maxHearts),
-    stars = kit.stars > 0 && p.pouch < PACK_POUCH;
+    stars = kit.stars > 0 && p.pouch < PACK_POUCH,
+    arm = kit.weapon && p.weapon === 'blade' ? weaponOf(kit.weapon) : null;
   p.maxHearts += hearts;
   p.hearts += hearts;
   kit.heart -= hearts;
@@ -140,8 +152,16 @@ function useKit() {
     p.ammo = Math.max(p.ammo, PACK_STARS);
     kit.stars = 0;
   }
-  const got = [hearts ? '+' + hearts + (hearts === 1 ? ' heart' : ' hearts') : '', stars ? 'star pack' : ''];
-  if (hearts || stars) pop(p.x + 17, p.y - 30, got.filter(Boolean).join(', ') + '!', '#ffc928');
+  if (arm) {
+    p.weapon = arm.id;
+    kit.weapon = '';
+  }
+  const got = [
+    hearts ? '+' + hearts + (hearts === 1 ? ' heart' : ' hearts') : '',
+    stars ? 'star pack' : '',
+    arm ? arm.name : '',
+  ];
+  if (hearts || stars || arm) pop(p.x + 17, p.y - 30, got.filter(Boolean).join(', ') + '!', '#ffc928');
 }
 
 /* ---------- the shop screen ----------
@@ -150,6 +170,7 @@ function useKit() {
 const shopOpen = () => !$('shop').hidden;
 function openShop() {
   picked = null;
+  shopTab = 'next';
   shopFrom = mode === 'win' ? 'win' : 'title';
   $(shopFrom).hidden = true;
   $('shop').hidden = false;
@@ -167,9 +188,15 @@ function showBank() {
   $('bankInfo').textContent = coins;
   $('bankWin').textContent = coins;
 }
+/** One of the shop's tabs: 'next' (upgrades and weapons for the next level) or 'look' (colours). */
+function shopShow(tab) {
+  shopTab = tab;
+  picked = null;
+  showShop();
+}
 /** A tap on something in the shop: a colour he owns is worn straight away; anything else is picked (then Buy). */
 function pick(kind, id) {
-  if (kind !== 'upgrade' && owns(kind, id)) {
+  if ((kind === 'outfit' || kind === 'trail') && owns(kind, id)) {
     wardrobe[kind] = id;
     picked = null;
     saveBank();
@@ -177,9 +204,23 @@ function pick(kind, id) {
   } else picked = { kind, id };
   showShop();
 }
+/** What buying weapon w costs now: its price, or (to swap the one that's ready for another) the difference, which is
+    less than nothing for a cheaper one: those coins come back. */
+const weaponCost = w => w.price - (kit.weapon ? weaponOf(kit.weapon).price : 0);
 /** Buys what's picked, if there are enough coins in the bank. */
 function buyPicked() {
   if (!picked) return false;
+  if (picked.kind === 'weapon') {
+    const w = weaponOf(picked.id),
+      cost = weaponCost(w);
+    if (kit.weapon === w.id || bank < cost) return false;
+    bank = Math.min(BANK_MAX, bank - cost);
+    kit.weapon = w.id;
+    saveBank();
+    sfx.win();
+    showShop(w.name + ' ready for your next level!' + (cost < 0 ? ' You got ' + -cost + ' coins back.' : ''));
+    return true;
+  }
   if (picked.kind === 'upgrade') {
     const u = UPGRADES.find(x => x.id === picked.id);
     if (kit[u.id] >= u.most || bank < u.price) return false;
@@ -203,20 +244,25 @@ function buyPicked() {
 }
 /** The shop's preview: the world units it shows, and where Red Eye's feet go. */
 const PREVIEW = { w: 120, h: 124, x: 46, fy: 114 };
+/** The weapon the preview shows: the one picked, or the one ready for the next level, or the Thunder Blade. */
+const previewWeapon = () => (picked?.kind === 'weapon' ? picked.id : kit.weapon || 'blade');
 /** Draws the preview: Red Eye by the game's own code (fig and redEyeLook, js/draw-ninjas.js) in what he's wearing
-    or trying on, mid-swing so his sword's trail shows. */
+    or trying on, mid-swing so his weapon's trail shows. Long weapons zoom it out a little to fit. */
 function drawPreview() {
   const c = $('preview'),
-    dpr = Math.min(3, window.devicePixelRatio || 1);
+    dpr = Math.min(3, window.devicePixelRatio || 1),
+    weapon = previewWeapon(),
+    zoom = WEAPON_LOOKS[weapon]?.zoom || 1;
   c.width = Math.round(c.clientWidth * dpr); // sharp on the iPad's Retina screen (this also clears it)
   c.height = Math.round(c.clientHeight * dpr);
   const g = c.getContext('2d'),
-    k = c.width / PREVIEW.w;
+    k = c.width / PREVIEW.w / zoom,
+    fy = PREVIEW.fy + (PREVIEW.h * (zoom - 1)) / 2; // zoomed out: still in the middle, top to bottom
   g.setTransform(k, 0, 0, k, 0, 0);
   drawOn(g, () => {
     ctx.fillStyle = 'rgba(0,0,0,.25)';
-    ell(PREVIEW.x, PREVIEW.fy + 1, 17, 4);
-    fig(redEyeLook({ x: PREVIEW.x, fy: PREVIEW.fy, face: 1, on: true, run: 0, vx: 0, sw: 6, stcd: 0 }));
+    ell(PREVIEW.x, fy + 1, 17, 4);
+    fig(redEyeLook({ x: PREVIEW.x, fy, face: 1, on: true, run: 0, vx: 0, sw: 6, stcd: 0, weapon }));
   });
 }
 /** One button in the shop: its picture (a coloured dot, or the HUD's heart or star), name and tag. */
@@ -240,10 +286,34 @@ function upgradeIcon(id) {
   svg.classList.add('upicon', id);
   return svg;
 }
-/** Draws the shop: the bank, the preview of Red Eye, the upgrades and colours, and Buy (or why not). */
+/** Draws the shop: the bank, the tabs, the preview of Red Eye, the upgrades, weapons and colours, and Buy (or why
+    not). */
 function showShop(msg) {
   $('bankN').textContent = bank;
+  for (const [tab, el] of [
+    ['next', 'tabNext'],
+    ['look', 'tabLook'],
+  ]) {
+    $(el).setAttribute('aria-selected', String(shopTab === tab));
+    $(tab === 'next' ? 'shopNext' : 'shopLook').hidden = shopTab !== tab;
+  }
   drawPreview();
+  for (const [kind, el] of [
+    ['weapon', 'shopWeapons'],
+    ['super', 'shopSwords'],
+  ])
+    $(el).replaceChildren(
+      ...WEAPONS.filter(w => w.kind === kind).map(w =>
+        shopButton(
+          'weapon',
+          w.id,
+          w.name,
+          kit.weapon === w.id ? 'Ready' : w.price + ' coins',
+          picked?.kind === 'weapon' && picked.id === w.id,
+          weaponIcon(w.id),
+        ),
+      ),
+    );
   $('shopUp').replaceChildren(
     ...UPGRADES.map(u => {
       const tag = !kit[u.id] ? u.price + ' coins' : u.most > 1 ? kit[u.id] + ' ready' : 'Ready';
@@ -268,20 +338,35 @@ function showShop(msg) {
       }),
     );
   const up = picked?.kind === 'upgrade' && UPGRADES.find(u => u.id === picked.id),
-    item = up || (picked && colour(picked.kind, picked.id)),
-    full = up && kit[up.id] >= up.most,
-    short = item ? item.price - bank : 0;
+    arm = picked?.kind === 'weapon' && weaponOf(picked.id),
+    swap = arm && kit.weapon && kit.weapon !== arm.id && weaponOf(kit.weapon),
+    item = up || arm || (picked && colour(picked.kind, picked.id)),
+    full = (up && kit[up.id] >= up.most) || (arm && kit.weapon === arm.id),
+    cost = arm ? weaponCost(arm) : item?.price,
+    short = item ? cost - bank : 0;
   $('shopBuy').hidden = !item || full || short > 0;
-  if (item) $('shopBuy').textContent = 'Buy ' + item.name + ' for ' + item.price;
+  if (item)
+    $('shopBuy').textContent = swap
+      ? 'Swap for the ' + arm.name + (cost > 0 ? ' for ' + cost : '')
+      : 'Buy ' + item.name + ' for ' + item.price;
   $('shopMsg').textContent =
     msg ||
     (!item
-      ? 'Tap an upgrade for your next level, or a colour to try it on.'
+      ? shopTab === 'next'
+        ? 'Tap an upgrade or a weapon for your next level.'
+        : 'Tap a colour to try it on.'
       : full
-        ? "That's the most for one level!"
+        ? arm
+          ? 'Ready for your next level!'
+          : "That's the most for one level!"
         : short > 0
           ? 'You need ' + short + ' more ' + (short === 1 ? 'coin' : 'coins') + ' for that one. Keep playing!'
-          : up
-            ? up.about
-            : 'Looking good!');
+          : swap
+            ? arm.about +
+              ' You carry one weapon at a time, so it swaps the ' +
+              swap.name +
+              (cost > 0 ? ' for ' + cost + ' more coins.' : cost < 0 ? ', and you get ' + -cost + ' coins back.' : '.')
+            : up || arm
+              ? item.about
+              : 'Looking good!');
 }

@@ -252,11 +252,21 @@
               <rect x="9.2" y="9.2" width="5.6" height="5.6" fill="#a8650a" /></svg
             ><b id="bankN">0</b> coins in your piggy bank
           </p>
+          <div class="tabs" role="tablist">
+            <button role="tab" id="tabNext" aria-selected="true">Next level</button>
+            <button role="tab" id="tabLook" aria-selected="false">Colours</button>
+          </div>
           <div class="shopbody">
             <canvas class="preview" id="preview" role="img" aria-label="Red Eye in his colours"></canvas>
-            <div>
-              <h3>Upgrades for your next level</h3>
+            <div id="shopNext" role="tabpanel">
+              <h3>Upgrades</h3>
               <div class="swatches" id="shopUp"></div>
+              <h3>Weapons</h3>
+              <div class="swatches" id="shopWeapons"></div>
+              <h3>Super swords</h3>
+              <div class="swatches" id="shopSwords"></div>
+            </div>
+            <div id="shopLook" role="tabpanel" hidden>
               <h3>Outfit</h3>
               <div class="swatches" id="shopOutfit"></div>
               <h3>Sword trail</h3>
@@ -350,6 +360,7 @@
     <script src="js/scenery.js"></script>
     <script src="js/state.js"></script>
     <script src="js/save.js"></script>
+    <script src="js/weapons.js"></script>
     <script src="js/shop.js"></script>
     <script src="js/effects.js"></script>
     <script src="js/sound.js"></script>
@@ -364,6 +375,7 @@
     <script src="js/draw-enemies.js"></script>
     <script src="js/draw-snake-kinds.js"></script>
     <script src="js/draw-ninjas.js"></script>
+    <script src="js/draw-weapons.js"></script>
     <script src="js/draw-boss.js"></script>
     <script src="js/draw-mad.js"></script>
     <script src="js/render.js"></script>

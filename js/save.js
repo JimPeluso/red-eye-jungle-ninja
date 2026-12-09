@@ -19,6 +19,7 @@ function saveGame({ next = false } = {}) {
     hearts: p.hearts,
     maxHearts: p.maxHearts,
     pouch: p.pouch,
+    weapon: p.weapon,
     coins: p.coins,
     ammo: p.ammo,
     sp: Math.floor(p.sp || 0),
@@ -30,8 +31,9 @@ function saveGame({ next = false } = {}) {
   if (next) {
     // a level was just cleared: Continue starts the next one
     if (li + 1 >= LEVELS.length) return;
-    // a level was just cleared: Continue starts the next one, fresh (full hearts, and this level's upgrades are over)
-    s = { v: 1, li: li + 1, boss: false, cp: START, ...stats, hearts: 6, maxHearts: 6, pouch: 3 };
+    // a level was just cleared: Continue starts the next one, fresh (full hearts, and this level's upgrades and
+    // weapon are over)
+    s = { v: 1, li: li + 1, boss: false, cp: START, ...stats, hearts: 6, maxHearts: 6, pouch: 3, weapon: 'blade' };
   } else if (boss) {
     s = { v: 1, li, boss: true, cp: START, ...stats };
   } else {
@@ -72,6 +74,7 @@ function readSave() {
       checkpoint: lantern >= 0 ? lantern : -1, // -1: the start of the level
       maxHearts, // up to 8 with the shop's extra hearts (js/shop.js)
       pouch: s.pouch === PACK_POUCH ? PACK_POUCH : 3,
+      weapon: weaponOf(s.weapon) ? s.weapon : 'blade', // a weapon from the shop, for this level (js/weapons.js)
       hearts: int(s.hearts, 0, maxHearts) || maxHearts, // 0 means it was saved on Game Over: come back with full hearts
       coins: int(s.coins, 0, 1e7),
       ammo: int(s.ammo, 0, 999),
@@ -117,6 +120,7 @@ function continueGame() {
   Object.assign(p, {
     maxHearts: s.maxHearts,
     pouch: s.pouch,
+    weapon: s.weapon,
     hearts: s.hearts,
     coins: s.coins,
     ammo: s.boss ? Math.max(8, s.ammo) : s.ammo,
