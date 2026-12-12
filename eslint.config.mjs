@@ -1,5 +1,5 @@
 // ESLint setup.
-// The game files in js/ are classic scripts that share ONE global scope and load in order (CLAUDE.md section 3).
+// The game files in js/ are classic scripts that share ONE global scope and load in order (CLAUDE.md, "The code").
 // So each game file's allowed globals are generated from the top-level names declared by the *other* game files:
 //  - no-undef catches typos and names that don't exist anywhere,
 //  - no-redeclare catches the same top-level name declared in two files (a SyntaxError that blanks the game),
@@ -44,7 +44,8 @@ const declaredByOthers = file => Object.assign({}, ...gameFiles.filter(f => f !=
 const allGameGlobals = Object.assign({}, ...Object.values(declared));
 
 export default [
-  { ignores: ['node_modules/', 'tests/shots/', 'test-results/', 'playwright-report/', '_site/', 'fonts/'] },
+  // .claude/ holds the agent team; its workflow script runs in Claude Code and isn't a normal module.
+  { ignores: ['node_modules/', 'tests/shots/', 'test-results/', 'playwright-report/', '_site/', 'fonts/', '.claude/'] },
   js.configs.recommended,
   {
     files: ['js/**/*.js'],

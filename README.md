@@ -105,4 +105,4 @@ The tools run in a Docker container, so the only thing you need installed is [Do
 ./dev npm run serve   # play at http://localhost:8000
 ```
 
-Every push to `main` is tested, and the site only updates when the tests pass. How the code is organised, the level and boss formats, and the design rules are all in [CLAUDE.md](CLAUDE.md). To report a security problem, see [SECURITY.md](SECURITY.md).
+Every push to `main` is tested, and the site only updates when the tests pass. The design rules and the team of Claude agents that builds the game are in [CLAUDE.md](CLAUDE.md), which links to how the code, the levels and the bosses work. To report a security problem, see [SECURITY.md](SECURITY.md).

@@ -1,7 +1,7 @@
 /* All 30 levels: hand-made Levels 1-10, genLevel() for 11-30, the LEVELS list and boss arenas. */
 'use strict';
 /* ---------- levels ----------
-   A level is { name, pal, segs, plats, grass, signs, lant, pouch, sn, end, gate, spit, boss } (full guide in CLAUDE.md).
+   A level is { name, pal, segs, plats, grass, signs, lant, pouch, sn, end, gate, spit, boss } (full guide in .claude/skills/level-design/levels.md).
    segs:  [[fromX, toX], ...] solid ground; the space between two segs is a pit (water/lava if the palette has it)
    plats: [x, y, width, sideways swing, up-down swing, period, phase]  logs to stand on; swing > 0 makes it move
    sn:    [x, patrol from, patrol to, ground y, speed, kind]
