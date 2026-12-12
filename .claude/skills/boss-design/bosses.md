@@ -12,7 +12,9 @@
 | `minion` | Snake kind it summons (0–3) |
 | `col` | Colours: `o` outline, `a`/`b` body, `h` highlight, `m` hood markings, `bl` belly |
 | `rider` | Master Fang sits on its head (his own hit box, and he shouts "Snakes, attack!") |
-| `final` | Beating it shows the "You beat the game!" screen |
+| `final` | A big boss: two logs in the arena, the long finish |
+| `ends` | What comes after the finish: `'egg'` (Dragon Cobra: the egg, then "World 1 beaten"), `'game'` (Shapeshifter: "You beat the game!"), or nothing for a normal win |
+| `heads` | Shapeshifter's three heads ([shapeshifter.md](shapeshifter.md)) |
 | `redEye` / `eye` | Eye colour |
 | `spikes` | Spiky look |
 | `deco` | What it wears or grows, by name in `BOSS_DECO` (`js/draw-boss-extras.js`): `'alien'`, `'candy'`, `'fins'`, `'dino'`, `'pirate'`, `'bee'`, `'dragon'` |
@@ -21,7 +23,7 @@ The hood markings are a ring and a diamond. They once looked like a second pair 
 
 **Bosses are referenced by index, so never reorder or delete entries. Add new bosses at the end.**
 
-The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`ENEMY_HP`, rounded), so Moss really has 39, Master Fang 104, the Spike King 182 and the Dragon Cobra 208.
+The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`ENEMY_HP`, rounded), so Moss really has 39, Master Fang 104, the Spike King 182 and the Dragon Cobra 208. World 2's bosses go at the end of `BOSSES`, like every new one; it's their **levels** that go in before the last level.
 
 | Index | Boss | Level | Health |
 |---|---|---|---|
@@ -54,12 +56,14 @@ The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`EN
 | 28 | Fossil | 27 | 132 |
 | 29 | Barnacle | 28 | 136 |
 | 30 | Stinger | 29 | 140 |
-| **31** | **Dragon Cobra** (`final`, copies the other bosses' mad moves, shoots spikes) | **30** | **160** |
+| **31** | **Dragon Cobra** (`final`, `ends: 'egg'`, copies the other bosses' mad moves, shoots spikes) | **30** | **160** |
+| 32 | Neon | 31 | 165 |
+| **33** | **Shapeshifter** (`final`, `ends: 'game'`, `heads`) | **32, always the last** | **140** |
 | 6 | Master Fang sword duel (`duel`) | unused | 100 |
 | 12 | Thorn, the castle cobra | unused (Master Fang took Level 10) | 68 |
 
 Boss fight mechanics:
-- **No logs against a mini-boss** (the designer, December 11, 2026: "delete" them). Only Master Fang's fight and the final boss's still have the two logs (`ARENA_LOGS` and `arena(k)` in `js/levels.js`); he was asked, and chose to keep those. So every mad move must be dodgeable from the ground. Tide's wave was 95px tall, made for hopping on a log, so it came down to 60px.
+- **No logs against a mini-boss** (the designer, December 11, 2026: "delete" them). Only Master Fang's fight and the big bosses' (`final`) still have the two logs (`ARENA_LOGS` and `arena(k)` in `js/levels.js`); he was asked, and chose to keep those. So every mad move must be dodgeable from the ground. Tide's wave was 95px tall, made for hopping on a log, so it came down to 60px.
 - Every boss has a **phase 2** below half health: faster, more snakes.
 - **The big finish** when a boss is beaten (his request: "make something flashier" than coiling back to its cave). The winning hit throws its head back, its eyes turn to X's and it sways, dizzy, with stars; it topples and crashes onto the ground; its body pops into little fireworks from the tail to the head; the head bursts in the biggest one (one soft flash) with confetti in its colours; then the win screen, 200 frames (3.3 s) after the hit. The final boss gets extra fireworks in the sky and 270 frames. Master Fang flies off his cobra. `KO` in `js/boss.js` has the timings.
 - **Burrow** (Ember on Level 4 and Shadow on Level 5; his idea: "cave snake can go underground", then "a snake on Level 4 too"). The sequence:

@@ -15,6 +15,7 @@ const WORLDS = {
   pirate: { sky: puffyClouds, far: pirateShip, back: farPalm, front: palmTree },
   hive: { sky: honeycombSky, back: honeyBlob, front: honeyTower, top: honeyDrip, hang: honeyString },
   dragon: { sky: embers, back: rockSpike, front: dragonRock, top: stalactite, hang: chain },
+  city: { sky: citySky, far: cityFar, back: cityTower, front: cityLanterns },
 };
 
 /** Where thing number i of a row that repeats every `gap` px is on the screen, scrolling at speed f. */
@@ -660,4 +661,146 @@ function chain(it, x) {
     ctx.ellipse(x + (sw * y) / it.len, TOP + y, (y / 15) % 2 ? 2 : 6, 9, 0, 0, 6.2832);
     ctx.stroke();
   }
+}
+
+/* ---------- Ninja City (World 2) ---------- */
+const NEON = ['#ff4fb8', '#3fe8f0', '#ffe14a'];
+function citySky() {
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 50; i++) {
+    const x = (((hh(i) * 1500 - cam * 0.02) % (viewW + 20)) + viewW + 20) % (viewW + 20);
+    ctx.globalAlpha = 0.4 + 0.5 * hh(i + 200);
+    circle(x, TOP + hh(i + 90) * (300 - TOP), 0.8 + hh(i + 40) * 1.3);
+  }
+  ctx.globalAlpha = 1;
+  const mx = viewW * 0.7 - cam * 0.01,
+    my = 150;
+  ctx.fillStyle = '#fff2c8';
+  circle(mx, my, 62);
+  ctx.fillStyle = '#f0dca0'; // flat craters
+  circle(mx - 20, my - 14, 12);
+  circle(mx + 22, my + 10, 16);
+  circle(mx - 8, my + 30, 7);
+}
+/** Far towers: dark shapes with a roof point and lit windows. */
+function cityFar() {
+  ctx.fillStyle = '#231a52';
+  for (let i = 0; i < 9; i++) {
+    const x = drift(i, 150, 0.08),
+      w = 54 + hh(i + 5) * 40,
+      h = 70 + hh(i + 9) * 90;
+    ctx.fillRect(x - w / 2, 330 - h, w, h + 40);
+    if (i % 3 === 0) {
+      ctx.beginPath(); // a pagoda roof
+      ctx.moveTo(x - w / 2 - 12, 330 - h);
+      ctx.lineTo(x + w / 2 + 12, 330 - h);
+      ctx.lineTo(x, 330 - h - 26);
+      ctx.fill();
+    } else ctx.fillRect(x - 2, 330 - h - 22, 4, 22);
+  }
+  ctx.fillStyle = '#ffd35a';
+  for (let i = 0; i < 9; i++) {
+    const x = drift(i, 150, 0.08),
+      w = 54 + hh(i + 5) * 40,
+      h = 70 + hh(i + 9) * 90;
+    for (let k = 0; k < 6; k++)
+      if (hh(i * 7 + k) > 0.45)
+        ctx.fillRect(x - w / 2 + 8 + (k % 2) * (w / 2 - 6), 330 - h + 14 + Math.floor(k / 2) * 26, 8, 10);
+  }
+}
+/** A neon sign made of flat shapes, no letters: 0 fish, 1 star, 2 snake, 3 lantern. */
+function neon(x, y, kind, c) {
+  ctx.fillStyle = '#0d0922';
+  rr(x - 24, y - 24, 48, 48, 9);
+  ctx.fillStyle = c;
+  if (kind === 0) {
+    ell(x - 3, y, 13, 8);
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y);
+    ctx.lineTo(x + 19, y - 9);
+    ctx.lineTo(x + 19, y + 9);
+    ctx.fill();
+    ctx.fillStyle = '#0d0922';
+    circle(x - 9, y - 2, 2);
+  } else if (kind === 1) star5(x, y + 1, 17);
+  else if (kind === 2) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - 15, y + 10);
+    ctx.bezierCurveTo(x - 12, y - 14, x - 2, y + 16, x + 4, y - 2);
+    ctx.quadraticCurveTo(x + 8, y - 12, x + 15, y - 8);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  } else {
+    ell(x, y, 11, 14);
+    ctx.fillRect(x - 5, y - 19, 10, 5);
+    ctx.fillRect(x - 5, y + 14, 10, 5);
+  }
+}
+/** A tall building with lit windows and, on some, a neon sign. */
+function cityTower(it, x) {
+  const w = 70 + it.w * 3,
+    top = it.top + 30,
+    s = Math.floor(hh(it.x) * 4);
+  ctx.fillStyle = PAL.tC[2];
+  ctx.fillRect(x - w / 2, top, w, 480 - top);
+  ctx.fillStyle = PAL.tC[1];
+  ctx.fillRect(x - w / 2 - 6, top - 8, w + 12, 10);
+  ctx.fillStyle = PAL.tC[3];
+  ctx.fillRect(x + w / 2 - 14, top, 14, 480 - top);
+  for (let k = 0; k < 8; k++) {
+    ctx.fillStyle = hh(it.x + k) > 0.4 ? '#ffd35a' : '#3a2e6a';
+    ctx.fillRect(x - w / 2 + 9 + (k % 2) * (w / 2 - 8), top + 24 + Math.floor(k / 2) * 38 + (s % 2) * 60, 14, 16);
+  }
+  neon(x, top + 20 + (s % 2) * 8, s, NEON[s % 3]);
+}
+/** Paper lanterns hanging on a string, swaying a little. */
+function cityLanterns(it, x) {
+  const sag = 18 + it.w * 0.4,
+    span = 150;
+  ctx.strokeStyle = '#0d0922';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - span, it.top + 40);
+  ctx.quadraticCurveTo(x, it.top + 40 + sag * 2, x + span, it.top + 40);
+  ctx.stroke();
+  for (let k = 0; k < 5; k++) {
+    const t = (k + 0.5) / 5,
+      lx = x - span + t * span * 2,
+      ly = it.top + 40 + sag * 4 * t * (1 - t) + 2 + Math.sin(T * 0.03 + k + it.x) * 2;
+    ctx.fillStyle = k % 2 ? '#ff4f6a' : '#ffb03a';
+    ell(lx, ly + 14, 11, 14);
+    ctx.fillStyle = '#ffe9a0';
+    ell(lx - 3, ly + 10, 3, 6);
+    ctx.fillStyle = '#3a1020';
+    ctx.fillRect(lx - 5, ly - 1, 10, 3);
+    ctx.fillRect(lx - 5, ly + 27, 10, 3);
+  }
+  ctx.fillStyle = PAL.hC; // a roof corner with up-curled ends under the lantern string
+  ctx.beginPath();
+  ctx.moveTo(x - 60, 432);
+  ctx.lineTo(x + 60, 432);
+  ctx.quadraticCurveTo(x + 50, 416, x + 66, 410);
+  ctx.quadraticCurveTo(x, 424, x - 66, 410);
+  ctx.quadraticCurveTo(x - 50, 416, x - 60, 432);
+  ctx.fill();
+}
+/** The gap between two rooftops: dark, with the far lights of the city twinkling at the bottom. */
+function cityGap(a, b) {
+  ctx.fillStyle = '#07041a';
+  ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
+  ctx.fillStyle = '#150f33'; // far rooftops
+  for (let x = Math.floor(a / 40) * 40; x < b + 40; x += 40) {
+    const h = 14 + hh(x * 0.1) * 26;
+    ctx.fillRect(x, WH + 10 - h, 34, h + 30);
+  }
+  for (let x = Math.floor(a / 26) * 26; x < b + 26; x += 26) {
+    const r = hh(x * 0.3);
+    ctx.fillStyle = r > 0.66 ? '#ffd35a' : r > 0.33 ? '#ff7ac8' : '#5ae8f0';
+    ctx.globalAlpha = 0.6 + 0.4 * Math.sin(T * 0.03 + x);
+    circle(x + 8, WH - 8 - hh(x) * 24, 2.2);
+  }
+  ctx.globalAlpha = 1;
 }

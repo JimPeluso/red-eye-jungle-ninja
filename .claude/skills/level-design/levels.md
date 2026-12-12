@@ -21,7 +21,7 @@
 | `boss` | index | Index into `BOSSES`. |
 | `coins` | optional | Level 1 uses hand-placed `CO`. Every other level gets `autoCoins(L)` from the level shape. |
 
-**Levels 1–10** are hand-made. **Levels 11–30** come from `genLevel({seed, diff, pal, name, s1, s2, boss})`.
+**Levels 1–10** are hand-made. **Levels 11–30** (World 1) come from `genLevel({seed, diff, pal, name, s1, s2, boss})`.
 
 How the generator works:
 - It's seeded, so the same seed gives the same layout every time.

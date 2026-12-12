@@ -1,4 +1,4 @@
-/* All 30 levels: hand-made Levels 1-10, genLevel() for 11-30, the LEVELS list and boss arenas. */
+/* All levels: hand-made Levels 1-10, genLevel() for 11 up, the LEVELS list and boss arenas. */
 'use strict';
 /* ---------- levels ----------
    A level is { name, pal, segs, plats, grass, signs, lant, pouch, sn, end, gate, spit, boss } (full guide in .claude/skills/level-design/levels.md).
@@ -1028,7 +1028,29 @@ const L30 = genLevel({
   s2: 'battle!',
   boss: 31,
 });
+const L31 = genLevel({
+  seed: 3131,
+  diff: 7.2,
+  pal: 'city',
+  name: 'Ninja City',
+  s1: 'Run the',
+  s2: 'rooftops!',
+  boss: 32,
+});
+const L32 = genLevel({
+  seed: 3232,
+  diff: 7.5,
+  pal: 'city',
+  name: 'The Neon Tower',
+  s1: 'Big cobra',
+  s2: 'ahead!',
+  boss: 33,
+});
+L31.grass = []; // rooftops have no grass
+L32.grass = [];
 L10.boss = 5;
+/* World 2 = Levels 31-40. L32 is Shapeshifter's level and always stays LAST: parts 2 and 3 insert their
+   levels just before it, and its number follows from its place. */
 const LEVELS = [
   L1,
   L2,
@@ -1060,6 +1082,8 @@ const LEVELS = [
   L28,
   L29,
   L30,
+  L31,
+  L32,
 ];
 LEVELS.forEach((L, i) => {
   if (L.boss == null) L.boss = i;

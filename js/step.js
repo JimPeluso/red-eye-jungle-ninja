@@ -100,7 +100,7 @@ function step() {
         soft = true;
       }
     } /* burrowing: no neck to block, just keep Red Eye out of the far corner */
-    else if (B && !B.cfg.duel && B.st !== 'defeat' && p.y + p.h > B.hy - 40) {
+    else if (B && !B.cfg.duel && !B.hid && B.st !== 'defeat' && p.y + p.h > B.hy - 40) {
       const w = B.hx + 62;
       if (B.st === 'lunge' && p.x + p.w > w && p.inv <= 0 && !p.dead) {
         hurt({ x: p.x + 40 });
@@ -364,14 +364,33 @@ function step() {
     } else if (live) {
       const none = { x: -1e4, y: 0, w: 0, h: 0 },
         ball = curled(), // the boss is a rolling ball: no head or body to hit (stepMover clangs the ball)
-        fb = b.cfg.rider ? { x: b.hx - 12, y: b.hy - 40 - 74, w: 36, h: 74 } : none,
-        hb = ball ? none : { x: b.hx - 42, y: b.hy - 30, w: 74, h: 52 },
+        fb = b.cfg.rider && !b.hid ? { x: b.hx - 12, y: b.hy - 40 - 74, w: 36, h: 74 } : none,
+        hb = ball || b.hid ? none : { x: b.hx - 42, y: b.hy - 30, w: 74, h: 52 },
         stuck = b.st === 'stuck' || b.st === 'dazed';
       if (swing && b.inv <= 0 && (hit(blade, fb) || (stuck && hit(blade, hb)))) strikeBoss();
       stepBossBurn();
+      if (b.hid && b.props) {
+        // Shapeshifter hiding: swords and stars on the fake one find him, on a real one it's only a Clang
+        for (const pr of b.props) {
+          const box = { x: pr.x - pr.w / 2, y: GY - pr.h, w: pr.w, h: pr.h };
+          let by = swing && hit(blade, box) ? 'sword' : '';
+          for (const st of stars)
+            if (st.life > 0 && hit({ x: st.x - 8, y: st.y - 8, w: 16, h: 16 }, box)) {
+              st.life = 0;
+              by = by || 'star';
+            }
+          if (by && pokeProp(b, pr, by)) {
+            if (by === 'sword') {
+              if (b.inv <= 0) strikeBoss();
+            } else bossHit();
+            break;
+          }
+        }
+      }
       for (const st of stars) {
         if (st.life <= 0) continue;
         const sb = { x: st.x - 8, y: st.y - 8, w: 16, h: 16 };
+        if (b.hid) continue;
         if (hit(sb, fb)) {
           st.life = 0;
           if (b.inv <= 0) bossHit();

@@ -13,6 +13,7 @@ const BOSS_DECO = {
   pirate: { front: pirateHat }, // Barnacle
   bee: { back: beeWings, front: beeFeelers }, // Stinger
   dragon: { back: dragonWings, behind: dragonHorns, front: dragonSmoke }, // the Dragon Cobra
+  neon: { front: neonBand }, // Neon (Level 31)
 };
 
 /** A filled shape through points [x, y], outlined in colour o. */
@@ -315,4 +316,255 @@ function dragonSmoke(b, x, y) {
     ctx.fillStyle = `rgba(${b.phase === 2 ? '255, 150, 70' : '190, 180, 185'}, ${(0.5 * (1 - f)).toFixed(3)})`;
     circle(x - 44 - f * 16, y + 2 - f * 34 + Math.sin(f * 6 + i) * 3, 3 + f * 7);
   }
+}
+
+/** Neon: a ninja headband with a little red lantern for a crest, its tails flying out behind. */
+function neonBand(b, x, y) {
+  const cx = x + 6,
+    cy = y - 30;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-0.12);
+  ctx.fillStyle = b.col.o;
+  rr(-40, -10, 84, 20, 6);
+  ctx.fillStyle = '#ffd24a';
+  rr(-37, -7, 78, 14, 4);
+  ctx.fillStyle = '#ff4f6a'; // the lantern crest
+  ell(2, 0, 9, 11);
+  ctx.fillStyle = b.col.o;
+  ctx.fillRect(-4, -12, 12, 3);
+  ctx.fillRect(-4, 9, 12, 3);
+  ctx.fillStyle = '#ffe9a0';
+  ell(-1, -3, 2.5, 4);
+  const w = Math.sin(b.tick * 0.08) * 4; // the tails of the band
+  for (const [dy, l] of [
+    [-3, 34],
+    [4, 28],
+  ]) {
+    ctx.fillStyle = '#ffd24a';
+    ctx.beginPath();
+    ctx.moveTo(38, dy - 4);
+    ctx.lineTo(38 + l, dy - 6 + w);
+    ctx.lineTo(38 + l - 7, dy + 2 + w);
+    ctx.lineTo(38, dy + 5);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- the dragon egg after the Dragon Cobra (boss.js eggStep) ---------- */
+/** The egg's outline, about 110 wide and 150 tall, with its bottom at (0, 0). */
+function eggPath() {
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-60, 0, -58, -78, -28, -128);
+  ctx.bezierCurveTo(-16, -150, 16, -150, 28, -128);
+  ctx.bezierCurveTo(58, -78, 60, 0, 0, 0);
+  ctx.closePath();
+}
+function eggBody() {
+  eggPath();
+  ctx.fillStyle = '#5a1408';
+  ctx.fill();
+  ctx.save();
+  ctx.scale(0.94, 0.95);
+  eggPath();
+  ctx.fillStyle = '#d8452a';
+  ctx.fill();
+  ctx.clip();
+  ctx.fillStyle = '#f2b92a'; // a gold zigzag band and spots
+  ctx.beginPath();
+  ctx.moveTo(-70, -60);
+  for (let i = 0; i < 8; i++) ctx.lineTo(-70 + i * 20 + 10, i % 2 ? -60 : -78);
+  ctx.lineTo(70, -40);
+  for (let i = 7; i >= 0; i--) ctx.lineTo(-70 + i * 20 + 10, i % 2 ? -40 : -58);
+  ctx.fill();
+  ctx.fillStyle = '#ffd966';
+  for (const [sx, sy, r] of [
+    [-24, -105, 7],
+    [20, -112, 6],
+    [-10, -20, 8],
+    [30, -22, 6],
+    [-38, -22, 5],
+    [8, -128, 4],
+  ])
+    circle(sx, sy, r);
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  ell(-24, -92, 8, 22);
+  ctx.restore();
+}
+/** A tiny three-headed baby cobra, feet at (x, y). Its heads wear the grown boss's three colours. */
+function babyCobra(b, m) {
+  const H = BOSSES[BOSSES.length - 1].heads,
+    f = m.face,
+    e = b.egg,
+    squeak = e >= EGG.squeak && e < EGG.squeak + 26,
+    t = e * (m.run ? 0.5 : 0.12),
+    lean = m.run ? -f * 7 : 0;
+  ctx.save();
+  ctx.translate(m.x, m.y);
+  ctx.scale(1.5, 1.5);
+  ctx.fillStyle = '#150a24'; // coiled body
+  ell(0, -10, 29, 13);
+  ctx.fillStyle = '#5c3a92';
+  ell(0, -11, 26, 10);
+  ctx.fillStyle = '#8a62c4';
+  ell(-f * 14, -15, 12, 7);
+  ctx.fillStyle = '#5c3a92'; // a curly tail
+  circle(-f * 30, -9 + Math.sin(t * 3) * 2, 4);
+  circle(-f * 35, -15 + Math.sin(t * 3) * 3, 2.5);
+  [-1, 0, 1].forEach((k, i) => {
+    const C = H[i].col,
+      hx = k * 17 + lean + f * 3,
+      hy = -38 - (k === 0 ? 10 : 0) + Math.sin(t + i * 2) * 3,
+      sq = squeak ? 1 : 0;
+    ctx.strokeStyle = C.o;
+    ctx.lineWidth = 11;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(k * 8, -12);
+    ctx.lineTo(hx, hy + 6);
+    ctx.stroke();
+    ctx.strokeStyle = C.b;
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(k * 8, -12);
+    ctx.lineTo(hx, hy + 6);
+    ctx.stroke();
+    ctx.fillStyle = C.o;
+    circle(hx, hy, 12);
+    ctx.fillStyle = C.b;
+    circle(hx, hy, 10);
+    ctx.fillStyle = C.h;
+    circle(hx - 2, hy - 3, 5);
+    ctx.fillStyle = '#fff'; // big eyes looking at Red Eye
+    circle(hx + f * 3 - 4, hy - 1, 4.2);
+    circle(hx + f * 3 + 4, hy - 1, 4.2);
+    ctx.fillStyle = '#14110f';
+    circle(hx + f * 4.5 - 4, hy - 1, 2.2);
+    circle(hx + f * 4.5 + 4, hy - 1, 2.2);
+    ctx.fillStyle = '#ff9aa8'; // pink cheeks
+    circle(hx - 8, hy + 3, 2.2);
+    circle(hx + 8, hy + 3, 2.2);
+    if (sq) {
+      ctx.fillStyle = '#3a0d12';
+      ell(hx + f * 3, hy + 6, 3.4, 4);
+    } else {
+      ctx.strokeStyle = C.o;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(hx + f * 3, hy + 4, 3, 0.2, 2.9);
+      ctx.stroke();
+    }
+  });
+  ctx.restore();
+}
+/** A piece of the shell that popped off: a flat shard in the egg's colours. */
+function eggShard(s) {
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate(s.r);
+  ctx.scale(s.s, s.s);
+  const shapes = [
+    [
+      [-16, 10],
+      [0, -16],
+      [16, 10],
+      [4, 4],
+      [-6, 8],
+    ],
+    [
+      [-18, 4],
+      [-6, -12],
+      [14, -8],
+      [18, 8],
+    ],
+    [
+      [-12, 10],
+      [-14, -6],
+      [4, -14],
+      [14, 4],
+      [2, 12],
+    ],
+  ][s.k % 3];
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  shapes.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.strokeStyle = '#5a1408';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.fillStyle = '#d8452a';
+  ctx.fill();
+  ctx.fillStyle = '#ffd966';
+  circle(-2, 0, 4);
+  ctx.restore();
+}
+/** The big dragon egg where the Dragon Cobra fell: drops in, bounces, wobbles more and more, cracks, loses its top,
+    and the baby hops out. Slow movement only, nothing flashes. */
+function drawEgg(b) {
+  const e = b.egg,
+    x = b.kx - 50,
+    popped = e >= EGG.pop;
+  let dy = 0,
+    ang = 0;
+  if (e < EGG.land) dy = -Math.pow(1 - e / EGG.land, 2) * 480;
+  else if (e < EGG.bounce) dy = -Math.sin(((e - EGG.land) / (EGG.bounce - EGG.land)) * Math.PI) * 34;
+  else if (!popped) ang = Math.sin(e * 0.4) * Math.min(1, (e - EGG.bounce) / 100) * 0.26;
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; // a flat shadow on the ground
+  ell(x, GY + 2, 58 + dy * 0.05, 9);
+  ctx.save();
+  ctx.translate(x, GY + dy);
+  ctx.rotate(ang);
+  ctx.save();
+  if (popped) {
+    ctx.beginPath(); // keep only the bottom, with a ragged top edge
+    ctx.moveTo(-80, 10);
+    ctx.lineTo(-80, -90);
+    for (let i = 0; i < 9; i++) ctx.lineTo(-64 + i * 16, i % 2 ? -78 : -100);
+    ctx.lineTo(80, -90);
+    ctx.lineTo(80, 10);
+    ctx.closePath();
+    ctx.clip();
+  }
+  eggBody();
+  const cr = [
+    [
+      [-6, -135],
+      [4, -118],
+      [-8, -104],
+      [2, -90],
+    ],
+    [
+      [26, -96],
+      [14, -84],
+      [24, -70],
+      [10, -60],
+    ],
+    [
+      [-30, -80],
+      [-18, -66],
+      [-32, -52],
+      [-20, -40],
+    ],
+  ];
+  ctx.strokeStyle = '#3a0c06';
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  for (let c = 0; c < Math.min(3, b.cracks || 0); c++) {
+    ctx.beginPath();
+    cr[c].forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    ctx.stroke();
+  }
+  ctx.restore();
+  if (popped) {
+    ctx.fillStyle = '#5a1408'; // the inside of the shell, under the ragged edge
+    ell(0, -92, 44, 9);
+    ctx.fillStyle = '#ffe8b0';
+    ell(0, -91, 40, 6);
+  }
+  ctx.restore();
+  for (const s of b.shell || []) eggShard(s);
+  if (b.baby) babyCobra(b, b.baby);
 }

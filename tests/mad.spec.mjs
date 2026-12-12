@@ -138,6 +138,8 @@ async function madBoss(page, n) {
   await tick(page, 130);
   await page.evaluate(() => (__t.p.inv = 0));
   await makeMad(page);
+  // Shapeshifter's first trick would come first at three quarters health: it has had its turn (tricks.spec.mjs)
+  await page.evaluate(() => __t.B.cfg.heads && Object.assign(__t.B, { tricks: 1, justTrick: true }));
   await tick(page, 1);
   const name = await page.locator('#bnB').textContent();
   expect(await nextAttack(page)).toBe('mad');
@@ -179,6 +181,8 @@ const MOVES = [
   [27, 'Fossil', 'Bone Spikes!', 'walk'],
   [28, 'Barnacle', 'Cannonballs!', 'walk'],
   [29, 'Stinger', 'Bee Swarm!', 'duck'],
+  [31, 'Neon', 'Firecracker Run!', 'jump', { at: 46, times: 4, x: 300 }],
+  [32, 'Shapeshifter', 'Three-Head Rush!', 'jump', { at: 76, times: 3, x: 300 }],
 ];
 
 test('every mad move has a name, a tip, a part, a look and a sound, and is in the table above', async ({ page }) => {
@@ -309,7 +313,8 @@ test('Copycat: the Dragon Cobra copies a different boss every time, with his own
   // every other boss's move, except Goldscale's Coin Storm (the gold pot is his)
   const names = await page.evaluate(() => __t.COPIES.map(k => __t.MAD[k].name));
   expect(names.sort()).toEqual(
-    MOVES.map(m => m[2])
+    MOVES.filter(m => m[0] <= 30) // World 2's moves stay a surprise
+      .map(m => m[2])
       .filter(m => m !== 'Coin Storm!')
       .sort(),
   );
@@ -323,7 +328,7 @@ test('Copycat: the Dragon Cobra copies a different boss every time, with his own
 test('every move the Dragon Cobra does can be dodged, and warns for at least 0.75 s', async ({ page }) => {
   await madDragon(page);
   const own = [0, 'Dragon Cobra', 'Venom Rain!', 'walk'];
-  for (const [n, , move, how, opts] of [...MOVES, own]) {
+  for (const [n, , move, how, opts] of [...MOVES.filter(m => m[0] <= 30), own]) {
     if (move === 'Coin Storm!') continue;
     await test.step(`${move} (${how})`, async () => {
       const copy = n && (await page.evaluate(n => __t.BOSSES[__t.LEVELS[n - 1].boss].mad, n));
@@ -465,4 +470,46 @@ test('Nightfall: the dark falls and lifts gently, the fireflies lead away from R
   await madDragon(page);
   const [onLog] = await nightAt(page, { x: 300, y: 292 });
   expect(onLog, 'the high log is not safe').toBe(1);
+});
+
+// The canvas throws on a negative radius. Mushroom Pop drew one on a single frame and froze the game, and the tests
+// above missed it because they only draw some frames. This one draws them all, without the slow painting.
+test('every frame of every mad move can be drawn', async ({ page }) => {
+  await openGame(page);
+  await page.evaluate(() => {
+    for (const paint of ['fill', 'stroke', 'fillRect', 'drawImage'])
+      CanvasRenderingContext2D.prototype[paint] = () => {};
+  });
+  const levels = await page.evaluate(() => __t.LEVELS.length);
+  for (let i = 0; i < levels; i++) {
+    const wrong = await page.evaluate(i => {
+      const t = __t,
+        copies = t.BOSSES[t.LEVELS[i].boss].mad === 'copycat',
+        seen = new Set();
+      t.startLevel(i);
+      t.startBoss(t.LEVELS[i].boss);
+      t.B.hp = Math.floor(t.B.max / 2) + 1;
+      t.bossHit(1);
+      // the Dragon Cobra has a lot of moves to get through
+      const tricky = !!t.B.cfg.heads; // Shapeshifter: his two tricks too (a trick is due every 3rd attack)
+      let changed = 0,
+        hid = 0;
+      for (let f = 0; f < (copies ? 9000 : tricky ? 4000 : 900); f++) {
+        Object.assign(t.p, { hearts: 6, inv: 5 });
+        t.B.madIn = 1; // nothing but mad moves
+        t.step();
+        changed += t.B.as ? 1 : 0;
+        hid += t.B.hid ? 1 : 0;
+        try {
+          t.draw();
+        } catch (e) {
+          return `${t.B.cfg.name}, ${t.B.move}: ${e}`;
+        }
+        seen.add(t.B.move);
+      }
+      if (tricky && !(changed > 20 && hid > 20)) return `tricks not drawn: changed ${changed}, hid ${hid}`;
+      return seen.size >= (copies ? 15 : 1) ? '' : `only saw ${[...seen]}`;
+    }, i);
+    expect(wrong, `Level ${i + 1}`).toBe('');
+  }
 });

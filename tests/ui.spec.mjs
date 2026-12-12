@@ -436,7 +436,7 @@ test.describe('saving', () => {
     ['abc', 1],
     ['-5', 1],
     ['3.7', 4],
-    ['999', 30],
+    ['999', 32], // clamped to the last level that exists
     ['<img src=x onerror=alert(1)>', 1],
   ])
     test(`a tampered save ("${saved}") can't break anything`, async ({ page }) => {
@@ -488,8 +488,47 @@ test.describe('game over', () => {
 test('the level chips and the title match the number of levels', async ({ page }) => {
   await openGame(page);
   const n = await page.evaluate(() => __t.LEVELS.length);
-  await expect(page.locator('.chip')).toHaveCount(n);
-  await expect(page.locator('#title .lvl')).toContainText(`${n} levels`);
+  await expect(page.locator('.chip')).toHaveCount(40); // 30 in World 1, 10 in World 2
+  await expect(page.locator('.chip:not(.soon)')).toHaveCount(n); // the levels not built yet show a '?'
+  await expect(page.locator('#title .lvl')).toContainText('40 levels');
+});
+
+test('the title has World 1 and World 2 tabs; World 2 is locked until Level 30 is beaten', async ({ page }) => {
+  await openGame(page);
+  await expect(page.locator('#chips')).toBeVisible();
+  await expect(page.locator('#chips2')).toBeHidden();
+  await expect(page.locator('.wtab[data-w="1"]')).toHaveClass(/locked/);
+  await expect(page.locator('#wnote'), 'World 1 shows no note').toBeHidden();
+  await page.locator('.wtab[data-w="1"]').click();
+  await expect(page.locator('#wnote'), 'the locked tab says how to open it').toBeVisible();
+  await expect(page.locator('#wnote')).toHaveText('Beat the Dragon Cobra to open World 2!');
+  // the padlock is a closed lock: a body and a shackle, both drawn
+  const lock = await page.locator('.wtab[data-w="1"]').evaluate(el => {
+    const g = pseudo => getComputedStyle(el, pseudo);
+    return [g('::before').content !== 'none', g('::after').content !== 'none', g('::after').borderBottomWidth];
+  });
+  expect(lock.slice(0, 2), 'a padlock is drawn').toEqual([true, true]);
+  expect(lock[2], 'the shackle is an arch closed into the body (no bottom border)').toBe('0px');
+  await expect(page.locator('#chips2')).toBeVisible();
+  await expect(page.locator('#chips')).toBeHidden();
+  await expect(page.locator('#chips2 .chip:not([disabled])'), 'nothing in World 2 opens yet').toHaveCount(0);
+  await expect(page.locator('#chips2 .chip[data-i="30"]')).toHaveText('31');
+  await expect(page.locator('#chips2 .chip[data-i="39"]')).toHaveText('?');
+  await page.locator('.wtab[data-w="0"]').click();
+  await expect(page.locator('#chips')).toBeVisible();
+  await expect(page.locator('#wnote')).toBeHidden();
+});
+
+test('with Level 30 beaten, the title opens on World 2 and Level 31 can be played', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('redeye-unlock', '30'));
+  await openGame(page);
+  await expect(page.locator('.wtab[data-w="1"]')).not.toHaveClass(/locked/);
+  await expect(page.locator('#wnote'), 'open: no note').toBeHidden();
+  await expect(page.locator('#chips2')).toBeVisible();
+  await expect(page.locator('#chips2 .chip:not([disabled])')).toHaveCount(1);
+  await page.locator('#chips2 .chip[data-i="30"]').click();
+  expect(await page.evaluate(() => [__t.mode, __t.li])).toEqual(['play', 30]);
+  await expect(page.locator('#chips2 .chip[data-i="35"]')).toBeDisabled();
 });
 
 test('the HUD shows hearts, coins and stars', async ({ page }) => {
@@ -506,7 +545,8 @@ test.describe('boss fights', () => {
   for (const [level, ends] of [
     [10, 'win'],
     [23, 'win'],
-    [30, 'champ'],
+    [30, 'win'], // the Dragon Cobra leaves an egg, then the World 1 beaten screen
+    [32, 'champ'],
   ]) {
     test(`Level ${level}: a spit still in the air when the boss is beaten can't cause Game Over`, async ({ page }) => {
       await openGame(page);
@@ -523,7 +563,7 @@ test.describe('boss fights', () => {
         __t.B.hp = 1;
         __t.bossHit(2); // the winning hit
       });
-      for (let t = 0; t < 40 && (await mode(page)) === 'play'; t++) await tick(page, 10); // the big finish
+      for (let t = 0; t < 100 && (await mode(page)) === 'play'; t++) await tick(page, 10); // the big finish (and the egg)
       expect(await mode(page)).toBe(ends);
     });
   }
@@ -607,7 +647,26 @@ test('the try-it helper ?coins=600 fills the piggy bank, to try the shop', async
 
 test('the try-it helper ?unlock opens every level, to try the last ones', async ({ page }) => {
   await openGame(page, { query: '?test&unlock' });
-  await expect(page.locator('.chip:not([disabled])')).toHaveCount(30);
-  await page.locator('.chip[data-i="29"]').click();
-  expect(await page.evaluate(() => [__t.mode, __t.li])).toEqual(['play', 29]);
+  await expect(page.locator('.chip:not([disabled])')).toHaveCount(32);
+  await page.locator('.wtab[data-w="1"]').click();
+  await page.locator('.chip[data-i="31"]').click();
+  expect(await page.evaluate(() => [__t.mode, __t.li])).toEqual(['play', 31]);
+});
+
+test("an error in one frame doesn't freeze the game", async ({ page, pageErrors }) => {
+  await openGame(page, { paused: false });
+  await page.evaluate(() => __t.startLevel(0));
+  await page.evaluate(() => {
+    const real = window.render;
+    window.render = () => {
+      window.render = real;
+      throw new Error('one bad frame');
+    };
+  });
+  await expect.poll(() => pageErrors.length).toBe(1);
+  const before = await page.evaluate(() => __t.LT);
+  await expect.poll(() => page.evaluate(() => __t.LT), 'the game goes on').toBeGreaterThan(before + 10);
+  const [error, ...others] = pageErrors.splice(0); // expected, so it doesn't fail the test
+  expect(error).toContain('one bad frame');
+  expect(others).toEqual([]);
 });

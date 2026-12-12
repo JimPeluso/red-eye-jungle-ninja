@@ -12,7 +12,7 @@ description: "How to test the Red Eye game: which checks to run and when, how to
 1. `git status` and `git diff --stat`: what actually changed?
 2. `./dev npm run lint` and `./dev npm run format:check`. If only the formatting is off, run `./dev npm run format`.
 3. **The test files for this change**: `./dev npx playwright test tests/mad.spec.mjs`.
-4. **Look at it**: `./dev node tests/look.mjs level:24 boss:24 mad:24`, then open `tests/shots/look.png`.
+4. **Look at it**: `./dev node tests/look.mjs level:24 boss:24 mad:24`, then open `tests/shots/look.png`. Open a picture of **every** new thing, menus too. If something new is off the screen, cut off, floating or hard to read, that's a problem, not a footnote.
 5. **Everything, once, at the end**, in two halves, because the whole run can take longer than one command is allowed (10 minutes). Give each the longest time limit (600000 ms), and start the second when the first is done:
    - `./dev npm test -- --project=chromium-laptop > tests/shots/full-chromium.log 2>&1; tail -20 tests/shots/full-chromium.log`
    - `./dev npm test -- --project=webkit-ipad > tests/shots/full-webkit.log 2>&1; tail -20 tests/shots/full-webkit.log`

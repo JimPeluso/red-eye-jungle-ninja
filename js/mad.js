@@ -212,9 +212,41 @@ const MAD = {
     gap: 120,
     sound: 'hiss',
   },
+  // World 2 (Ninja City). `w2: true` keeps a move out of the Dragon Cobra's Copycat: it's World 1's last boss, and
+  // these are for later.
+  // Neon (31): four firecrackers skid along the ground, one after another. The jump is the same as Rex Stomp's, a bit
+  // lower and quicker
+  firecrackers: {
+    name: 'Firecracker Run!',
+    tip: 'Jump the firecrackers!',
+    part: 'runners',
+    look: 'firecracker',
+    w2: true,
+    n: 4,
+    every: 46,
+    w: 34,
+    h: 40,
+    speed: 6.5,
+    sound: 'crackle',
+  },
+  // Shapeshifter (32): each head in turn, red, then blue, then gold, sends a runner out from where it
+  // hovers. The head glows 48 frames before its runner sets off, so the order is always the same and the next one
+  // is easy to see. One dodge: jump all three (the runners are Rex Stomp's size)
+  trio: {
+    name: 'Three-Head Rush!',
+    tip: 'Jump red, then blue, then gold!',
+    part: 'runners',
+    look: 'trio',
+    w2: true,
+    heads: true,
+    n: 3,
+    every: 50,
+    sound: 'roar',
+  },
 };
-/** The moves the Dragon Cobra copies: every other boss's, except Coin Storm (the gold pot is Goldscale's). */
-const COPIES = Object.keys(MAD).filter(k => !MAD[k].copies && !MAD[k].coins && k !== MAD.copycat.own);
+/** The moves the Dragon Cobra copies: every World 1 boss's, except Coin Storm (the gold pot is Goldscale's). World 2's
+    moves (`w2`) stay his own boss's secret. */
+const COPIES = Object.keys(MAD).filter(k => !MAD[k].copies && !MAD[k].coins && !MAD[k].w2 && k !== MAD.copycat.own);
 const PARTS = {
   spots: { def: { n: 3, gap: 210, w: 70, h: 100, act: 14, stay: 20, sound: 'crackle' }, start: groundSpots },
   drops: { def: { n: 4, gap: 150, coins: 0, sound: 'whoosh' }, start: skyDrops },
@@ -241,15 +273,20 @@ const MAD_WARN = 48; // frames of warning (0.8 s); the fair-play minimum is 45
 
 /** The mad move a boss is doing (b.move), with all its options: the part's defaults, then the move's own. */
 const madMove = b => ({ ...PARTS[MAD[b.move].part].def, ...MAD[b.move] });
+/** A copied move: every move in COPIES once, in a random order, before any of them comes back (b.deck, what's left).
+    The Dragon Cobra copies one every second mad move (nextMove); Shapeshifter's change trick copies one every time. */
+function copyMove(b) {
+  if (!b.deck?.length) b.deck = [...COPIES];
+  return b.deck.splice(Math.floor(Math.random() * b.deck.length), 1)[0];
+}
 /** The name (in MAD) of a boss's next mad move: always its own, except the Dragon Cobra's. His go copied, own, copied,
-    own... and he copies every move once, in a random order, before any of them comes back (b.deck, what's left). */
+    own... */
 function nextMove(b) {
   const m = MAD[b.cfg.mad];
   if (!m.copies) return b.cfg.mad;
   b.copied = !b.copied;
   if (!b.copied) return m.own;
-  if (!b.deck?.length) b.deck = [...COPIES];
-  return b.deck.splice(Math.floor(Math.random() * b.deck.length), 1)[0];
+  return copyMove(b);
 }
 /** bossHit() calls this when a boss with a mad move reaches half health. */
 function getMad(b) {
@@ -358,13 +395,16 @@ function poof(b, x, r) {
 
 /* Part: runners. Rex's Rex Stomp: Rex rears up and stomps, three times, and each stomp sends a wave through the
    ground. Also Bolt's Thunder Clap (two rings of lightning), Storm's Twister and Nightshade's Shadow Snakes. They
-   all set off from the same spot in front of the boss (x0), each with its own warning there first. */
+   all set off from the same spot in front of the boss (x0), each with its own warning there first.
+   Shapeshifter's Three-Head Rush (`heads`) sets each runner off from under its own head (HEAD_STAGE, in
+   boss.js): runner i belongs to head i (w.head), and the head glows while the runner warns (boss.js, updateHeads). */
 function runners(b, m) {
-  const x0 = b.hx - 50,
-    one = {}; // shared by all of them, so the move costs at most 1 heart
-  for (let i = 0; i < m.n; i++)
+  const one = {}; // shared by all of them, so the move costs at most 1 heart
+  for (let i = 0; i < m.n; i++) {
+    const x0 = (m.heads ? HEAD_STAGE[i].x : b.hx) - 50;
     waves.push({
       run: true,
+      head: m.heads ? i : null,
       look: m.look,
       x: x0,
       x0,
@@ -377,6 +417,7 @@ function runners(b, m) {
       warn: MAD_WARN + i * m.every,
       one,
     });
+  }
   b.t = MAD_WARN + 20;
 }
 /** A runner sets off: it lands like its look says (shake, dust, sound), and Thunder Clap's lightning strikes. */
@@ -546,14 +587,25 @@ function stepMover(w, pb, swing, blade) {
 
 /** The boss during its mad move: rears up while the move plays out, then goes straight back to its place ('recover',
     which can't be hit). For a stomp (Rex Stomp, Thunder Clap) it rears up higher just before each runner sets off,
-    then slams its head down as it goes. */
+    then slams its head down as it goes. Shapeshifter's acting head goes to its HEAD_STAGE spot for Three-Head Rush; as
+    another cobra (b.as) he stays at his place, and when the move is over he poofs back (endChange, boss.js). */
 function madStep(b, rest) {
-  const next = Math.min(...waves.filter(w => w.slam && w.warn > 0).map(w => w.warn));
-  if (next <= 6) b.hy += (GY - 50 - b.hy) * 0.5;
-  else if (next <= 22) b.hy += (rest - 80 - b.hy) * 0.15;
-  else b.hy += (rest - 26 - b.hy) * 0.1;
+  if (b.cfg.heads && !b.as) {
+    const s = HEAD_STAGE[b.head]; // the acting head goes to its spot too, like the other two
+    b.hx += (s.x - b.hx) * 0.12;
+    b.hy += (s.y - b.hy) * 0.12;
+  } else {
+    const next = Math.min(...waves.filter(w => w.slam && w.warn > 0).map(w => w.warn));
+    if (next <= 6) b.hy += (GY - 50 - b.hy) * 0.5;
+    else if (next <= 22) b.hy += (rest - 80 - b.hy) * 0.15;
+    else b.hy += (rest - 26 - b.hy) * 0.1;
+  }
   const busy = PARTS[MAD[b.move].part].busy;
   if (--b.t <= 0 && !(busy && busy() && b.t > -300)) {
+    if (b.as) {
+      endChange(b);
+      return;
+    }
     b.st = 'recover'; // no free hit: back to its place, then its next attack
     b.t = 40;
     b.to = b.hx;

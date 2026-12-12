@@ -7,7 +7,7 @@ description: "The Red Eye game's story, voice and where every word the player re
 
 ## The story
 
-Red Eye is a jungle ninja with a red headband, one glowing eye and the Thunder Blade. He fights giant snakes to make the jungle safe. He runs, jumps, sneaks and battles through 30 levels, each guarded by a giant cobra. Master Fang, who commands the snakes, rides his own cobra on Level 10. The Spike King waits on Level 23. At the end is the Dragon Cobra, who copies every other boss's move. Beat him and the jungle is safe.
+Red Eye is a jungle ninja with a red headband, one glowing eye and the Thunder Blade. He fights giant snakes to make the jungle safe. He runs, jumps, sneaks and battles through his levels, each guarded by a giant cobra. Master Fang, who commands the snakes, rides his own cobra on Level 10. The Spike King waits on Level 23. The Dragon Cobra ends World 1 and copies every other boss's move; his egg hatches a baby three-headed cobra, **Shapeshifter**, who flees to Ninja City (World 2). There he grows into a giant, the last boss, who turns into other cobras and hides as a lantern or chimney.
 
 That's all that's settled. The designer makes the rest up, so don't invent history, family or reasons for anyone: suggest it in your handoff as an idea for him.
 

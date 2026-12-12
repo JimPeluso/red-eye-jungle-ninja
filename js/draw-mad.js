@@ -82,6 +82,17 @@ const LOOKS = {
   }, // Spore
   // cols: the cloud's edge, body and top
   storm: { draw: drawStormCloud, cols: ['#2a3a4a', '#4a5a70', '#7a8aa0'], shake: 5, spark: true, sound: 'zap' }, // Cyclone
+  // Ninja City (World 2): runners
+  firecracker: { draw: drawFirecracker, dust: 6, bits: ['#ff4f6a', '#ffd24a', '#ffffff'], trail: 2, sound: 'crackle' }, // Neon
+  // Shapeshifter bursts out of his hiding place: his head in the boss's purple shoots up out of a 90 px spot
+  burst: {
+    draw: drawBurst,
+    shake: 7,
+    dust: 12,
+    bits: ['#8a62c4', '#4a2a7a', '#f0e0ff'],
+    sound: 'thud',
+  },
+  trio: { draw: drawTrioRunner, dust: 8, trail: 2, sound: 'roar' }, // Shapeshifter: one per head, its colours
   // runners. twister cols: outline, body, swirls and leaves
   twister: {
     draw: drawTwister,
@@ -266,6 +277,24 @@ function groundGlow(z, rgb, k) {
   ctx.beginPath();
   ctx.ellipse(z.x, GY + 2, z.w / 2, 8, 0, 0, 6.2832);
   ctx.stroke();
+}
+/** Shapeshifter's Burst: the spot glows and rumbles, then a purple neck and head shoot up out of it and sink back. */
+function drawBurst(z) {
+  const up = z.t - z.warn;
+  if (up < 0) {
+    groundGlow(z, '190, 120, 255', z.t / z.warn);
+    ctx.fillStyle = '#150a24';
+    for (let i = 0; i < 4; i++) ell(z.x + (i - 1.5) * 18 + Math.sin(z.t * 1.3 + i) * 2, GY + 2, 6, 2.5);
+    return;
+  }
+  const h = z.h * spotUp(z),
+    C = BOSSES[BOSSES.length - 1].col,
+    hy = GY - h + 53;
+  if (h < 4) return;
+  ctx.fillStyle = '#2b2150';
+  ell(z.x, GY + 3, z.w / 2 + 6, 9);
+  neckTube(z.x + 6, GY + 8, z.x + 6, Math.min(hy, GY - 30), C);
+  headDraw(z.x, Math.min(hy, GY - 30), C, { acting: true, warn: 0, max: 0 });
 }
 /** How far a ground spot is up once it erupts: shoots up over 6 frames, then sinks back over the last 14. */
 const spotUp = z => Math.min(1, (z.t - z.warn) / 6) * Math.min(1, (z.warn + z.act + 14 - z.t) / 14);
@@ -1262,4 +1291,106 @@ function drawThorns(z) {
     ctx.fillStyle = tip;
     circle(x + lean, GY - h + 2, 2.4);
   }
+}
+
+/* Neon's Firecracker Run: where each one sets off, the ground glows orange and a bundle of firecrackers pops up with
+   a fizzing fuse. Then it skids along the ground: two red crackers tied together, a gold band, a spark on the fuse. */
+function drawFirecracker(w) {
+  const k = runUp(w);
+  if (!k) return;
+  const x = w.warn > 0 ? w.x0 : w.x,
+    s = w.warn > 0 ? 0.4 + 0.6 * k : 1;
+  if (w.warn > 0) groundGlow({ x, w: 76 }, '255, 140, 60', k);
+  ctx.save();
+  ctx.translate(x, GY);
+  ctx.scale(s, s);
+  for (const [dx, tilt] of [
+    [-8, -0.08],
+    [8, 0.1],
+  ]) {
+    ctx.save();
+    ctx.translate(dx, 0);
+    ctx.rotate(tilt);
+    ctx.fillStyle = '#4a0a14';
+    rr(-11, -w.h - 2, 22, w.h + 3, 6);
+    ctx.fillStyle = '#ff3a4a';
+    rr(-9, -w.h, 18, w.h - 1, 5);
+    ctx.fillStyle = '#ffd24a';
+    ctx.fillRect(-9, -w.h * 0.62, 18, 6);
+    ctx.fillRect(-9, -w.h * 0.22, 18, 4);
+    ctx.fillStyle = 'rgba(255,255,255,.4)';
+    ctx.fillRect(-6, -w.h + 4, 3, w.h * 0.55);
+    ctx.restore();
+  }
+  ctx.strokeStyle = '#2a1a10'; // the fuse, with a fizzing spark that moves a little
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -w.h);
+  ctx.quadraticCurveTo(5, -w.h - 10, -2, -w.h - 15);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd24a';
+  star5(-2, -w.h - 16, 6 + (Math.floor(T / 4) % 2) * 2);
+  ctx.fillStyle = '#fff6c8';
+  circle(-2, -w.h - 16, 2);
+  ctx.restore();
+}
+/* Shapeshifter's Three-Head Rush: each head sends a little runner in its own colour, so red, blue and gold
+   come one after another. Before it sets off, a ring in the head's colour grows on the ground. */
+function drawTrioRunner(w) {
+  const k = runUp(w);
+  if (!k) return;
+  const C = BOSSES[BOSSES.length - 1].heads[w.head].col,
+    x = w.warn > 0 ? w.x0 : w.x,
+    s = w.warn > 0 ? 0.4 + 0.6 * k : 1,
+    r = w.h / 2;
+  if (w.warn > 0) {
+    ctx.fillStyle = C.h;
+    ctx.globalAlpha = 0.18 + 0.3 * k;
+    ell(x, GY + 2, 38, 8);
+    ctx.globalAlpha = 0.35 + 0.5 * k;
+    ctx.strokeStyle = C.h;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(x, GY + 2, 38, 8, 0, 0, 6.2832);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  ctx.save();
+  ctx.translate(x, GY - r * s);
+  ctx.scale(s, s);
+  ctx.fillStyle = C.o; // a round little snake head rolling along, facing left
+  circle(0, 0, r + 3);
+  ctx.fillStyle = C.b;
+  circle(0, 0, r);
+  ctx.fillStyle = C.h;
+  circle(3, -4, r * 0.62);
+  ctx.fillStyle = C.m;
+  ctx.beginPath();
+  ctx.moveTo(4, -r + 2);
+  ctx.lineTo(10, -r * 0.45);
+  ctx.lineTo(4, -r * 0.1);
+  ctx.lineTo(-2, -r * 0.45);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  circle(-8, 0, 7);
+  ctx.fillStyle = '#14110f';
+  circle(-10, 1, 3.4);
+  ctx.strokeStyle = C.o;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-18, -7);
+  ctx.lineTo(-3, -4);
+  ctx.stroke();
+  ctx.fillStyle = '#fff'; // two little fangs
+  ctx.beginPath();
+  ctx.moveTo(-r + 3, r * 0.35);
+  ctx.lineTo(-r + 8, r * 0.35);
+  ctx.lineTo(-r + 5.5, r * 0.35 + 8);
+  ctx.moveTo(-r + 14, r * 0.45);
+  ctx.lineTo(-r + 19, r * 0.45);
+  ctx.lineTo(-r + 16.5, r * 0.45 + 8);
+  ctx.fill();
+  ctx.restore();
 }

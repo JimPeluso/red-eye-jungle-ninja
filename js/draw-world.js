@@ -1,8 +1,9 @@
 /* Drawing helpers and the world: trees, ground, water, logs, signs, lanterns, gate, coins, items. */
 'use strict';
-/* ---------- drawing helpers ---------- */
+/* ---------- drawing helpers ----------
+   The canvas throws an error on a negative radius, so a shape that has shrunk to nothing gets 0. */
 function rrp(x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -17,12 +18,12 @@ function rr(x, y, w, h, r) {
 }
 function circle(x, y, r) {
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, 6.2832);
+  ctx.arc(x, y, Math.max(0, r), 0, 6.2832);
   ctx.fill();
 }
 function ell(x, y, a, b) {
   ctx.beginPath();
-  ctx.ellipse(x, y, a, b, 0, 0, 6.2832);
+  ctx.ellipse(x, y, Math.max(0, a), Math.max(0, b), 0, 0, 6.2832);
   ctx.fill();
 }
 function star5(x, y, r) {
@@ -126,6 +127,7 @@ function vine(it, x) {
 }
 
 function ground(s, a, b) {
+  if (PAL.city) return roof(s, a, b);
   const w = s[1] - s[0],
     d = PAL.dirt,
     l = PAL.lip;
@@ -147,6 +149,42 @@ function ground(s, a, b) {
   rr(s[0] - 4, GY - 9, w + 8, 13, 6);
   ctx.fillStyle = l[2];
   ctx.fillRect(s[0] + 4, GY - 8, w - 8, 3);
+}
+/** A rooftop: a curled tile edge, rows of tiles, and a pipe or chimney here and there. All flat shapes. */
+function roof(s, a, b) {
+  const w = s[1] - s[0],
+    d = PAL.dirt,
+    l = PAL.lip;
+  ctx.fillStyle = d[0];
+  ctx.fillRect(s[0], GY + 4, w, WH - GY + 60);
+  ctx.fillStyle = d[1];
+  ctx.fillRect(s[0], GY + 58, w, WH);
+  ctx.fillStyle = d[2];
+  for (let x = Math.ceil(a / 40) * 40; x < b; x += 40) {
+    const r = Math.floor(x / 40) % 2;
+    ctx.fillRect(x, GY + 30, 36, 5);
+    ctx.fillRect(x + r * 20, GY + 52, 36, 5);
+    if (hh(x) > 0.6) rr(x + 6, GY + 80 + hh(x + 4) * 40, 12, 18, 3); // a lit window
+  }
+  for (let x = Math.ceil(a / 120) * 120; x < b; x += 120) {
+    if (x < s[0] + 50 || x > s[1] - 60 || hh(x + 7) < 0.45) continue;
+    ctx.fillStyle = l[0]; // a chimney
+    ctx.fillRect(x, GY - 34, 22, 30);
+    ctx.fillStyle = l[1];
+    ctx.fillRect(x - 3, GY - 38, 28, 7);
+    ctx.fillStyle = d[1];
+    ctx.fillRect(x + 4, GY - 44, 4, 6);
+  }
+  ctx.fillStyle = l[0];
+  rr(s[0] - 4, GY - 6, w + 8, 22, 8);
+  for (let x = Math.max(s[0] + 8, Math.floor(a / 18) * 18); x < Math.min(s[1] - 6, b); x += 18) circle(x, GY + 15, 7);
+  ctx.fillStyle = l[1];
+  rr(s[0] - 4, GY - 9, w + 8, 13, 6);
+  ctx.fillStyle = l[2];
+  ctx.fillRect(s[0] + 4, GY - 8, w - 8, 3);
+  ctx.fillStyle = l[1]; // the edge curls up at both ends
+  circle(s[0] + 2, GY - 8, 6);
+  circle(s[1] - 2, GY - 8, 6);
 }
 function clouds(a, b) {
   ctx.fillStyle = 'rgba(255,255,255,.92)';
@@ -226,7 +264,74 @@ function log(x, y, w, moving) {
     circle(x + w / 2 + 8, y + 11, 2.5);
   }
 }
+/* Ninja City's neon colours: pink, cyan and yellow, each with a pale middle (signs, lanterns, hiding places). */
+const PROP_NEON = [
+  ['#ff4fa3', '#ffc2e2'], // pink
+  ['#2ee6ff', '#c6f8ff'], // cyan
+  ['#ffd24a', '#fff2b0'], // yellow
+];
+/** Ninja City's sign: a dark metal board with a pink neon tube round it and neon cyan and yellow words. */
+function citySign(x, a, b) {
+  ctx.fillStyle = '#14102c';
+  ctx.fillRect(x - 4, GY - 60, 8, 62);
+  ctx.fillStyle = '#2e2858';
+  ctx.fillRect(x - 4, GY - 60, 3, 62);
+  ctx.fillStyle = '#14102c';
+  rr(x - 62, GY - 104, 124, 52, 9);
+  ctx.fillStyle = '#211a45';
+  rr(x - 58, GY - 100, 116, 44, 7);
+  ctx.strokeStyle = 'rgba(255,79,163,.3)'; // the tube's glow, then the tube
+  ctx.lineWidth = 8;
+  rrp(x - 58, GY - 100, 116, 44, 7);
+  ctx.stroke();
+  ctx.strokeStyle = '#ff4fa3';
+  ctx.lineWidth = 3;
+  rrp(x - 58, GY - 100, 116, 44, 7);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffd6ee';
+  ctx.lineWidth = 1;
+  rrp(x - 58, GY - 100, 116, 44, 7);
+  ctx.stroke();
+  ctx.font = "17px 'Lilita One',system-ui,sans-serif";
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#2ee6ff';
+  ctx.fillText(a, x, GY - 79);
+  ctx.fillStyle = '#ffd24a';
+  ctx.fillText(b, x, GY - 61);
+}
+/** Ninja City's lantern: a round paper lantern in neon colours (by where it hangs) on a dark post, with a soft glow
+    made of a few see-through circles (no gradients, no flashing). */
+function cityLantern(x, g, on) {
+  const N = PROP_NEON[Math.abs(Math.round(x / 97)) % 3],
+    rgb = ['255,79,163', '46,230,255', '255,210,74'][Math.abs(Math.round(x / 97)) % 3];
+  if (on) {
+    ctx.fillStyle = `rgba(${rgb},.12)`;
+    circle(x, g - 60, 62);
+    circle(x, g - 60, 44);
+  }
+  ctx.fillStyle = '#14102c';
+  rr(x - 15, g - 12, 30, 13, 3);
+  ctx.fillRect(x - 4, g - 34, 8, 24);
+  ctx.fillStyle = '#2a2548';
+  ctx.fillRect(x - 4, g - 34, 3, 24);
+  ctx.fillStyle = '#14102c';
+  ell(x, g - 58, 24, 27);
+  ctx.fillStyle = on ? N[0] : '#4a4068';
+  ell(x, g - 58, 21, 24);
+  ctx.fillStyle = on ? N[1] : '#5e5480';
+  ell(x, g - 60, 13, 17);
+  ctx.strokeStyle = on ? N[0] : '#4a4068';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(x, g - 58, 21, 8, 0, 0, 6.2832);
+  ctx.stroke();
+  ctx.fillStyle = '#14102c';
+  rr(x - 10, g - 86, 20, 6, 2);
+  rr(x - 9, g - 34, 18, 6, 2);
+  circle(x, g - 90, 3);
+}
 function sign(x, a, b) {
+  if (PAL.city) return citySign(x, a, b);
   ctx.fillStyle = '#6b4423';
   ctx.fillRect(x - 4, GY - 60, 8, 62);
   ctx.fillStyle = '#d9a062';
@@ -242,6 +347,7 @@ function sign(x, a, b) {
   ctx.fillText(b, x, GY - 61);
 }
 function lantern(x, g, on) {
+  if (PAL.city) return cityLantern(x, g, on);
   if (on) {
     const gl = ctx.createRadialGradient(x, g - 60, 4, x, g - 60, 70);
     gl.addColorStop(0, 'rgba(255,214,110,.55)');

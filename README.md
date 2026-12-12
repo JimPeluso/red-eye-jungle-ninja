@@ -4,7 +4,7 @@
 
 **▶ Play: <https://jimpeluso.github.io/red-eye-jungle-ninja/>**
 
-Red Eye is a jungle ninja with a red headband and a Thunder Blade. Run, jump, sneak and fight your way through **30 levels** of snakes, from the jungle floor to outer space, Candy Land and a dragon's lair. Every level ends with a giant cobra boss. **Master Fang** rides his spiked cobra on Level 10, the **Spike King** waits on Level 23, and the **Dragon Cobra** is the final boss on Level 30.
+Red Eye is a jungle ninja with a red headband and a Thunder Blade. Run, jump, sneak and fight your way through **World 1 (30 levels)** of snakes, from the jungle floor to outer space, Candy Land and a dragon's lair. Every level ends with a giant cobra boss. **Master Fang** rides his spiked cobra on Level 10, the **Spike King** waits on Level 23, and the **Dragon Cobra** guards Level 30. But when he falls, an egg hatches, and a baby three-headed cobra scampers off to **World 2: Ninja City** (in progress), where rooftops, lanterns and neon wait. The baby is **Shapeshifter**. He grows into a giant three-headed cobra that turns into other snakes and hides as a lantern, and he is the last boss of the game.
 
 Designed by a young game designer and built together with Claude.
 

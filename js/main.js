@@ -53,13 +53,15 @@ function hud() {
   $('bU').classList.toggle('ready', sp >= 100);
   $('bV').classList.toggle('ready', sp >= 100);
   $('lvtag').textContent = boss
-    ? B && B.cfg.final
+    ? B && B.cfg.ends === 'game'
       ? 'Final boss'
-      : B && B.cfg.rider
-        ? 'Master Fang'
-        : B && B.cfg.duel
-          ? 'Boss duel'
-          : 'Mini-boss'
+      : B && B.cfg.final
+        ? 'Big boss'
+        : B && B.cfg.rider
+          ? 'Master Fang'
+          : B && B.cfg.duel
+            ? 'Boss duel'
+            : 'Mini-boss'
     : 'Level ' + (li + 1);
   if (B) $('bossfill').style.width = Math.max(0, (B.hp / B.max) * 100) + '%';
   $('banner').hidden = !bn;
@@ -67,6 +69,7 @@ function hud() {
 let last = performance.now(),
   acc = 0;
 function frame(now) {
+  requestAnimationFrame(frame); // first, so an error in one frame skips that frame and doesn't freeze the game
   pollPad();
   acc += Math.min(100, now - last);
   last = now;
@@ -76,7 +79,6 @@ function frame(now) {
   }
   render();
   hud();
-  requestAnimationFrame(frame);
 }
 
 /* ---------- controls ---------- */
@@ -308,9 +310,16 @@ document.querySelectorAll('.chip').forEach(c =>
   c.addEventListener('click', () => {
     if (c.disabled) return;
     const i = +c.dataset.i;
+    if (i >= LEVELS.length) return;
     p = null;
     mode = 'title';
     startLevel(i);
+  }),
+);
+document.querySelectorAll('.wtab').forEach(t =>
+  t.addEventListener('click', () => {
+    tab = +t.dataset.w; // World 2 stays tappable when locked, so he can peek at it
+    chips();
   }),
 );
 $('goO').onclick = retry;
@@ -396,6 +405,13 @@ if (local && /[?&]test\b/.test(location.search))
     get bank() {
       return bank;
     },
+    get tab() {
+      return tab;
+    },
+    chips,
+    WORLD1,
+    startTrick: (...a) => startTrick(...a),
+    guise: (...a) => guise(...a),
     get wardrobe() {
       return wardrobe;
     },

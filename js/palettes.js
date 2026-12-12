@@ -396,3 +396,21 @@ PALS.dragon = Object.assign({}, PALS.volcano, {
   dirt: ['#3c2226', '#2a161a', '#54323a'],
   log: ['#57403e', '#3a282a', '#d8604a'],
 });
+/* World 2: Ninja City at night. No water, lava or clouds: the gaps between rooftops use cityGap() (draw-worlds.js). */
+PALS.city = Object.assign({}, PALS.night, {
+  world: 'city',
+  city: true,
+  sky: ['#0a0720', '#1d1245', '#3b1f6a', '#6a3a8a'],
+  sun: '255,236,200', // a soft glow round the moon
+  sunA: 0.4,
+  hA: '#2a2060',
+  tB: '#1c1442',
+  tC: ['#150f33', '#1d1545', '#271c5a', '#0d0922'],
+  hC: '#120c2a',
+  mist: '170,110,230',
+  can: ['#150f33', '#0d0922'],
+  vine: ['#1d1545', '#3a2a7a'],
+  lip: ['#4a3a7a', '#6a58a8', '#ff8ad0'], // roof edge, its top, and a pink neon line
+  dirt: ['#2b2150', '#1d1638', '#3d3070'], // roof body, lower wall, tiles
+  log: ['#7a3a5a', '#522a44', '#ffd35a'], // pipes and awnings to jump on
+});

@@ -1,7 +1,16 @@
 /* BOSSES: every giant cobra boss (name, health, attacks, colours). */
 'use strict';
-/* the giant cobras: one boss per level (see LEVELS[i].boss). Master Fang (5) rides his own; the Dragon Cobra (31, the
-   last one in the list) is the final boss. deco: what it wears or grows (horns, a hat, wings...), js/draw-boss-extras.js */
+/* the giant cobras: one boss per level (see LEVELS[i].boss). Master Fang (5) rides his own; the Dragon Cobra (31) is
+   the last boss of World 1: he has the big finish, then an egg that hatches (ends: 'egg'). World 2 (Ninja City) goes on
+   after him: Neon (32), then Shapeshifter (33, ends: 'game'), the last one in the list. More World 2 bosses
+   go in between them later: their levels carry the index, so add them at the end of the list like every other boss and
+   point the level at them (never reorder). `final` keeps the two logs in the arena (arena() in levels.js).
+   deco: what it wears or grows (horns, a hat, wings...), js/draw-boss-extras.js.
+   ends: 'egg' (the Dragon Cobra) leaves an egg, then the World 1 beaten screen; 'game' (Shapeshifter) shows
+   the champion screen; no `ends` is a normal win. heads (Shapeshifter): three heads, each with its own
+   colours and attack; js/boss.js moves them, the egg scene's baby wears the same colours. The last boss (Shapeshifter)
+   also does two tricks, in js/boss.js: he changes into a World 1 cobra (a `mad` move of the BOSSES entry it copies)
+   and he hides as one of five lanterns and chimneys. */
 const BOSSES = [
   {
     name: 'Moss',
@@ -336,8 +345,52 @@ const BOSSES = [
     redEye: true,
     spikes: true,
     final: true,
+    ends: 'egg',
     deco: 'dragon',
     atk: ['lunge', 'slam', 'spikes', 'wave', 'summon'],
     col: { o: '#14050a', a: '#8e1420', b: '#b01c28', h: '#e8482e', m: '#ffc23a', bl: '#ffd9a0' },
+  },
+  // World 2: Ninja City (Levels 31 and up)
+  {
+    name: 'Neon',
+    mad: 'firecrackers',
+    sub: 'the giant neon cobra',
+    pal: 'city',
+    hp: 165,
+    minion: 3,
+    deco: 'neon',
+    atk: ['lunge', 'slam', 'spit', 'summon'],
+    col: { o: '#2a0a3a', a: '#c2208a', b: '#e0309f', h: '#ff6fc8', m: '#46f0ff', bl: '#d8fbff' },
+  },
+  {
+    name: 'Shapeshifter',
+    mad: 'trio',
+    sub: 'the giant three-headed cobra',
+    pal: 'city',
+    hp: 140, // (200 made the fight 4.5 minutes with his tricks; about 3 minutes is the aim)
+    minion: 3,
+    final: true,
+    ends: 'game',
+    atk: ['lunge', 'spit', 'slam', 'summon'],
+    col: { o: '#150a24', a: '#4a2a7a', b: '#5c3a92', h: '#8a62c4', m: '#ffd24a', bl: '#f0e0ff' },
+    // one head acts at a time (B.head); each has its own colours (the baby cobra in the egg scene wears the same ones)
+    // and its own attack: red lunges, blue spits, gold slams a shock wave
+    heads: [
+      {
+        name: 'Red',
+        atk: 'lunge',
+        col: { o: '#4a0a0a', a: '#d12a2a', b: '#e83a3a', h: '#ff7a6a', m: '#ffd24a', bl: '#ffe0d0' },
+      },
+      {
+        name: 'Blue',
+        atk: 'spit',
+        col: { o: '#0a2552', a: '#2a6ad8', b: '#3f84f0', h: '#7ab4ff', m: '#e0f2ff', bl: '#f0f8ff' },
+      },
+      {
+        name: 'Gold',
+        atk: 'slam',
+        col: { o: '#4a3000', a: '#d9a21a', b: '#f2b92a', h: '#ffd966', m: '#fff4b8', bl: '#fff8dc' },
+      },
+    ],
   },
 ];

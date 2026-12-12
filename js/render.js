@@ -99,6 +99,7 @@ function world() {
     if (b < v0 || a > v1) continue;
     if (PAL.water || PAL.lava) water(Math.max(a, v0), Math.min(b, v1));
     else if (PAL.clouds) clouds(Math.max(a, v0), Math.min(b, v1));
+    else if (PAL.city) cityGap(Math.max(a, v0), Math.min(b, v1));
     else {
       ctx.fillStyle = ABYSS;
       ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
@@ -107,7 +108,7 @@ function world() {
   for (const s of SEGS) if (s[1] > v0 && s[0] < v1) ground(s, Math.max(s[0], v0), Math.min(s[1], v1));
   // the cobra isn't drawn while it's curled up into a rolling ball (the Spike King's, drawn with the waves), or once
   // a beaten boss's head has burst
-  const cobra = boss && B && !B.cfg.duel && !B.gone && !curled();
+  const cobra = boss && B && !B.cfg.duel && !B.gone && !B.hid && !curled();
   if (boss && B) {
     templeBack();
     if (B.ug) burrowBack();
@@ -139,6 +140,7 @@ function world() {
   else if (boss && B) {
     if (B.st === 'defeat') {
       if (cobra) cobraHead();
+      if (B.egg > 0) drawEgg(B);
       if (B.cfg.rider) fang();
     } else if (cobra) {
       if (B.cfg.rider) fang();
@@ -154,6 +156,7 @@ function world() {
     ctx.fillStyle = g;
     ctx.fillRect(cx - 110, p.y - 82, 220, 220);
   }
+  if (boss && B && B.hid && B.props) drawProps(B);
   ninja();
   for (const c of clones) drawClone(c);
   for (const v of spits) {

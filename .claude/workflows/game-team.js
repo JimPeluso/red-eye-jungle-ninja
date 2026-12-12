@@ -57,11 +57,14 @@ const HANDOFF = shape({
 const REPORT = shape({
   pass: {
     type: 'boolean',
-    description: 'True only if the checks you were asked for ran and passed, and it looks right',
+    description: 'True only if every check ran and passed, every new thing looks right, and problems is empty',
   },
   ran: { ...list(text), description: 'Each check and its result, like "levels.spec.mjs: 32 passed"' },
   notChecked: list(text),
-  problems: list(shape({ role: { enum: [...BUILDERS, TESTER] }, problem: text, where: text })),
+  problems: {
+    ...list(shape({ role: { enum: [...BUILDERS, TESTER] }, problem: text, where: text })),
+    description: 'Everything that must be fixed before the designer plays it. Each one goes back to its owner.',
+  },
   forTheDesigner: { ...list(text), description: 'Questions only the designer can settle' },
   pictures: { ...list(text), description: 'Paths of the pictures worth showing' },
 });
@@ -111,10 +114,10 @@ const test = (what, label) =>
     label,
   );
 let report = await test(
-  'Test this change: lint, the test files for it, and a look at the pictures. Add or update tests where it needs them. If all that passes, finish with the full test run.',
+  'Test this change: lint, the test files for it, and a look at the pictures. Add or update tests where it needs them. Anything a handoff asked of someone else that nobody did is a problem too. If all that passes, finish with the full test run.',
   TESTER,
 );
-for (let round = 1; report && !report.pass && report.problems.length && round <= FIX_ROUNDS; round++) {
+for (let round = 1; report?.problems.length && round <= FIX_ROUNDS; round++) {
   log(`Fix round ${round}: ${report.problems.map(p => `${p.role}: ${p.problem}`).join(' | ')}`);
   for (const role of [...BUILDERS, TESTER]) {
     const mine = report.problems.filter(p => p.role === role);
@@ -140,7 +143,7 @@ if (notes.length && report?.pass) {
 }
 
 return {
-  status: !report ? 'not tested' : report.pass ? 'ready' : 'has problems',
+  status: !report ? 'not tested' : report.pass && !report.problems.length ? 'ready' : 'has problems',
   plan: plan.summary,
   crew,
   handoffs,

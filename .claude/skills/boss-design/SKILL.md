@@ -8,6 +8,7 @@ description: "How to design boss fights in the Red Eye game: attacks, mad moves,
 | Read this | When |
 |---|---|
 | [bosses.md](bosses.md) | Any boss change: the fields, every boss and its health, the lunge, burrow and big finish |
+| [shapeshifter.md](shapeshifter.md) | Anything about Shapeshifter: his three heads, his two tricks, the egg he hatches from |
 | [mad-moves.md](mad-moves.md) | Adding or changing a mad move: every move, the seven parts they're built from, their options |
 
 ## Fair play
@@ -19,7 +20,7 @@ These are Dad's and the designer's rules, and the tests check most of them.
 3. **One heart** of damage, at most once per move.
 4. **No free hit afterwards.** The boss goes straight back to fighting.
 5. **No flashing.** A soft glow is fine.
-6. **Dodgeable from the ground.** Only Master Fang and the final boss have logs.
+6. **Dodgeable from the ground.** Only Master Fang and the big bosses (`final: true`: Dragon Cobra, Shapeshifter) have logs.
 7. **About 10 frames of slack** on a jump. A move that needs the exact frame isn't hard, it's unfair.
 
 ## Adding a mad move
@@ -30,7 +31,7 @@ These are Dad's and the designer's rules, and the tests check most of them.
 4. In your handoff, tell the Sprite Designer the look's name, its part, and what it should look like while it warns and when it lands. Tell the Story Narrator the dodge.
 5. Tell QA the row to add to `MOVES` in `tests/mad.spec.mjs`.
 
-The Dragon Cobra copies every move in `COPIES`, which fills itself in from `MAD`. So a new move has to work in his fight too.
+The Dragon Cobra copies every move in `COPIES`, which fills itself in from `MAD`, but only World 1 moves (`w2: true` is left out). So a new move has to work in his fight too.
 
 ## Adding a boss
 

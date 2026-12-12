@@ -43,6 +43,7 @@ const key = {},
   gp = {};
 let touchAssist = false;
 const held = k => !!(key[k] || tch[k] || gp[k]);
+const guise = b => b.as || b.cfg; // what a boss looks like now: the World 1 cobra he is dressed as, or himself
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const inGrass = x => GRASS.some(g => x > g[0] && x < g[1]);
 const segAt = x => SEGS.find(s => x + 34 > s[0] && x < s[1]) || SEGS[0];
@@ -270,6 +271,15 @@ function startBoss(n) {
     summoned: false,
     gone: false,
     lx: 0,
+    head: 0, // Shapeshifter: which head is acting (js/bosses.js)
+    heads: null, // Shapeshifter: the three heads' own state
+    egg: 0, // the egg scene after the Dragon Cobra: frames since he fell (js/render.js drawEgg)
+    baby: null, // the baby cobra that hatches from the egg
+    as: null, // Shapeshifter: the World 1 BOSSES entry he is dressed as while changed, else null (js/boss.js)
+    hid: false, // Shapeshifter: true while the cobra is gone and the lanterns and chimneys stand
+    props: null, // Shapeshifter: the hiding places {x, w, h, kind, fake, warn, cd, wob}
+    tricks: 0, // Shapeshifter: tricks done so far
+    since: 0, // Shapeshifter: head attacks and mad moves since the last trick
   };
   $('bossName').textContent = cfg.name;
   $('bossfill').style.background = 'linear-gradient(' + cfg.col.h + ',' + cfg.col.a + ')';
@@ -277,7 +287,15 @@ function startBoss(n) {
   hk = '';
   go('play');
   showBanner(
-    cfg.final ? 'Final battle' : cfg.rider ? 'Boss battle' : cfg.duel ? 'Boss duel' : 'Mini-boss',
+    cfg.ends === 'game'
+      ? 'Final battle'
+      : cfg.final
+        ? 'Big boss'
+        : cfg.rider
+          ? 'Boss battle'
+          : cfg.duel
+            ? 'Boss duel'
+            : 'Mini-boss',
     cfg.name,
     cfg.sub,
     true,
@@ -287,6 +305,7 @@ function startBoss(n) {
 }
 function toTitle() {
   p = null;
+  tab = -1; // a fresh title picks its world tab from progress (chips)
   setLevel(0);
   loadBank(); // coins grabbed since the last save aren't in the bank: they're back in the level on Continue
   go('title');
@@ -339,9 +358,25 @@ function unlock(n) {
     if (n > unlocked()) localStorage.setItem('redeye-unlock', String(n));
   } catch (e) {}
 }
+const WORLD1 = 30; // levels in World 1; World 2 starts at Level 31
+let tab = -1; // the selected world tab on the title screen: 0 = World 1, 1 = World 2, -1 = pick from progress
 function chips() {
   const u = unlocked();
+  if (tab < 0) tab = u >= WORLD1 ? 1 : 0;
   document.querySelectorAll('.chip').forEach(c => {
-    c.disabled = +c.dataset.i > u;
+    const i = +c.dataset.i;
+    c.disabled = i > u;
+    c.classList.toggle('soon', i >= LEVELS.length); // World 2 levels not built yet
+    c.textContent = i >= LEVELS.length ? '?' : i + 1;
   });
+  document.querySelectorAll('.chips').forEach(g => {
+    g.hidden = +g.dataset.w !== tab;
+  });
+  document.querySelectorAll('.wtab').forEach(t => {
+    const w = +t.dataset.w;
+    t.classList.toggle('on', w === tab);
+    t.classList.toggle('locked', w === 1 && u < WORLD1);
+  });
+  const n = $('wnote'); // the "beat the Dragon Cobra" note under a locked World 2 tab
+  if (n) n.hidden = !(tab === 1 && u < WORLD1);
 }
