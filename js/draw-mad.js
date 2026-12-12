@@ -127,6 +127,48 @@ const LOOKS = {
     shake: 8,
     sound: 'thud',
   }, // Dusk
+  // Worlds 24 to 30: their drawings are in js/draw-mad-worlds.js
+  meteor: {
+    ring: '190, 150, 255', // purple sparks
+    draw: drawMeteor,
+    shake: 5,
+    dust: 8,
+    bits: ['#9a7cff', '#8affd8', '#5a4a7a'],
+    sound: 'thud',
+  }, // Nova
+  choco: { draw: curlWave, cols: ['#3a1808', '#7a3e1a', '#b4713c', '#fff0dc'] }, // Sugar
+  shark: {
+    draw: drawShark,
+    cols: ['#0c2a44', '#5f8fb0', '#e8f6ff'], // outline, skin, belly and teeth
+    dust: 8,
+    trail: 2,
+    sound: 'whoosh',
+  }, // Reef
+  bones: {
+    draw: drawBones,
+    cols: ['#4a3a26', '#f3ead0', '#c9b88e'], // outline, bone, shade
+    shake: 7,
+    dust: 10,
+    bits: ['#f3ead0', '#c9b88e', '#7a5a3a'],
+    sound: 'thud',
+  }, // Fossil
+  cannonball: {
+    ring: '255, 214, 120', // sparks from the cannon
+    draw: drawCannonball,
+    shake: 7,
+    dust: 12,
+    bits: ['#2a2a30', '#ff9f43', '#6b6f78'],
+    sound: 'boom',
+  }, // Barnacle
+  bees: { glow: '255, 200, 40', cols: ['#2a1a04', '#ffc21a', '#ffffff'], draw: beeSwarm }, // Stinger
+  venomdrop: {
+    ring: '170, 255, 70', // venom dripping down
+    draw: drawVenomDrop,
+    shake: 3,
+    dust: 4,
+    bits: ['#c6ff3d', '#7ac81e', '#3d6b12'],
+    sound: 'spit',
+  }, // the Dragon Cobra
 };
 
 function drawZones() {

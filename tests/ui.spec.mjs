@@ -436,7 +436,7 @@ test.describe('saving', () => {
     ['abc', 1],
     ['-5', 1],
     ['3.7', 4],
-    ['999', 23],
+    ['999', 30],
     ['<img src=x onerror=alert(1)>', 1],
   ])
     test(`a tampered save ("${saved}") can't break anything`, async ({ page }) => {
@@ -505,7 +505,8 @@ test('the HUD shows hearts, coins and stars', async ({ page }) => {
 test.describe('boss fights', () => {
   for (const [level, ends] of [
     [10, 'win'],
-    [23, 'champ'],
+    [23, 'win'],
+    [30, 'champ'],
   ]) {
     test(`Level ${level}: a spit still in the air when the boss is beaten can't cause Game Over`, async ({ page }) => {
       await openGame(page);
@@ -602,4 +603,11 @@ test('the try-it helper ?coins=600 fills the piggy bank, to try the shop', async
   await page.locator('#shopWeapons .swatch').first().click();
   await page.locator('#shopBuy').click();
   expect(await page.evaluate(() => [__t.bank, __t.kit.weapon])).toEqual([540, 'katana']);
+});
+
+test('the try-it helper ?unlock opens every level, to try the last ones', async ({ page }) => {
+  await openGame(page, { query: '?test&unlock' });
+  await expect(page.locator('.chip:not([disabled])')).toHaveCount(30);
+  await page.locator('.chip[data-i="29"]').click();
+  expect(await page.evaluate(() => [__t.mode, __t.li])).toEqual(['play', 29]);
 });

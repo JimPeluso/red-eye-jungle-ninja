@@ -80,6 +80,7 @@ function cobraBody() {
   const b = B,
     pts = bodyPts(b);
   if (b.st === 'defeat') pts.length = Math.max(0, pts.length - b.pop);
+  if (b.cfg.deco) BOSS_DECO[b.cfg.deco].back?.(b, pts); // wings and fins, behind it (js/draw-boss-extras.js)
   const C = b.col,
     spk = b.phase === 2 ? '#ff6a4d' : '#efe3c2';
   if (b.cfg.spikes)
@@ -157,6 +158,8 @@ function cobraHead() {
       ctx.lineTo(bx - nx, by - ny);
       ctx.fill();
     }
+  const deco = BOSS_DECO[b.cfg.deco];
+  if (deco?.behind) deco.behind(b, hx, hy); // horns and the like, behind its hood (js/draw-boss-extras.js)
   ctx.fillStyle = C.o;
   ell(hx + 8, hy - 6, 45, 53);
   ctx.fillStyle = C.b;
@@ -248,6 +251,7 @@ function cobraHead() {
     ctx.lineTo(hx - 60, hy + 16);
     ctx.stroke();
   }
+  if (deco?.front) deco.front(b, hx, hy); // a hat, horns...
   if (b.st === 'stuck' || b.st === 'dazed' || (ko && b.dt >= KO.shock)) {
     ctx.fillStyle = '#ffe14d';
     for (let i = 0; i < 3; i++) {

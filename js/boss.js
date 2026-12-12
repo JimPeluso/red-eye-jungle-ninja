@@ -44,10 +44,10 @@ function pickAttack() {
   if (k !== 'wave') sfx.hiss();
 }
 /** The lunge's timing in frames: the wind-up (rearing back, the warning) and the strike. Dad asked for it 10% faster
-    (December 7, 2026), and faster still on later levels: 10% faster on Level 1, up to 25% faster on the last one.
+    (December 7, 2026), and faster still on later levels: 10% faster on Level 1, 25% on Level 23, 30% on Level 30.
     The time the head stays stuck afterwards, when Red Eye can hit it, doesn't change. */
 function lungeFrames(b) {
-  const k = 0.9 - (0.15 * li) / (LEVELS.length - 1);
+  const k = 0.9 - (0.15 * li) / 22;
   return { windup: Math.round((b.phase === 2 ? 32 : 46) * k), strike: Math.round(16 * k) };
 }
 function summon() {

@@ -283,3 +283,116 @@ PALS.toxic = Object.assign({}, PALS.swamp, {
   lip: ['#5a8a2a', '#7ab03a', '#c8f060'],
   wcol: ['#7aff3a', '#2a6a0a', 'rgba(220,255,180,.6)'],
 });
+/* Worlds 24 to 30 (December 2026). `world` names their own scenery in WORLDS (js/draw-worlds.js), drawn instead of the
+   trees, the canopy and the vines. */
+PALS.space = Object.assign({}, PALS.crystal, {
+  world: 'space',
+  sky: ['#05040f', '#120c2e', '#2a1650', '#4a2470'],
+  sun: '150,120,255',
+  sunA: 0.35,
+  hA: '#2b1f52',
+  tB: '#241a48',
+  tC: ['#1d7a6a', '#2fae92', '#8affd8', '#145247'],
+  hC: '#191236',
+  mist: '170,130,255',
+  lip: ['#6a5f8e', '#9186b8', '#d6ccff'],
+  dirt: ['#463d66', '#352d50', '#5d5282'],
+  log: ['#7d88a6', '#59627e', '#8affd8'],
+});
+PALS.candy = Object.assign({}, JUNGLE, {
+  world: 'candy',
+  water: true, // chocolate rivers
+  sky: ['#f48fc0', '#fbb6d6', '#ffdcea', '#fff4e0'],
+  sun: '255,250,235',
+  sunA: 0.8,
+  hA: '#f7b4d2',
+  tB: '#f39ac2',
+  tC: ['#e2558f', '#ff86b4', '#ffc2da', '#b93a70'],
+  hC: '#e97aa9',
+  mist: '255,235,245',
+  can: ['#ffd3e6', '#ffb0d2'], // candyfloss
+  vine: ['#d8305f', '#ff6f9c'],
+  lip: ['#e0609a', '#ff9cc6', '#fff0f7'],
+  dirt: ['#9a5a34', '#7c4526', '#c98a56'],
+  log: ['#d79a56', '#b3763a', '#ff9cc6'],
+  wcol: ['#8a4a22', '#4a220c', 'rgba(255,225,190,.7)'],
+});
+PALS.sea = Object.assign({}, JUNGLE, {
+  world: 'sea',
+  water: true,
+  sky: ['#0a4f8a', '#1a7fb4', '#3fb0cc', '#8adcdc'],
+  sun: '215,250,255',
+  sunA: 0.6,
+  hA: '#2a8fb4',
+  tB: '#1f7a9c',
+  tC: ['#1d7a5a', '#2a9a6c', '#5cc48c', '#145a42'],
+  hC: '#1a6584',
+  mist: '170,235,245',
+  lip: ['#c9a25e', '#e8c987', '#fff2c8'],
+  dirt: ['#c39a5c', '#a07a44', '#dcb97c'],
+  log: ['#c25a6a', '#963e4e', '#ff9aa6'],
+  wcol: ['#0e4a7a', '#04182e', 'rgba(170,230,255,.5)'],
+});
+PALS.dino = Object.assign({}, JUNGLE, {
+  world: 'dino',
+  water: true, // tar pits
+  sky: ['#5a3a5e', '#c4685a', '#f2a860', '#ffe09a'],
+  sun: '255,225,160',
+  sunA: 0.8,
+  hA: '#b9826a',
+  tB: '#7d8a52',
+  tC: ['#6a4a2a', '#3f8a3e', '#62b04c', '#4a3218'],
+  hC: '#4f6e36',
+  mist: '255,215,170',
+  wcol: ['#3a3038', '#120c12', 'rgba(220,200,215,.45)'],
+});
+PALS.pirate = Object.assign({}, JUNGLE, {
+  world: 'pirate',
+  water: true,
+  sky: ['#2a8fd0', '#74c8ec', '#c8eefa', '#fff3cf'],
+  sun: '255,250,210',
+  sunA: 0.9,
+  hA: '#2fa3c8', // the sea
+  tB: '#58bcd2',
+  tC: ['#9a6a3a', '#2f9a4a', '#56c060', '#6e4722'],
+  hC: '#e2c283',
+  mist: '240,252,255',
+  lip: ['#d9b46a', '#f1d493', '#fff6d2'],
+  dirt: ['#cfa35e', '#ab8144', '#e4c07e'],
+  log: ['#8a5a2e', '#64401e', '#d9a062'],
+  wcol: ['#2fb4d4', '#0a5a86', 'rgba(255,255,255,.75)'],
+});
+PALS.hive = Object.assign({}, JUNGLE, {
+  world: 'hive',
+  water: true, // honey
+  sky: ['#8a4a08', '#d88a14', '#ffc23a', '#ffe58a'],
+  sun: '255,245,190',
+  sunA: 0.8,
+  hA: '#e8a02a',
+  tB: '#cf8418',
+  tC: ['#a85c0c', '#e09a1e', '#ffc94a', '#7a4006'],
+  hC: '#a9600e',
+  mist: '255,230,150',
+  can: ['#ffb31a', '#d9830a'],
+  vine: ['#f0a010', '#ffd35a'],
+  lip: ['#d98a10', '#ffb92e', '#fff0a0'],
+  dirt: ['#9a5a12', '#7a430a', '#c98226'],
+  log: ['#c47a1c', '#985a0e', '#ffd35a'],
+  wcol: ['#ffc02a', '#b86404', 'rgba(255,250,200,.85)'],
+});
+PALS.dragon = Object.assign({}, PALS.volcano, {
+  world: 'dragon',
+  sky: ['#12040a', '#3c0a16', '#8e1f1c', '#f0782a'],
+  sun: '255,170,80',
+  sunA: 0.65,
+  hA: '#3b1118',
+  tB: '#2a0c14',
+  tC: ['#1c0a10', '#2b1119', '#46202a', '#0f0408'],
+  hC: '#17070c',
+  mist: '255,120,70',
+  can: ['#241016', '#12060a'],
+  vine: ['#5c4a4e', '#86706e'],
+  lip: ['#6a3a36', '#96554a', '#e8a070'],
+  dirt: ['#3c2226', '#2a161a', '#54323a'],
+  log: ['#57403e', '#3a282a', '#d8604a'],
+});

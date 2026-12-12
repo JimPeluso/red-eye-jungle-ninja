@@ -1,6 +1,6 @@
 # Red Eye: Jungle Ninja — project notes for Claude
 
-Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 23 levels, and each one ends with a giant cobra boss. Master Fang rides his cobra on Level 10, and the Spike King is the final boss on Level 23.
+Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 30 levels, and each one ends with a giant cobra boss. Master Fang rides his cobra on Level 10, the Spike King waits on Level 23, and the Dragon Cobra is the final boss on Level 30.
 
 - **Who's who.** The **game designer is a 10-year-old boy**: the ideas, names and rules are his. His dad (the repo owner) runs the project, builds it with Claude and reviews the code.
 - **Where it's played.** Mostly on an **iPad in landscape** with the on-screen touch buttons, sometimes on a laptop with the keyboard.
@@ -84,9 +84,11 @@ There's **no build step**.
     the iPad frame-rate check: `http://<laptop-ip>:8000/?mad=15&fps`.
   - `?coins=600`: fills the piggy bank with 600 coins, to try the shop and the weapons. It only changes that
     server's piggy bank: the browser keeps the live game's separately, so the real one is untouched.
+  - `?unlock`: opens every level on the title screen, to try the last ones. Like `?coins`, it only changes that
+    server's saved data.
 
 **Test it**
-- `./dev npm test` runs everything (about 3 minutes): Chromium as a laptop with a keyboard, and WebKit (Safari's engine) as an iPad in landscape.
+- `./dev npm test` runs everything (3 to 8 minutes, depending on how busy the Mac is): Chromium as a laptop with a keyboard, and WebKit (Safari's engine) as an iPad in landscape.
 - `./dev npm run lint` runs ESLint. `./dev npm run format` runs Prettier (CI runs `format:check` and fails on unformatted code).
 
 | Test file | What it checks |
@@ -94,19 +96,19 @@ There's **no build step**.
 | `tests/smoke.spec.mjs` | Quick checks: the Rock Snake, the boss lunge's timing on early and late levels, the burrowing bosses (Ember, Shadow) go underground, burst up and can be hit while dazed, every level and boss starts, level flow (Master Fang → Level 11, final boss → "You beat the game!"), no two files declare the same top-level name. |
 | `tests/levels.spec.mjs` | The **level model** (below), one test per level: the boss gate can be reached, no dead ends, every coin, pouch and heart can be collected, checkpoints are safe, no snake patrols over a pit, sign text fits, builder rules. |
 | `tests/playthrough.spec.mjs` | A **bot** plays the real game from the title to "You beat the game!" and beats every boss with real hits. It also checks the model against the engine: both say the widest jumpable gap is 244px. |
-| `tests/mad.spec.mjs` | Mad moves: only once mad and then every 3rd attack, bosses without one just get angry, every move has a name, tip, part, look and sound, and every boss with one is in the test table (`MOVES`). For each move: the banner says how to dodge, the warning lasts at least 45 frames, standing still gets hit, a real dodge works, and the boss can't be hit afterwards until its next attack (no free hit). The dodges (walk to safe ground, a log, duck, jump it) are in `tests/dodges.mjs`, played with real key presses. Also Coin Storm's gold pot (at most 10, empty again after "Try again", paid out on the win) and Nightfall's dark (falls and lifts gently, safe only in the fireflies' light). |
+| `tests/mad.spec.mjs` | Mad moves: only once mad and then every 3rd attack, bosses without one just get angry, every move has a name, tip, part, look and sound, and every boss with one is in the test table (`MOVES`; the Dragon Cobra has his own two tests: he copies every other boss's move once before any comes back, with Venom Rain in between, and each one can be dodged against him too). For each move: the banner says how to dodge, the warning lasts at least 45 frames, standing still gets hit, a real dodge works, and the boss can't be hit afterwards until its next attack (no free hit). The dodges (walk to safe ground, duck, jump it) are in `tests/dodges.mjs`, played with real key presses. Also Coin Storm's gold pot (at most 10, empty again after "Try again", paid out on the win) and Nightfall's dark (falls and lifts gently, safe only in the fireflies' light). |
 | `tests/finale.spec.mjs` | The big finish when a boss is beaten: dizzy, topples, the body pops tail to head, the win screen at 200 frames; a Thunder Strike can't restart it; Master Fang flies off; the final boss's sky fireworks and the champion screen at 270 frames. |
 | `tests/snakes.spec.mjs` | The newer snakes (11-15): each one's warning, attack and how it's beaten, that they're placed in the levels, and a "snake zoo" screenshot. |
 | `tests/save.spec.mjs` | Save and Continue: the checkpoint round trip, next level after a clear, leaving mid-boss, New game, beating the game clears the save, broken and tampered saves. |
 | `tests/shop.spec.mjs` | The coin shop: the piggy bank starts with the saved game's coins, every coin goes in (saved with the game, so Quit to title shows it), the gold pot pays in; trying a colour on, "you need N more coins", buying, wearing, kept after reopening; screenshots of Red Eye in shop colours; the shop on the "Level clear!" screen; upgrades (2 hearts at most, the star pack, used up by the next level, kept through Try again, the boss fight and Continue, gone the level after); tampered bank, colours and upgrades; the two tabs; Escape leaves the shop; beating the game keeps the bank; Game Over → Quit to title → Continue. |
 | `tests/weapons.spec.mjs` | The weapons from the shop: each one's power in the real game (damage, speed, reach, the Sai's two stabs and all-round block, the Kamas hitting behind, the Fire Sword's burn and the Lightning Sword's zap, on snakes and on a boss), that the Thunder Blade is unchanged; buying one for the next level, swapping it, carried through Try again, the boss fight and Continue, gone the level after; tampered saved weapons; screenshots of each one held, sneaking and swinging, and in the shop's preview. |
-| `tests/ui.spec.mjs` | Every key; the iPad touch pads (no dead spots, sliding never sneaks, one-thumb sneak-walk, Sword-to-Jump roll and jump attack, touch timing help); the game controller (a pretend one); pause, saving, tampered saves, Game Over → Try again, the HUD, the boss-defeat regression, security (no outside requests, no CSP violations, also with the shop open, no test hook on the live site), and the `?mad`, `?fps` and `?coins` try-it helpers. |
+| `tests/ui.spec.mjs` | Every key; the iPad touch pads (no dead spots, sliding never sneaks, one-thumb sneak-walk, Sword-to-Jump roll and jump attack, touch timing help); the game controller (a pretend one); pause, saving, tampered saves, Game Over → Try again, the HUD, the boss-defeat regression, security (no outside requests, no CSP violations, also with the shop open, no test hook on the live site), and the `?mad`, `?fps`, `?coins` and `?unlock` try-it helpers. |
 
 - Every test fails on any page error or failed file load.
 - To check that something is remembered (a save, the piggy bank, the sound setting): open the game from the test web server, `openGame(page, { url: site })` (the `site` fixture in `tests/helpers.mjs`), then close and reopen it with `reopen(page)`, which opens it again in a new tab at the same address. **Not from the file, and not with `page.reload()`**: in the test browser, Chromium sometimes opens a local file (`file://`) with empty storage, in a reload or a new tab alike (about 1 time in 24). That once failed CI on `main` and held back a deploy. WebKit and the real https site don't do this.
 - Tests use a seeded `Math.random` and Playwright's clock paused, so runs are identical. `tick(page, n)` in `tests/helpers.mjs` moves the game n frames (60 = 1 second). `run(page, n)` does the same without drawing: drawing an iPad-sized frame is slow in WebKit, so use `run`, or a loop inside `page.evaluate`, for anything longer than a few frames.
 - Screenshots go to `tests/shots/<browser>/` (gitignored). **Look at them after any visual change.** Tests prove things work, not that they look right.
-- The `?test` hook, `window.__t`, only exists when the page is opened from a local file or `localhost`, never on the live site. It has getters for `p`, `snakes`, `B`, `mode`, `li`, `lit`, `coins`, `LT`, `spits`, `waves`, `zones`, `parts`, `bank`, `wardrobe`, `kit` and `zaps`, the `key` and `tch` inputs, and `LEVELS`, `BOSSES`, `PALS`, `MAD`, `PARTS`, `LOOKS`, `moverBox`, `nightDark`, `lungeFrames`, `COLOURS`, `UPGRADES`, `WEAPONS`, `WEAPON_LOOKS`, `weaponBox`, `BURN`, `PREVIEW`, `wearing`, `sfx`, `mkSnake`, `startLevel`, `startBoss`, `respawnAt`, `bossHit`, `unlocked`, `step` and `draw`.
+- The `?test` hook, `window.__t`, only exists when the page is opened from a local file or `localhost`, never on the live site. It has getters for `p`, `snakes`, `B`, `mode`, `li`, `lit`, `coins`, `LT`, `spits`, `waves`, `zones`, `parts`, `bank`, `wardrobe`, `kit` and `zaps`, the `key` and `tch` inputs, and `LEVELS`, `BOSSES`, `PALS`, `MAD`, `COPIES`, `PARTS`, `LOOKS`, `moverBox`, `nightDark`, `lungeFrames`, `COLOURS`, `UPGRADES`, `WEAPONS`, `WEAPON_LOOKS`, `weaponBox`, `BURN`, `PREVIEW`, `wearing`, `sfx`, `mkSnake`, `startLevel`, `startBoss`, `respawnAt`, `bossHit`, `unlocked`, `step` and `draw`.
 
 **The level model** (`tests/model/`)
 - `measure.mjs` records Red Eye's jumps and falls frame by frame from the real `step()`, so changes to jumping or running are picked up automatically.
@@ -142,7 +144,7 @@ Rules that follow from that:
 |---|---|
 | `js/core.js` | `$`, the canvas `cv`/`ctx`, world constants `WH=580` (world height), `GY=460` (top of the ground), `STEP` (60 fps tick), `ARENA=960` (boss arena width), `drawOn` (borrow the drawing code for another canvas) |
 | `js/palettes.js` | `PALS`: the colours of every world |
-| `js/levels.js` | Levels 1–10 (hand-made), `genLevel()` and Levels 11–23, `LEVELS`, `arena()` |
+| `js/levels.js` | Levels 1–10 (hand-made), `genLevel()` and Levels 11–30, `LEVELS`, the special snakes' places (`NEW_SNAKES`), `arena()` |
 | `js/bosses.js` | `BOSSES`: every giant cobra |
 | `js/scenery.js` | Coins (Level 1 hand-placed in `CO`, others via `autoCoins`), seeded background scenery, `load(level)` |
 | `js/state.js` | Game state variables, helpers (`hit`, `rnd`, `pp`), `mkSnake`, `newPlayer`, `startLevel`, `startBoss`, `go(mode)`, banners, unlocks |
@@ -163,7 +165,10 @@ Rules that follow from that:
 | `js/draw-ninjas.js` | `fig()` (any ninja), `ninja()` (Red Eye), `fang()`, plus dormant evil-ninja and duel drawing, `redEyeLook` (his look and shop colours, shared by the game and the shop's preview) |
 | `js/draw-weapons.js` | The shop's weapons: `WEAPON_LOOKS`, `drawWeapon` (each one), how each moves (`swingAngle`, `heldWeapon`: slash, poke, two stabs, spin) and its trail (`weaponTrail`), burning flames (`burnFlames`), zaps (`zapLine`) and the shop's weapon pictures (`weaponIcon`). The Thunder Blade is still drawn by `fig()` itself. |
 | `js/draw-mad.js` | Drawing the mad moves: `LOOKS` (each move's colours, drawing and how it lands, by name), then each part's drawing: Moss's leaves and vines, Thunder's crackling circles and lightning, the falling fireballs and rocks with their shadows, the big wave, Fang's sword wave, the Spike Ball, the runners (the Twister, Rex's waves of earth, Bolt's rings of lightning, the Shadow Snakes), the big gold coins, and the night (`drawNight`: the dark, the fireflies, the shadow thorns); also the Fire Snake's flames |
+| `js/draw-mad-worlds.js` | Drawing the mad moves of Levels 24–30: meteors, cannonballs, venom drops, bones, sharks, the bee swarm (their `LOOKS` entries are in `js/draw-mad.js`) |
 | `js/draw-snake-kinds.js` | Drawing the newer snakes: their colours (`NEW_SKIN`), the hanging Drop Snake, the coiling Spring Snake, flame crests, shields, ghost fading |
+| `js/draw-boss-extras.js` | What the bosses of Levels 24–30 wear or grow (`BOSS_DECO`): antennae, a cherry, fins, horns, a pirate hat, feelers, dragon wings |
+| `js/draw-worlds.js` | The scenery of Levels 24–30 (`WORLDS`: sky, hills, the two rows of "trees", what hangs from the top) |
 | `js/draw-boss.js` | The giant cobra body (`bodyPts`) and head (with X eyes when beaten), temple walls and torches |
 | `js/render.js` | Lightning bolts, health bars, shock waves, grass, then `world()` and `render()` |
 | `js/main.js` | `resize`, `hud`, the main loop, keyboard, touch and game-controller input, buttons, start-up, the `?test` hook |
@@ -229,11 +234,12 @@ The old claude.ai artifact link is frozen at version 38. Its snapshot/restore co
 | `boss` | index | Index into `BOSSES`. |
 | `coins` | optional | Level 1 uses hand-placed `CO`. Every other level gets `autoCoins(L)` from the level shape. |
 
-**Levels 1–10** are hand-made. **Levels 11–23** come from `genLevel({seed, diff, pal, name, s1, s2, boss})`.
+**Levels 1–10** are hand-made. **Levels 11–30** come from `genLevel({seed, diff, pal, name, s1, s2, boss})`.
 
 How the generator works:
 - It's seeded, so the same seed gives the same layout every time.
-- `diff` (3–6.2 so far) controls gap width, snake speed, how many snakes there are, and how often spitters fire.
+- Every generated level has its gate at `GEN_GATE` (6750). Levels 1–10 have theirs between 6150 and 6750. All 30 were made about 1.5 times longer on December 11, 2026 (the designer: "more longer"), by adding to the end, so the first part of each one is as it was.
+- `diff` (3–7 so far) controls gap width, snake speed, how many snakes there are, and how often spitters fire.
 - It always keeps gaps at 260px or less, and any gap over 150px gets a stepping log or a moving log.
 - **Changing the generator or its `pool` of snake kinds reshuffles every generated level.** That happened when the Rock Snake was added to `pool`. Run the tests and add a "For Dad:" note.
 
@@ -278,7 +284,7 @@ Health 2.2 for the special kinds comes from his rule: "special snakes have 10% m
 ### Bosses (`js/bosses.js`)
 
 ```js
-{ name, sub, pal, hp, minion, atk, col:{o,a,b,h,m,bl}, rider?, spikes?, final?, redEye?, eye?, duel? }
+{ name, sub, pal, hp, minion, atk, mad, col:{o,a,b,h,m,bl}, rider?, spikes?, final?, redEye?, eye?, deco?, duel? }
 ```
 
 | Field | Meaning |
@@ -290,12 +296,13 @@ Health 2.2 for the special kinds comes from his rule: "special snakes have 10% m
 | `final` | Beating it shows the "You beat the game!" screen |
 | `redEye` / `eye` | Eye colour |
 | `spikes` | Spiky look |
+| `deco` | What it wears or grows, by name in `BOSS_DECO` (`js/draw-boss-extras.js`): `'alien'`, `'candy'`, `'fins'`, `'dino'`, `'pirate'`, `'bee'`, `'dragon'` |
 
 The hood markings are a ring and a diamond. They once looked like a second pair of eyes, so keep them that way.
 
 **Bosses are referenced by index, so never reorder or delete entries. Add new bosses at the end.**
 
-The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`ENEMY_HP`, rounded), so Moss really has 39, Master Fang 104 and the Spike King 182.
+The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`ENEMY_HP`, rounded), so Moss really has 39, Master Fang 104, the Spike King 182 and the Dragon Cobra 208.
 
 | Index | Boss | Level | Health |
 |---|---|---|---|
@@ -321,39 +328,56 @@ The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`EN
 | 22 | Inferno | 20 | 108 |
 | 23 | Cyclone | 21 | 112 |
 | 24 | Toxic | 22 | 116 |
-| **7** | **Spike King** (`final`, shoots spikes) | **23** | **140** |
+| **7** | **Spike King** (shoots spikes; the final boss until December 2026) | **23** | **140** |
+| 25 | Nova | 24 | 120 |
+| 26 | Sugar | 25 | 124 |
+| 27 | Reef | 26 | 128 |
+| 28 | Fossil | 27 | 132 |
+| 29 | Barnacle | 28 | 136 |
+| 30 | Stinger | 29 | 140 |
+| **31** | **Dragon Cobra** (`final`, copies the other bosses' mad moves, shoots spikes) | **30** | **160** |
 | 6 | Master Fang sword duel (`duel`) | unused | 100 |
 | 12 | Thorn, the castle cobra | unused (Master Fang took Level 10) | 68 |
 
 Boss fight mechanics:
+- **No logs against a mini-boss** (the designer, December 11, 2026: "delete" them). Only Master Fang's fight and the final boss's still have the two logs (`ARENA_LOGS` and `arena(k)` in `js/levels.js`); he was asked, and chose to keep those. So every mad move must be dodgeable from the ground. Tide's wave was 95px tall, made for hopping on a log, so it came down to 60px.
 - Every boss has a **phase 2** below half health: faster, more snakes.
-- **Mad moves** (`js/mad.js`): a boss with a `mad` field gets mad at phase 2. A banner names the move ("Moss is mad! Vine Grab!"), the move comes straight away, then every 3rd attack. The designer picked one for every boss (November 28, 2026), and every boss a level uses has its move now. In level order:
+- **Mad moves** (`js/mad.js`): a boss with a `mad` field gets mad at phase 2. A banner names the move ("Moss is mad! Vine Grab!"), the move comes straight away, then every 3rd attack. The designer picked one for every boss (November 28, 2026), and every boss a level uses has its move now. The last seven came with Levels 24–30 (December 11, 2026). In level order:
 
   | Boss | `mad` | Move | Warning | Dodge |
   |---|---|---|---|---|
-  | Moss (1) | `vines` | **Vine Grab** | leaves rustle on two patches, one under Red Eye | step off the leaves, or stand on a log |
+  | Moss (1) | `vines` | **Vine Grab** | leaves rustle on two patches, one under Red Eye | step off the leaves |
   | Thunder (2) | `lightning` | **Lightning Call** | three circles crackle and glow | step out of the circles (it can't be jumped) |
-  | Tide (3) | `tide` | **Tidal Wave** | water rises behind Tide | jump over the wave, or stand on a log |
+  | Tide (3) | `tide` | **Tidal Wave** | water rises behind Tide | jump it (60px tall: about 10 frames of slack) |
   | Ember (4) | `fire` | **Fire Rain** | four shadows grow on the ground, one after another | stay out of the shadows |
   | Shadow (5) | `rocks` | **Cave-in** | five shadows grow, one after another | stay out of the shadows |
-  | Venom (6) | `fog` | **Poison Fog** | a purple cloud forms in front of Venom and a dashed line shows its height | duck (Sneak); a log works too |
+  | Venom (6) | `fog` | **Poison Fog** | a purple cloud forms in front of Venom and a dashed line shows its height | duck (Sneak) |
   | Magma (7) | `lava` | **Lava Geysers** | three spots glow and bubble, then bulge | step off them (150px tall: a jump can't clear them) |
-  | Bog (8) | `mud` | **Mud Wave** | a wave of mud rises behind Bog | jump it (lower than Tide's: about 10 frames of timing slack), or stand on a log |
+  | Bog (8) | `mud` | **Mud Wave** | a wave of mud rises behind Bog | jump it (about 10 frames of timing slack) |
   | Storm (9) | `twister` | **Twister** | a little tornado grows out of the ground in front of Storm | jump it (about 10 frames of slack) |
   | Master Fang (10) | `slash` | **Fang Slash** | he raises his sword, a purple crescent forms and a dashed line shows its height | duck (Sneak); a log works too |
   | Dune (12) | `sand` | **Sandstorm** | a sand cloud forms, with a dashed line; it flies fast | duck (Sneak) |
-  | Rex (11) | `stomp` | **Rex Stomp** | the ground cracks, glows and bulges in front of Rex; he rears up, then stomps, three times | jump all three waves of earth (about 17 frames of slack each), or stand on a log |
+  | Rex (11) | `stomp` | **Rex Stomp** | the ground cracks, glows and bulges in front of Rex; he rears up, then stomps, three times | jump all three waves of earth (about 17 frames of slack each) |
   | Crystal (13) | `crystals` | **Crystal Rain** | shadows ringed in crystal light, closer together than Cave-in | stay out of the shadows |
-  | Bolt (14) | `clap` | **Thunder Clap** | sparks crackle on a glowing ring in front of Bolt; he rears up, then slams down and lightning strikes, twice | jump both rings of lightning (about 17 frames of slack each), or stand on a log |
-  | Dusk (15) | `nightfall` | **Nightfall** | night falls: the screen goes dark (Red Eye's glow and Dusk's head still show) and fireflies fly from Red Eye to two safe spots, which light up | stand in the fireflies' light (the shadow thorns are taller than a jump and reach both logs) |
+  | Bolt (14) | `clap` | **Thunder Clap** | sparks crackle on a glowing ring in front of Bolt; he rears up, then slams down and lightning strikes, twice | jump both rings of lightning (about 17 frames of slack each) |
+  | Dusk (15) | `nightfall` | **Nightfall** | night falls: the screen goes dark (Red Eye's glow and Dusk's head still show) and fireflies fly from Red Eye to two safe spots, which light up | stand in the fireflies' light (the shadow thorns are taller than a jump) |
   | Splash (16) | `geysers` | **Geysers** | ripples spread on three wide spots, then they bulge | step off them (150px tall) |
   | Spore (17) | `mushrooms` | **Mushroom Pop** | the ground bulges and wobbles, cracks and puffs spores; a red cap peeks out | step off it (130px tall: no standing jump gets through) |
-  | Nightshade (18) | `shadows` | **Shadow Snakes** | a dark pool spreads in front of Nightshade, with glowing eyes in it | jump the three snakes (about 16 frames of slack each), or stand on a log |
+  | Nightshade (18) | `shadows` | **Shadow Snakes** | a dark pool spreads in front of Nightshade, with glowing eyes in it | jump the three snakes (about 16 frames of slack each) |
   | Goldscale (19) | `coinstorm` | **Coin Storm** | four shadows grow, glinting gold, one after another; then big gold coins drop in | stay out of the shadows; then grab the little coins (below) |
-  | Inferno (20) | `firewall` | **Fire Wall** | a row of flames rises behind Inferno | jump it (about 9 frames of slack), or stand on a log |
+  | Inferno (20) | `firewall` | **Fire Wall** | a row of flames rises behind Inferno | jump it (about 9 frames of slack) |
   | Cyclone (21) | `clouds` | **Lightning Clouds** | storm clouds gather high over three wide ringed spots, with rain | get out from under them (it can't be jumped) |
   | Toxic (22) | `gas` | **Poison Gas** | a green cloud forms, with a dashed line | duck (Sneak) |
   | Spike King (23) | `ball` | **Spike Ball** | poof, he curls into a spiky ball that shakes and growls | jump over it, there and back (it hurts at most once) |
+  | Nova (24) | `meteors` | **Meteor Shower** | six shadows grow, close together | stay out of the shadows |
+  | Sugar (25) | `choco` | **Chocolate Wave** | a wave of chocolate rises behind Sugar | jump it (about 9 frames of slack) |
+  | Reef (26) | `sharks` | **Shark Attack** | a fin circles in a pool in front of Reef, twice | jump both sharks (about 15 frames of slack each) |
+  | Fossil (27) | `bones` | **Bone Spikes** | the ground cracks on three wide spots and bone tips poke out | step off them (150px tall) |
+  | Barnacle (28) | `cannons` | **Cannonballs** | five shadows grow, one after another | stay out of the shadows |
+  | Stinger (29) | `bees` | **Bee Swarm** | a swarm gathers in front of Stinger, with a dashed line | duck (Sneak) |
+  | Dragon Cobra (30) | `copycat` | **Copycat**, then his own `venomrain`, **Venom Rain** | the copied move's own; Venom Rain: seven shadows, close together | the copied move's own; Venom Rain: stay out of the shadows |
+
+  **Copycat** (the Dragon Cobra). His `MAD` entry has `copies: true` and `own: 'venomrain'` instead of a part. `nextMove(b)` picks each mad move: a copied one, then Venom Rain, then another copied one. He copies every move in `COPIES` once, in a random order, before any comes back. `COPIES` fills itself in from `MAD`, so a new boss's move is copied too; Coin Storm is left out, because the gold pot is Goldscale's. `b.move` is the move going on now. The banner names it and gives its tip each time ("Dragon Cobra copies / Shark Attack! / Jump both sharks!"), because it's always a different dodge.
 
   **The gold pot** (Coin Storm; Dad's rule): each big coin bursts into 2 little coins, and the ones Red Eye grabs go into a pot shown in the HUD (`B.pot`, "3/10"), not into his coins. The pot is paid out when Goldscale is beaten ("Gold pot! +8"). At most `POT_MAX` (10) coins a fight: once the pot and the coins lying around add up to 10, the big coins leave no more. "Try again" starts a fresh fight with an empty pot. Without this he could farm coins, because a mad move comes back every 3rd attack and "Try again" keeps the coins he has.
 
@@ -365,12 +389,12 @@ Boss fight mechanics:
 
   | Part (`PARTS`) | What happens | Options | Used by |
   |---|---|---|---|
-  | `spots` | ground spots (`zones`) appear around Red Eye, one right under him, warn, then erupt | `n`, `gap`, `w`, `h`, `act`, `stay` | Vine Grab, Lightning Call, Lava Geysers, Geysers, Mushroom Pop, Lightning Clouds |
-  | `drops` | shadows grow one after another, then something drops into each (zones with `sky: true`) | `n`, `gap`, `coins` (little coins each one bursts into, for the gold pot) | Fire Rain, Cave-in, Crystal Rain, Coin Storm |
-  | `wave` | a big wave rises behind the boss, then rolls across (`waves`, `big: true`); can't be blocked | `h`, `speed` | Tidal Wave, Mud Wave, Fire Wall |
-  | `sweep` | something forms in front of the boss, then flies across (`waves`, `sweep: true`) | `y` (70 = head height), `speed`, `sword` | Fang Slash, Poison Fog, Sandstorm, Poison Gas |
+  | `spots` | ground spots (`zones`) appear around Red Eye, one right under him, warn, then erupt | `n`, `gap`, `w`, `h`, `act`, `stay` | Vine Grab, Lightning Call, Lava Geysers, Geysers, Mushroom Pop, Lightning Clouds, Bone Spikes |
+  | `drops` | shadows grow one after another, then something drops into each (zones with `sky: true`) | `n`, `gap`, `coins` (little coins each one bursts into, for the gold pot) | Fire Rain, Cave-in, Crystal Rain, Coin Storm, Meteor Shower, Cannonballs, Venom Rain |
+  | `wave` | a big wave rises behind the boss, then rolls across (`waves`, `big: true`); can't be blocked | `h`, `speed` | Tidal Wave, Mud Wave, Fire Wall, Chocolate Wave |
+  | `sweep` | something forms in front of the boss, then flies across (`waves`, `sweep: true`) | `y` (70 = head height), `speed`, `sword` | Fang Slash, Poison Fog, Sandstorm, Poison Gas, Bee Swarm |
   | `roller` | the boss curls into a ball that rolls there and back (`waves`, `roll: true`) | `r`, `speed` | Spike Ball |
-  | `runners` | things come along the ground from just in front of the boss, one after another, each with its own warning where it sets off (`waves`, `run: true`); sword and stars clang off them | `n`, `every` (frames between them), `w`, `h`, `speed`, `slam` (the boss rears up and stomps as each one goes) | Twister, Rex Stomp, Thunder Clap, Shadow Snakes |
+  | `runners` | things come along the ground from just in front of the boss, one after another, each with its own warning where it sets off (`waves`, `run: true`); sword and stars clang off them | `n`, `every` (frames between them), `w`, `h`, `speed`, `slam` (the boss rears up and stomps as each one goes) | Twister, Rex Stomp, Thunder Clap, Shadow Snakes, Shark Attack |
   | `night` | night falls (`B.night`, drawn by `drawNight`), fireflies fly from Red Eye to safe spots, then the ground everywhere else erupts (wide zones with a `night: true` look, drawn over the dark) | `n` (safe spots), `w`, `h`, `warn` (84 frames: longer, because it's dark), `act` | Nightfall |
 
   - A move only lists the options that differ from its part's `def`, plus `sound` (the `sfx` played when it starts).
@@ -390,7 +414,7 @@ Boss fight mechanics:
   6. `redive` and `rise`: it sinks back and comes up at its usual spot.
 
   State lives on `B`: `ug` (underground), `sink` (0 to 1), `mx` (mound x), `hole` (x of the hole). The drawing is `underground()`, `burrowBack()`, `burrowNeck()` and `burrowFront()` in draw-boss.js, which clip the cobra at ground level. While `B.ug` is true there's no neck wall, only a soft wall at x=760. It's always picked as the second attack (so you see it early), then about 35% of the time. To give another boss the attack, add `'burrow'` to its `atk`.
-- The **lunge**: the boss rears back (the wind-up, which is the warning), then strikes, then its head stays stuck on the ground (when Red Eye can hit it). Dad asked for it 10% faster, and faster on later levels (December 7, 2026): `lungeFrames(b)` scales the wind-up and the strike from 10% faster on Level 1 to 25% faster on Level 23 (wind-up 41 → 35 frames, 29 → 24 once the boss is mad; strike 14 → 12). The stuck time doesn't change.
+- The **lunge**: the boss rears back (the wind-up, which is the warning), then strikes, then its head stays stuck on the ground (when Red Eye can hit it). Dad asked for it 10% faster, and faster on later levels (December 7, 2026): `lungeFrames(b)` scales the wind-up and the strike from 10% faster on Level 1 to 25% faster on Level 23 (wind-up 41 → 35 frames, 29 → 24 once the boss is mad; strike 14 → 12) and 30% on Level 30 (32, 22 and 11). The stuck time doesn't change.
 - The **lunge** counts as a hit with knockback. Its invisible "neck wall" only blocks near ground height and pushes gently (6px per frame). There used to be a bug where the wall dragged and pinned Red Eye during the lunge ("I freeze and get stuck"), so **don't bring back a hard wall**.
 
 ### Palettes (`js/palettes.js`)
@@ -416,6 +440,7 @@ Flags:
 - `dark`: dark level, so Red Eye gets a glow
 - `water` / `lava` / `clouds`: what's in the pits
 - `wcol`: pit liquid colours `[top, bottom, shine]`
+- `world`: the world's own scenery instead of trees and vines, by name in `WORLDS` (`js/draw-worlds.js`). Levels 24–30 have one each; the others are all the jungle's.
 
 Make variants with `Object.assign({}, BASE, {...})`, the way `PALS.sunset`, `PALS.toxic` and the others are built.
 
@@ -501,16 +526,18 @@ Hearts are `p.hearts` out of `p.maxHearts`. `newPlayer()` starts at 6, and `retr
 
 ## 6. Current design decisions (the canon right now)
 
-- **23 levels**, each with its own world and giant cobra boss. They get harder as you go: tougher bosses, faster and more numerous snakes, wider gaps that always have something to land on.
+- **30 levels**, each with its own world and giant cobra boss. They get harder as you go: tougher bosses, faster and more numerous snakes, wider gaps that always have something to land on.
 - **Level 10: Master Fang riding his giant spiked cobra.** It's a boss battle, not the final boss, and there's no sword duel and no throwing stars for Master Fang. He was made easier once already.
-- **Level 23: the Spike King** is the final boss. He has spikes and shoots spikes.
+- **Level 23: the Spike King.** He has spikes and shoots spikes. He was the final boss until the designer asked for 7 more levels.
+- **Level 30: the Dragon Cobra** is the final boss, in a burning dragon lair. His super move is **Copycat** (he steals a different boss's mad move every time), and in between he does his own, **Venom Rain**.
+- **Levels 24–30** are worlds the designer picked: Outer Space, Candy Land, Under the Sea, Dinosaur Valley, Pirate Cove, the Honey Hive and the Dragon's Lair.
 - **Levels 4 and 5: Ember and Shadow go underground** and burst up under Red Eye.
 - **Snakes are normal size** (`GS=1`). Giant snakes were tried and reverted.
 - **Cartoon art.** "Realistic" art was tried and fully reverted.
 - **No evil ninjas, no ice snakes or ice balls.** Removed by request; the code is dormant.
 - **6 hearts** (up to 8 for one level with the shop's extra hearts).
 - **The coin shop** is on the title screen and the "Level clear!" screen: a piggy bank that keeps coins between games, colours for Red Eye that are kept forever, and upgrades that last one level. Weapons and super swords come next (§9).
-- Title pill: "23 levels, Master Fang and the Spike King". If the level count or the villains change, update it, the champion text and the level-select chips.
+- Title pill: "30 levels, Master Fang and the Dragon Cobra". If the level count or the villains change, update it, the champion text and the level-select chips.
 
 ---
 
@@ -518,7 +545,7 @@ Hearts are `p.hearts` out of `p.maxHearts`. `newPlayer()` starts at 6, and `retr
 
 - **Adding a level** means:
   - a `genLevel` line with a new seed (or a hand-made level)
-  - a palette if it's a new world
+  - a palette if it's a new world, and its scenery in `WORLDS` if it isn't a jungle
   - a boss appended to `BOSSES`
   - the level added to `LEVELS`
   - a level-select chip in `index.html` (`data-i` is the 0-based index)
@@ -553,6 +580,7 @@ Hearts are `p.hearts` out of `p.maxHearts`. `newPlayer()` starts at 6, and `retr
 - **November 29, 2026:** mad moves stopped giving a free hit (Dad's rule). The coin shop was planned (§9), and its first phase built: the piggy bank and colours for Red Eye. Game Over got a "Quit to title" button, and Quit to title saves now, like leaving the app.
 - **December 7, 2026:** the shop's second phase: upgrades for one level (extra hearts and the star pack) and a Shop button on the "Level clear!" screen. Prices doubled. The boss lunge got 10% faster, and faster still on later levels. Tests that check something is remembered run over a local web address (see §2).
 - **December 8, 2026:** the shop's third phase: weapons and super swords for one level (Katana, Spear, Axe, Sai, Kamas; Fire, Lightning, Long and Giant swords), each with the power the designer picked (§5). The shop got two tabs, "Next level" and "Colours", to fit them on the iPad. Weapons cost 60 and super swords 120 (Dad: double). `?coins=600` fills the piggy bank to try them from this computer's server (§2).
+- **December 11, 2026:** 7 more levels (24–30) with new worlds, bosses and mad moves, and every level about 1.5 times longer, all the designer's request. The Dragon Cobra is the new final boss, with Copycat and Venom Rain; the Spike King stays on Level 23. `?unlock` opens every level to try them from this computer's server (§2).
 
 ---
 
@@ -581,7 +609,7 @@ His original idea from the first interview: "coins should buy new stuff in a sho
 
 1. **Balance.** A stronger weapon partly undoes the 30% more health. Check with the playthrough bot. The Giant Sword (4 damage, normal speed) and the Fire Sword (2, plus 1 from the fire) both beat the Axe (3 damage, slower). Now that super swords cost double, that's fair, but he may still want the Axe stronger than the other 60-coin weapons.
 
-**Prices.** Each level has about 64 coins, and the whole game has 1,474 (`__t.LEVELS.map(L => L.coins.length)`), plus up to 10 from Goldscale's gold pot. Doubled on December 7, 2026.
+**Prices.** Each level has about 100 coins, and the whole game has 3,039 (it was 64 and 1,474 before the levels got longer and there were 7 more, so everything is easier to afford now; `__t.LEVELS.map(L => L.coins.length)`), plus up to 10 from Goldscale's gold pot. Doubled on December 7, 2026.
 
 | What | Price | Lasts | Phase |
 |---|---|---|---|
@@ -594,7 +622,7 @@ His original idea from the first interview: "coins should buy new stuff in a sho
 | A weapon: Katana, Spear, Axe, Sai or Kamas | 60 each | one level | 3 (built) |
 | A super sword: Fire, Lightning, Long or Giant | 120 each (double: Dad, December 8, 2026) | one level | 3 (built) |
 
-- A fully powered-up level (2 hearts, the star pack and a weapon) costs 140 coins, about 2 levels' worth, or 200 with a super sword.
+- A fully powered-up level (2 hearts, the star pack and a weapon) costs 140 coins, about a level and a half's worth, or 200 (2 levels' worth) with a super sword.
 - The headband stays red, because he's Red Eye.
 - Prices are in `COLOURS` and `UPGRADES` at the top of `js/shop.js`, and in `WEAPONS` (`js/weapons.js`).
 
