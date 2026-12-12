@@ -603,3 +603,21 @@ test('the try-it helper ?coins=600 fills the piggy bank, to try the shop', async
   await page.locator('#shopBuy').click();
   expect(await page.evaluate(() => [__t.bank, __t.kit.weapon])).toEqual([540, 'katana']);
 });
+
+test("an error in one frame doesn't freeze the game", async ({ page, pageErrors }) => {
+  await openGame(page, { paused: false });
+  await page.evaluate(() => __t.startLevel(0));
+  await page.evaluate(() => {
+    const real = window.render;
+    window.render = () => {
+      window.render = real;
+      throw new Error('one bad frame');
+    };
+  });
+  await expect.poll(() => pageErrors.length).toBe(1);
+  const before = await page.evaluate(() => __t.LT);
+  await expect.poll(() => page.evaluate(() => __t.LT), 'the game goes on').toBeGreaterThan(before + 10);
+  const [error, ...others] = pageErrors.splice(0); // expected, so it doesn't fail the test
+  expect(error).toContain('one bad frame');
+  expect(others).toEqual([]);
+});

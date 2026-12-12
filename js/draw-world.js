@@ -1,8 +1,9 @@
 /* Drawing helpers and the world: trees, ground, water, logs, signs, lanterns, gate, coins, items. */
 'use strict';
-/* ---------- drawing helpers ---------- */
+/* ---------- drawing helpers ----------
+   The canvas throws an error on a negative radius, so a shape that has shrunk to nothing gets 0. */
 function rrp(x, y, w, h, r) {
-  r = Math.min(r, w / 2, h / 2);
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -17,12 +18,12 @@ function rr(x, y, w, h, r) {
 }
 function circle(x, y, r) {
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, 6.2832);
+  ctx.arc(x, y, Math.max(0, r), 0, 6.2832);
   ctx.fill();
 }
 function ell(x, y, a, b) {
   ctx.beginPath();
-  ctx.ellipse(x, y, a, b, 0, 0, 6.2832);
+  ctx.ellipse(x, y, Math.max(0, a), Math.max(0, b), 0, 0, 6.2832);
   ctx.fill();
 }
 function star5(x, y, r) {

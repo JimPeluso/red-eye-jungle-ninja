@@ -67,6 +67,7 @@ function hud() {
 let last = performance.now(),
   acc = 0;
 function frame(now) {
+  requestAnimationFrame(frame); // first, so an error in one frame skips that frame and doesn't freeze the game
   pollPad();
   acc += Math.min(100, now - last);
   last = now;
@@ -76,7 +77,6 @@ function frame(now) {
   }
   render();
   hud();
-  requestAnimationFrame(frame);
 }
 
 /* ---------- controls ---------- */
