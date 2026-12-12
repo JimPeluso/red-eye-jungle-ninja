@@ -352,3 +352,39 @@ test('Nightfall: the dark falls and lifts gently, the fireflies lead away from R
   const [onLog] = await nightAt(page, { x: 300, y: 292 });
   expect(onLog, 'the high log is not safe').toBe(1);
 });
+
+// The canvas throws on a negative radius. Mushroom Pop drew one on a single frame and froze the game, and the tests
+// above missed it because they only draw some frames. This one draws them all, without the slow painting.
+test('every frame of every mad move can be drawn', async ({ page }) => {
+  await openGame(page);
+  await page.evaluate(() => {
+    for (const paint of ['fill', 'stroke', 'fillRect', 'drawImage'])
+      CanvasRenderingContext2D.prototype[paint] = () => {};
+  });
+  const levels = await page.evaluate(() => __t.LEVELS.length);
+  for (let i = 0; i < levels; i++) {
+    const wrong = await page.evaluate(i => {
+      const t = __t,
+        copies = t.BOSSES[t.LEVELS[i].boss].mad === 'copycat',
+        seen = new Set();
+      t.startLevel(i);
+      t.startBoss(t.LEVELS[i].boss);
+      t.B.hp = Math.floor(t.B.max / 2) + 1;
+      t.bossHit(1);
+      // the Dragon Cobra has a lot of moves to get through
+      for (let f = 0; f < (copies ? 9000 : 900); f++) {
+        Object.assign(t.p, { hearts: 6, inv: 5 });
+        t.B.madIn = 1; // nothing but mad moves
+        t.step();
+        try {
+          t.draw();
+        } catch (e) {
+          return `${t.B.cfg.name}, ${t.B.move}: ${e}`;
+        }
+        seen.add(t.B.move);
+      }
+      return seen.size >= (copies ? 15 : 1) ? '' : `only saw ${[...seen]}`;
+    }, i);
+    expect(wrong, `Level ${i + 1}`).toBe('');
+  }
+});
