@@ -20,8 +20,8 @@
      n how many, gap px between them, coins how many little coins each one bursts into when it lands (Coin Storm:
      they go into the gold pot, below). Dodge: stay out of the shadows.
    - wave: a big wave rises behind the boss during the warning, then rolls across the arena (a `waves` entry with
-     big: true). It can't be blocked. h how tall, speed px per frame. Dodge: jump it, or stand on a log (Tide's is
-     95px tall: a jump only just clears it, so its tip says to use a log).
+     big: true). It can't be blocked. h how tall, speed px per frame. Dodge: jump it. (Only Master Fang's and the
+     final boss's fights have logs, so every move here has to be dodgeable from the ground.)
    - sweep: something forms in front of the boss, then flies across the arena (`waves`, sweep: true).
      y height of its middle above the ground (70 is head height), speed, sword (Master Fang raises his sword
      during the warning and swings it). Dodge at head height: duck.
@@ -31,7 +31,7 @@
    - runners: things that come along the ground from the boss, one after another (`waves`, run: true). Each one
      shows its own warning where it sets off, in front of the boss. n how many, every frames between them, w and h
      the part that hurts, speed px per frame, slam (the boss rears up and stomps as each one sets off). Sword and
-     stars clang off them. Dodge: jump each one (or stand on a log).
+     stars clang off them. Dodge: jump each one.
    - night: night falls over the arena (the screen goes dark: drawNight() in draw-mad.js), fireflies fly out from
      Red Eye to n safe spots, w px wide, then the ground everywhere else erupts (zones, h tall, for act frames). warn
      frames of warning: longer than the others, because it's dark. Dodge: follow the fireflies.
@@ -54,7 +54,7 @@ const MAD = {
   // Thunder: lightning reaches the sky, so it can't be jumped
   lightning: { name: 'Lightning Call!', tip: 'Get out of the circles!', part: 'spots', look: 'lightning', h: 700 },
   // Tide stays mad (rearing) until its wave has rolled past Red Eye
-  tide: { name: 'Tidal Wave!', tip: 'Jump it, or get on a log!', part: 'wave', look: 'water' },
+  tide: { name: 'Tidal Wave!', tip: 'Jump it!', part: 'wave', look: 'water', h: 60, speed: 5 },
   fire: { name: 'Fire Rain!', tip: 'Stay out of the shadows!', part: 'drops', look: 'fireball' }, // Ember
   rocks: { name: 'Cave-in!', tip: 'Stay out of the shadows!', part: 'drops', look: 'rock', n: 5 }, // Shadow
   // Master Fang and the Spike King stay mad until their slash or ball is gone
@@ -64,8 +64,8 @@ const MAD = {
   fog: { name: 'Poison Fog!', tip: 'Duck! (Sneak)', part: 'sweep', look: 'fog', speed: 5, sound: 'hiss' },
   sand: { name: 'Sandstorm!', tip: 'Duck! (Sneak)', part: 'sweep', look: 'sand', speed: 7, sound: 'whoosh' },
   gas: { name: 'Poison Gas!', tip: 'Duck! (Sneak)', part: 'sweep', look: 'gas', speed: 6, sound: 'hiss' },
-  // Bog (8) and Inferno (20): lower than Tide's wave, so a standing jump clears them. Timing slack: Mud Wave about
-  // 10 frames, Fire Wall about 9 (Tide's about 1, so its tip says to use a log)
+  // Bog (8) and Inferno (20). A standing jump clears every big wave with 9 or 10 frames of timing slack (Tide's was
+  // 95px tall, with about 1, until the logs to stand on went)
   mud: { name: 'Mud Wave!', tip: 'Jump it!', part: 'wave', look: 'mud', h: 52, speed: 5 },
   firewall: { name: 'Fire Wall!', tip: 'Jump it!', part: 'wave', look: 'firewall', h: 64, speed: 5, sound: 'roar' },
   // Crystal (13): closer together than Fire Rain and Cave-in, with gaps about two Red Eyes wide
@@ -145,7 +145,7 @@ const MAD = {
     sound: 'thunder',
   },
   // Dusk (15): night falls, fireflies fly from Red Eye to two safe spots, then shadow thorns shoot up everywhere
-  // else. They're taller than a jump and reach past both logs, so the fireflies' light is the way to dodge
+  // else. They're taller than a jump and reach past both logs in the Dragon Cobra's fight, so the fireflies' light is the way to dodge
   nightfall: { name: 'Nightfall!', tip: 'Follow the fireflies!', part: 'night', look: 'thorns' },
   // Nightshade (18): three shadow snakes slither out of a dark pool
   shadows: {
@@ -169,7 +169,84 @@ const MAD = {
     coins: 2,
     sound: 'chime',
   },
+  // Nova (24): burning space rocks, close together like Crystal Rain
+  meteors: { name: 'Meteor Shower!', tip: 'Stay out of the shadows!', part: 'drops', look: 'meteor', n: 6, gap: 130 },
+  // Sugar (25): as low as the Fire Wall, so a standing jump clears it
+  choco: { name: 'Chocolate Wave!', tip: 'Jump it!', part: 'wave', look: 'choco', h: 60, speed: 5 },
+  // Reef (26): two sharks swim through the ground with their fins out
+  sharks: {
+    name: 'Shark Attack!',
+    tip: 'Jump both sharks!',
+    part: 'runners',
+    look: 'shark',
+    n: 2,
+    every: 56,
+    w: 52,
+    h: 44,
+    speed: 6,
+    sound: 'whoosh',
+  },
+  // Fossil (27): giant bones stab up out of the ground, taller than a jump, so step off the spots
+  bones: {
+    name: 'Bone Spikes!',
+    tip: 'Step off the cracks!',
+    part: 'spots',
+    look: 'bones',
+    w: 80,
+    h: 150,
+    act: 20,
+    stay: 26,
+    sound: 'rumble',
+  },
+  cannons: { name: 'Cannonballs!', tip: 'Stay out of the shadows!', part: 'drops', look: 'cannonball', n: 5 }, // Barnacle (28)
+  bees: { name: 'Bee Swarm!', tip: 'Duck! (Sneak)', part: 'sweep', look: 'bees', speed: 6, sound: 'crackle' }, // Stinger (29)
+  // The Dragon Cobra (30), the designer's final boss: he copies a different boss's mad move each time (nextMove), and
+  // every second one is his own Venom Rain
+  copycat: { name: 'Copycat!', tip: 'He copies every boss! Watch for the name.', copies: true, own: 'venomrain' },
+  venomrain: {
+    name: 'Venom Rain!',
+    tip: 'Stay out of the shadows!',
+    part: 'drops',
+    look: 'venomdrop',
+    n: 7,
+    gap: 120,
+    sound: 'hiss',
+  },
+  // World 2 (Ninja City). `w2: true` keeps a move out of the Dragon Cobra's Copycat: it's World 1's last boss, and
+  // these are for later.
+  // Neon (31): four firecrackers skid along the ground, one after another. The jump is the same as Rex Stomp's, a bit
+  // lower and quicker
+  firecrackers: {
+    name: 'Firecracker Run!',
+    tip: 'Jump the firecrackers!',
+    part: 'runners',
+    look: 'firecracker',
+    w2: true,
+    n: 4,
+    every: 46,
+    w: 34,
+    h: 40,
+    speed: 6.5,
+    sound: 'crackle',
+  },
+  // Shapeshifter (32): each head in turn, red, then blue, then gold, sends a runner out from where it
+  // hovers. The head glows 48 frames before its runner sets off, so the order is always the same and the next one
+  // is easy to see. One dodge: jump all three (the runners are Rex Stomp's size)
+  trio: {
+    name: 'Three-Head Rush!',
+    tip: 'Jump red, then blue, then gold!',
+    part: 'runners',
+    look: 'trio',
+    w2: true,
+    heads: true,
+    n: 3,
+    every: 50,
+    sound: 'roar',
+  },
 };
+/** The moves the Dragon Cobra copies: every World 1 boss's, except Coin Storm (the gold pot is Goldscale's). World 2's
+    moves (`w2`) stay his own boss's secret. */
+const COPIES = Object.keys(MAD).filter(k => !MAD[k].copies && !MAD[k].coins && !MAD[k].w2 && k !== MAD.copycat.own);
 const PARTS = {
   spots: { def: { n: 3, gap: 210, w: 70, h: 100, act: 14, stay: 20, sound: 'crackle' }, start: groundSpots },
   drops: { def: { n: 4, gap: 150, coins: 0, sound: 'whoosh' }, start: skyDrops },
@@ -194,8 +271,23 @@ const PARTS = {
 const MAD_EVERY = 3; // once mad, every 3rd attack is the mad move
 const MAD_WARN = 48; // frames of warning (0.8 s); the fair-play minimum is 45
 
-/** A boss's mad move with all its options: the part's defaults, then the move's own. */
-const madMove = b => ({ ...PARTS[MAD[b.cfg.mad].part].def, ...MAD[b.cfg.mad] });
+/** The mad move a boss is doing (b.move), with all its options: the part's defaults, then the move's own. */
+const madMove = b => ({ ...PARTS[MAD[b.move].part].def, ...MAD[b.move] });
+/** A copied move: every move in COPIES once, in a random order, before any of them comes back (b.deck, what's left).
+    The Dragon Cobra copies one every second mad move (nextMove); Shapeshifter's change trick copies one every time. */
+function copyMove(b) {
+  if (!b.deck?.length) b.deck = [...COPIES];
+  return b.deck.splice(Math.floor(Math.random() * b.deck.length), 1)[0];
+}
+/** The name (in MAD) of a boss's next mad move: always its own, except the Dragon Cobra's. His go copied, own, copied,
+    own... */
+function nextMove(b) {
+  const m = MAD[b.cfg.mad];
+  if (!m.copies) return b.cfg.mad;
+  b.copied = !b.copied;
+  if (!b.copied) return m.own;
+  return copyMove(b);
+}
 /** bossHit() calls this when a boss with a mad move reaches half health. */
 function getMad(b) {
   showBanner(b.cfg.name + ' is mad!', MAD[b.cfg.mad].name, MAD[b.cfg.mad].tip, true);
@@ -204,8 +296,14 @@ function getMad(b) {
 }
 /** pickAttack() calls this when it's time for the mad move. */
 function startMad(b) {
+  b.move = nextMove(b);
   const m = madMove(b);
   b.st = 'mad';
+  if (MAD[b.cfg.mad].copies) {
+    // which move it is this time, and how to dodge it
+    showBanner(b.copied ? b.cfg.name + ' copies' : b.cfg.name, m.name, m.tip, true);
+    BN.t = 100;
+  }
   PARTS[m.part].start(b, m);
   sfx[m.sound]();
 }
@@ -297,13 +395,16 @@ function poof(b, x, r) {
 
 /* Part: runners. Rex's Rex Stomp: Rex rears up and stomps, three times, and each stomp sends a wave through the
    ground. Also Bolt's Thunder Clap (two rings of lightning), Storm's Twister and Nightshade's Shadow Snakes. They
-   all set off from the same spot in front of the boss (x0), each with its own warning there first. */
+   all set off from the same spot in front of the boss (x0), each with its own warning there first.
+   Shapeshifter's Three-Head Rush (`heads`) sets each runner off from under its own head (HEAD_STAGE, in
+   boss.js): runner i belongs to head i (w.head), and the head glows while the runner warns (boss.js, updateHeads). */
 function runners(b, m) {
-  const x0 = b.hx - 50,
-    one = {}; // shared by all of them, so the move costs at most 1 heart
-  for (let i = 0; i < m.n; i++)
+  const one = {}; // shared by all of them, so the move costs at most 1 heart
+  for (let i = 0; i < m.n; i++) {
+    const x0 = (m.heads ? HEAD_STAGE[i].x : b.hx) - 50;
     waves.push({
       run: true,
+      head: m.heads ? i : null,
       look: m.look,
       x: x0,
       x0,
@@ -316,6 +417,7 @@ function runners(b, m) {
       warn: MAD_WARN + i * m.every,
       one,
     });
+  }
   b.t = MAD_WARN + 20;
 }
 /** A runner sets off: it lands like its look says (shake, dust, sound), and Thunder Clap's lightning strikes. */
@@ -485,14 +587,25 @@ function stepMover(w, pb, swing, blade) {
 
 /** The boss during its mad move: rears up while the move plays out, then goes straight back to its place ('recover',
     which can't be hit). For a stomp (Rex Stomp, Thunder Clap) it rears up higher just before each runner sets off,
-    then slams its head down as it goes. */
+    then slams its head down as it goes. Shapeshifter's acting head goes to its HEAD_STAGE spot for Three-Head Rush; as
+    another cobra (b.as) he stays at his place, and when the move is over he poofs back (endChange, boss.js). */
 function madStep(b, rest) {
-  const next = Math.min(...waves.filter(w => w.slam && w.warn > 0).map(w => w.warn));
-  if (next <= 6) b.hy += (GY - 50 - b.hy) * 0.5;
-  else if (next <= 22) b.hy += (rest - 80 - b.hy) * 0.15;
-  else b.hy += (rest - 26 - b.hy) * 0.1;
-  const busy = PARTS[MAD[b.cfg.mad].part].busy;
+  if (b.cfg.heads && !b.as) {
+    const s = HEAD_STAGE[b.head]; // the acting head goes to its spot too, like the other two
+    b.hx += (s.x - b.hx) * 0.12;
+    b.hy += (s.y - b.hy) * 0.12;
+  } else {
+    const next = Math.min(...waves.filter(w => w.slam && w.warn > 0).map(w => w.warn));
+    if (next <= 6) b.hy += (GY - 50 - b.hy) * 0.5;
+    else if (next <= 22) b.hy += (rest - 80 - b.hy) * 0.15;
+    else b.hy += (rest - 26 - b.hy) * 0.1;
+  }
+  const busy = PARTS[MAD[b.move].part].busy;
   if (--b.t <= 0 && !(busy && busy() && b.t > -300)) {
+    if (b.as) {
+      endChange(b);
+      return;
+    }
     b.st = 'recover'; // no free hit: back to its place, then its next attack
     b.t = 40;
     b.to = b.hx;

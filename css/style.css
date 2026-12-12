@@ -398,7 +398,7 @@ body:not([data-mode='play']) .pad,
 }
 .lvl {
   display: inline-block;
-  margin: 12px 0 16px;
+  margin: 8px 0 10px;
   padding: 5px 14px;
   border-radius: 999px;
   background: var(--gold);
@@ -447,7 +447,7 @@ body:not([data-mode='play']) .pad,
   flex-wrap: wrap;
   gap: 10px;
   justify-content: center;
-  margin-top: 18px;
+  margin-top: 8px;
 }
 .chip {
   width: 50px;
@@ -476,7 +476,99 @@ body:not([data-mode='play']) .pad,
   cursor: default;
   box-shadow: none;
 }
+.wtabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.wtab {
+  min-width: 120px;
+  min-height: 44px;
+  padding: 6px 18px;
+  border-radius: 999px;
+  border: 3px solid var(--gold);
+  background: rgba(18, 55, 42, 0.9);
+  color: #fff;
+  font:
+    19px/1 'Lilita One',
+    system-ui,
+    sans-serif;
+}
+.wtab.on {
+  background: var(--gold);
+  color: var(--line);
+}
+.wtab.locked {
+  position: relative;
+  padding-left: 38px;
+  border-color: #c7a2ff;
+  background: linear-gradient(#1c1450, #3a2275);
+  color: #e3d3ff;
+  box-shadow: 0 0 14px rgba(160, 120, 255, 0.55);
+  animation: wglow 3.5s ease-in-out infinite alternate;
+}
+.wtab.locked::before {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  left: 14px;
+  top: 21px;
+  width: 16px;
+  height: 13px;
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 50%, #3a2275 0 2px, transparent 2.5px), #ffd84a;
+}
+.wtab.locked::after {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  left: 17px;
+  top: 10px;
+  width: 10px;
+  height: 15px;
+  border: 3px solid #ffd84a;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+.wtab.locked.on {
+  background: linear-gradient(#1c1450, #3a2275);
+  color: #fff;
+}
+.wnote {
+  width: fit-content;
+  max-width: 94%;
+  margin: 4px auto 0;
+  padding: 3px 14px;
+  text-align: center;
+  color: #e6d4ff;
+  background: rgba(30, 14, 56, 0.92);
+  border: 2px solid #a078ff;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 16px;
+}
+@keyframes wglow {
+  from {
+    box-shadow: 0 0 8px rgba(160, 120, 255, 0.35);
+  }
+  to {
+    box-shadow: 0 0 16px rgba(160, 120, 255, 0.65);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wtab.locked {
+    animation: none;
+  }
+}
+.chip.soon {
+  opacity: 0.5;
+  border-style: dashed;
+  border-color: #c7a2ff;
+  background: rgba(28, 20, 80, 0.8);
+}
 .chiplab {
+  display: none;
   margin: 14px 0 0;
   font-weight: 800;
   font-size: 14px;
@@ -605,6 +697,9 @@ kbd {
   .chip {
     width: 44px;
     height: 44px;
+  }
+  .wtabs {
+    margin-top: 4px;
   }
   .banner {
     top: 14%;
@@ -799,4 +894,14 @@ kbd {
     sans-serif;
   pointer-events: none;
   z-index: 50;
+}
+
+/* a 1024x768 laptop or iPad with a keyboard: keep the title above the sign in the scene */
+@media (max-height: 800px) and (min-height: 561px) {
+  .logo {
+    font-size: clamp(62px, 11vmin, 140px);
+  }
+  .keys {
+    margin-top: 6px;
+  }
 }

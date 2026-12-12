@@ -99,6 +99,7 @@ function world() {
     if (b < v0 || a > v1) continue;
     if (PAL.water || PAL.lava) water(Math.max(a, v0), Math.min(b, v1));
     else if (PAL.clouds) clouds(Math.max(a, v0), Math.min(b, v1));
+    else if (PAL.city) cityGap(Math.max(a, v0), Math.min(b, v1));
     else {
       ctx.fillStyle = ABYSS;
       ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
@@ -107,7 +108,7 @@ function world() {
   for (const s of SEGS) if (s[1] > v0 && s[0] < v1) ground(s, Math.max(s[0], v0), Math.min(s[1], v1));
   // the cobra isn't drawn while it's curled up into a rolling ball (the Spike King's, drawn with the waves), or once
   // a beaten boss's head has burst
-  const cobra = boss && B && !B.cfg.duel && !B.gone && !curled();
+  const cobra = boss && B && !B.cfg.duel && !B.gone && !B.hid && !curled();
   if (boss && B) {
     templeBack();
     if (B.ug) burrowBack();
@@ -139,6 +140,7 @@ function world() {
   else if (boss && B) {
     if (B.st === 'defeat') {
       if (cobra) cobraHead();
+      if (B.egg > 0) drawEgg(B);
       if (B.cfg.rider) fang();
     } else if (cobra) {
       if (B.cfg.rider) fang();
@@ -154,6 +156,7 @@ function world() {
     ctx.fillStyle = g;
     ctx.fillRect(cx - 110, p.y - 82, 220, 220);
   }
+  if (boss && B && B.hid && B.props) drawProps(B);
   ninja();
   for (const c of clones) drawClone(c);
   for (const v of spits) {
@@ -208,6 +211,8 @@ function render() {
   sun.addColorStop(1, 'rgba(' + PAL.sun + ',0)');
   ctx.fillStyle = sun;
   ctx.fillRect(0, TOP, viewW, WH - TOP);
+  const W = WORLDS[PAL.world] || JUNGLE_WORLD; // this world's scenery (js/draw-worlds.js)
+  if (W.sky) W.sky();
   ctx.fillStyle = 'rgba(255,252,220,.07)';
   for (let i = 0; i < 3; i++) {
     const x = viewW * (0.45 + i * 0.14) - ((cam * 0.1) % 60);
@@ -219,14 +224,15 @@ function render() {
     ctx.fill();
   }
   hills(0.12, PAL.hA, 300, 28, 14);
-  layer(0.3, 520, TB, treeB);
+  if (W.far) W.far();
+  layer(0.3, 520, TB, W.back);
   hills(0.3, PAL.tB, 372, 10, 6);
   const mist = ctx.createLinearGradient(0, 330, 0, 440);
   mist.addColorStop(0, 'rgba(' + PAL.mist + ',0)');
   mist.addColorStop(1, 'rgba(' + PAL.mist + ',.22)');
   ctx.fillStyle = mist;
   ctx.fillRect(0, 330, viewW, 110);
-  layer(0.55, 760, TC, treeC);
+  layer(0.55, 760, TC, W.front);
   hills(0.55, PAL.hC, 424, 8, 5);
   ctx.save();
   const sx = shake ? (Math.random() - 0.5) * shake : 0,
@@ -234,8 +240,8 @@ function render() {
   ctx.translate(-cam + sx, sy);
   world();
   ctx.restore();
-  layer(0.9, 312, CF, canopy);
-  layer(1.2, 820, VN, vine);
+  if (W.top) layer(0.9, 312, CF, W.top);
+  if (W.hang) layer(1.2, 820, VN, W.hang);
   if (boss && B && B.night) drawNight();
   if (flash > 0) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

@@ -132,9 +132,9 @@ function doSuper() {
     hitEnemy(s, 8);
   }
   if (boss && B && B.st !== 'intro' && B.st !== 'defeat' && !B.gone) {
-    bolts.push({ x: B.hx, y: B.hy, life: 24 });
     B.inv = 0;
     bossHit(10);
+    bolts.push({ x: B.hx, y: B.hy, life: 24 });
   }
   for (const v of spits) sparkle(v.x, v.y);
   spits = [];
@@ -222,26 +222,30 @@ const fmt = f => {
   const t = Math.floor(f / 60);
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
 };
+const finalBoss = () => BOSSES.find(b => b.ends === 'game');
 function levelClear() {
   sfx.win();
   unlock(li + 1);
   const last = li === LEVELS.length - 1;
-  $('wH').textContent = 'Level ' + (li + 1) + ' clear!';
+  const w1 = boss && B && B.cfg.ends === 'egg';
+  $('wH').textContent = w1 ? 'World 1 beaten!' : 'Level ' + (li + 1) + ' clear!';
   $('wC').textContent = p.coins;
   $('wK').textContent = p.kills;
   $('wS').textContent = p.sneaks;
   $('wT').textContent = fmt(p.lt);
-  $('wP').textContent = last
-    ? 'The Spike King is waiting. Final battle!'
-    : 'Next up: Level ' + (li + 2) + ', ' + LEVELS[li + 1].name + '.';
+  $('wP').textContent = w1
+    ? 'He got away to Ninja City! World 2 is open!'
+    : last
+      ? finalBoss().name + ' is waiting. Final battle!'
+      : 'Next up: Level ' + (li + 2) + ', ' + LEVELS[li + 1].name + '.';
   const g = $('goW');
-  g.textContent = last ? 'Face the Spike King' : 'Next level';
-  g.classList.toggle('purple', last);
+  g.textContent = w1 ? 'On to World 2' : last ? 'Face the final boss' : 'Next level';
+  g.classList.toggle('purple', last || w1);
   go('win');
   saveGame({ next: true });
 }
 function nextFromWin() {
-  if (li >= LEVELS.length - 1) startBoss(BOSSES.findIndex(b => b.final));
+  if (li >= LEVELS.length - 1) startBoss(BOSSES.indexOf(finalBoss()));
   else startLevel(li + 1);
 }
 function champ() {

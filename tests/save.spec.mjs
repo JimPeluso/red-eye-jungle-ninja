@@ -155,7 +155,7 @@ test('beating the game clears the save', async ({ page }) => {
 test.describe('a broken or tampered save', () => {
   for (const [what, saved, unlock] of [
     ['not JSON', '{oops', '0'],
-    ['a level that does not exist', JSON.stringify({ v: 1, li: 999 }), '22'],
+    ['a level that does not exist', JSON.stringify({ v: 1, li: 999 }), '29'],
     ['a level that is not unlocked yet', JSON.stringify({ v: 1, li: 5 }), '1'],
     ['an unknown save version', JSON.stringify({ v: 9, li: 0 }), '0'],
   ])
@@ -203,6 +203,15 @@ test.describe('a broken or tampered save', () => {
       lit: __t.lit,
       alive: __t.snakes.every(q => q.alive),
     }));
-    expect(s).toEqual({ boss: false, x: 110, hearts: 6, coins: 0, ammo: 0, sp: 100, lit: [false, false], alive: true });
+    expect(s).toEqual({
+      boss: false,
+      x: 110,
+      hearts: 6,
+      coins: 0,
+      ammo: 0,
+      sp: 100,
+      lit: [false, false, false],
+      alive: true,
+    });
   });
 });

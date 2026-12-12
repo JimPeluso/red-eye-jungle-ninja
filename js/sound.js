@@ -109,6 +109,14 @@ const sfx = {
     tone(90, 0.25, 'sine', 0.16, 40);
     noise(0.2, 0.2, 200);
   },
+  crack: () => {
+    noise(0.05, 0.14, 3200);
+    tone(1500, 0.05, 'square', 0.03, 600);
+  },
+  squeak: () => {
+    tone(1500, 0.09, 'triangle', 0.05, 2600);
+    tone(2200, 0.1, 'triangle', 0.045, 1700, 0.1);
+  },
   lunge: () => noise(0.25, 0.2, 500),
   clang: () => {
     tone(1400, 0.1, 'square', 0.035);

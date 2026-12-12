@@ -185,7 +185,8 @@ export function botInstall() {
 
   /** Plays the current level until the boss fight starts. model: { graph (planned witnesses), dist }. */
   function playLevel(model, { maxHops = 120 } = {}) {
-    const log = [];
+    const log = [],
+      been = new Set();
     release();
     for (let hop = 0; hop < maxHops; hop++) {
       if (boss) return { ok: true, log };
@@ -203,19 +204,27 @@ export function botInstall() {
         release();
         if (boss) return { ok: true, log };
       }
-      const options = [];
-      for (const [b, list] of Object.entries(model.graph[a]))
-        if (model.dist[b] < model.dist[a]) for (const w of list) options.push({ ...w, to: Number(b) });
-      options.sort((u, v) => model.dist[u.to] - model.dist[v.to] || v.width - u.width);
+      been.add(a);
+      const ways = ok => {
+        const out = [];
+        for (const [b, list] of Object.entries(model.graph[a]))
+          if (ok(Number(b))) for (const w of list) out.push({ ...w, to: Number(b) });
+        return out.sort((u, v) => model.dist[u.to] - model.dist[v.to] || v.width - u.width).slice(0, 48);
+      };
+      // The shortest way first. If that won't work, somewhere new that's just as close: the shortest way can be a jump
+      // with a pixel or two to spare over a pit whose moving log keeps catching him, so he rides the log instead.
+      const nearer = b => model.dist[b] < model.dist[a],
+        asNear = b => model.dist[b] === model.dist[a] && !been.has(b),
+        options = [...ways(nearer), ...ways(asNear)];
       let moved = false;
       // Timing: for a moving log, small shifts around the moment the model found; otherwise wait a while, so a
       // log moving across the path (or a snake) is somewhere else.
       const timings = w => (periodOf(a) || periodOf(w.to) ? [0, 4, -4, 8, -8, 14, -14, 22] : [0, 30, 60, 90, 130, 180]);
-      tries: for (const w of options.slice(0, 48))
+      tries: for (const w of options)
         for (const offset of timings(w)) {
           const snap = save();
           const r = attempt(a, w, offset);
-          if (r.landed === -2 || (r.landed >= 0 && model.dist[r.landed] < model.dist[a])) {
+          if (r.landed === -2 || (r.landed >= 0 && (nearer(r.landed) || (asNear(w.to) && r.landed === w.to)))) {
             log.push(`${a}->${r.landed === -2 ? 'gate' : r.landed} (${w.type} h${w.h} c${w.c})`);
             moved = true;
             break tries;

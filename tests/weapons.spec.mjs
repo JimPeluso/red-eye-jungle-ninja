@@ -1,6 +1,6 @@
 // Red Eye's weapons from the shop (js/weapons.js, drawn by js/draw-weapons.js): each one's power in the real game,
 // buying them (one level, one at a time), and screenshots of each one swinging.
-// The designer picked the powers on December 8, 2026 (CLAUDE.md section 9).
+// The designer picked the powers on December 8, 2026 (.claude/skills/level-design/red-eye.md).
 import { test, expect, openGame, tick, run, shot, finishBoss, mode, reopen } from './helpers.mjs';
 
 const GY = 460; // the ground

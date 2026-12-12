@@ -27,6 +27,16 @@ function saveGame({ next = false } = {}) {
     kills: p.kills,
     sneaks: p.sneaks,
   };
+  // the last big boss is beaten but the screen isn't up yet (the Dragon Cobra's egg scene): the win must not be lost
+  const done = boss && B && B.st === 'defeat';
+  if (done) {
+    if (li + 1 >= LEVELS.length) {
+      clearSave();
+      return;
+    }
+    unlock(li + 1);
+    next = true;
+  }
   let s;
   if (next) {
     // a level was just cleared: Continue starts the next one

@@ -53,13 +53,15 @@ function hud() {
   $('bU').classList.toggle('ready', sp >= 100);
   $('bV').classList.toggle('ready', sp >= 100);
   $('lvtag').textContent = boss
-    ? B && B.cfg.final
+    ? B && B.cfg.ends === 'game'
       ? 'Final boss'
-      : B && B.cfg.rider
-        ? 'Master Fang'
-        : B && B.cfg.duel
-          ? 'Boss duel'
-          : 'Mini-boss'
+      : B && B.cfg.final
+        ? 'Big boss'
+        : B && B.cfg.rider
+          ? 'Master Fang'
+          : B && B.cfg.duel
+            ? 'Boss duel'
+            : 'Mini-boss'
     : 'Level ' + (li + 1);
   if (B) $('bossfill').style.width = Math.max(0, (B.hp / B.max) * 100) + '%';
   $('banner').hidden = !bn;
@@ -308,9 +310,16 @@ document.querySelectorAll('.chip').forEach(c =>
   c.addEventListener('click', () => {
     if (c.disabled) return;
     const i = +c.dataset.i;
+    if (i >= LEVELS.length) return;
     p = null;
     mode = 'title';
     startLevel(i);
+  }),
+);
+document.querySelectorAll('.wtab').forEach(t =>
+  t.addEventListener('click', () => {
+    tab = +t.dataset.w; // World 2 stays tappable when locked, so he can peek at it
+    chips();
   }),
 );
 $('goO').onclick = retry;
@@ -396,6 +405,13 @@ if (local && /[?&]test\b/.test(location.search))
     get bank() {
       return bank;
     },
+    get tab() {
+      return tab;
+    },
+    chips,
+    WORLD1,
+    startTrick: (...a) => startTrick(...a),
+    guise: (...a) => guise(...a),
     get wardrobe() {
       return wardrobe;
     },
@@ -413,6 +429,7 @@ if (local && /[?&]test\b/.test(location.search))
     BOSSES,
     PALS,
     MAD,
+    COPIES,
     PARTS,
     LOOKS,
     moverBox,
@@ -441,8 +458,9 @@ if (local && /[?&]test\b/.test(location.search))
   };
 /* For trying things on the iPad from this computer's server (http://<laptop-ip>:8000), never on the live site:
    ?mad=15 makes Play start Level 15's boss fight with the boss one hit from getting mad, ?fps shows the frame
-   rate at the top (and the lowest it got while a Nightfall was dark), and ?coins=600 fills the piggy bank to try
-   the shop (only this server's piggy bank: the live game's is kept separately by the browser). */
+   rate at the top (and the lowest it got while a Nightfall was dark), ?coins=600 fills the piggy bank to try the
+   shop, and ?unlock opens every level on the title screen (both only change this server's saved data: the browser
+   keeps the live game's separately). */
 const devHost = local || /^(10|192\.168)\./.test(location.hostname),
   madLevel = devHost ? +(/[?&]mad=(\d+)/.exec(location.search) || [])[1] : 0,
   devCoins = devHost ? (/[?&]coins=(\d+)/.exec(location.search) || [])[1] : undefined;
@@ -450,6 +468,7 @@ if (devCoins !== undefined)
   try {
     localStorage.setItem(BANK_KEY, String(Math.min(BANK_MAX, +devCoins))); // toTitle() below reads it
   } catch (e) {}
+if (devHost && /[?&]unlock\b/.test(location.search)) unlock(LEVELS.length - 1);
 if (madLevel >= 1 && madLevel <= LEVELS.length)
   $('goT').onclick = () => {
     p = null;

@@ -25,20 +25,6 @@ export const DODGES = {
     return t.zones.every(z => t.p.x + 29 < z.x - z.w / 2 || t.p.x + 5 > z.x + z.w / 2);
   },
 
-  /** log: jump up onto the arena's first log (x 80-210, 108px up) and stay there while the wave rolls under. */
-  log: () => {
-    const t = __t,
-      k = t.key;
-    t.respawnAt(150, 460);
-    t.p.inv = 0; // respawning makes him invincible for a moment
-    for (let i = 0; i < 3; i++) t.step();
-    window.press('J');
-    k.J = 1;
-    for (let i = 0; i < 40; i++) t.step();
-    k.J = 0;
-    return t.p.on && !!t.p.plat;
-  },
-
   /** duck: hold Sneak until the sweep has flown past. */
   duck: () => {
     const t = __t,
@@ -52,9 +38,9 @@ export const DODGES = {
   /** jump: a standing jump each time a roller, big wave or runner comes at Red Eye, when the part of it that hurts
       is `at` px from his body. `times`: how many jumps that should take (the Spike Ball: there and back; runners: one
       each). Done when he has landed after the last one and it has gone past him (the boss's move is over by then, or
-      soon after). It starts on open ground, at x (470 unless it says): where Red Eye starts a fight, a jump lands him on
-      the low log instead. Runners set off just in front of the boss, so they start further back (x 300, under the
-      high log, which a jump can't reach). */
+      soon after). It starts on open ground, at x (470 unless it says): against the Dragon Cobra, a jump
+      from where Red Eye starts lands him on the low log instead. Runners set off just in front of the boss, so they
+      start further back (x 300, under his high log, which a jump can't reach). */
   jump: ({ at, times, x = 470 }) => {
     const t = __t,
       k = t.key;

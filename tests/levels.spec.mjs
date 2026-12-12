@@ -117,9 +117,14 @@ test.describe('every level', () => {
     });
   }
 
-  test('boss arena: both logs can be reached', () => {
-    const m = analyseLevel(game.arena, prof, GY);
-    expect(m.unreachable).toEqual([]);
+  // The designer asked for the logs in the mini-boss fights to go (December 11, 2026).
+  test('boss arenas: no logs against a mini-boss, and both logs can be reached against the others', () => {
+    for (const { boss, name } of game.LEVELS) {
+      const { rider, final } = game.BOSSES[boss],
+        arena = game.arenas[boss];
+      expect(arena.plats.length, name).toBe(rider || final ? 2 : 0);
+      expect(analyseLevel(arena, prof, GY).unreachable, name).toEqual([]);
+    }
   });
 
   test('sign text fits on the sign boards', async ({ page }) => {

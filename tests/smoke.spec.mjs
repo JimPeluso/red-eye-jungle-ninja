@@ -172,7 +172,7 @@ test('the boss lunge is 10% faster on Level 1, and faster still on later levels'
   await openGame(page);
   // Dad, December 7, 2026: [wind-up, strike, wind-up once the boss is mad], in frames (it was 46, 16 and 32)
   const frames = await page.evaluate(() =>
-    [0, 11, 22].map(i => {
+    [0, 11, 22, 29].map(i => {
       __t.startLevel(i);
       __t.startBoss(__t.LEVELS[i].boss);
       const calm = __t.lungeFrames(__t.B);
@@ -184,6 +184,7 @@ test('the boss lunge is 10% faster on Level 1, and faster still on later levels'
     [41, 14, 29],
     [38, 13, 26],
     [35, 12, 24],
+    [32, 11, 22],
   ]);
   // and the real lunge on Level 1 takes that long: wind-up, strike, then stuck (when it can be hit)
   const took = await page.evaluate(() => {
