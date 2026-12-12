@@ -186,8 +186,8 @@ test('enemies have 30% more health: the sword beats a snake in the same hits, a 
   await only(2);
   expect(await slash(page, 1), 'a spitter is still there after one sword hit').toBe(true);
   expect(await slash(page, 1), 'and two beat it').toBe(false);
-  const max = await page.evaluate(() => [0, 5, 7].map(i => (__t.startBoss(i), __t.B.max)));
-  expect(max, 'Moss, Master Fang and the Spike King').toEqual([39, 104, 182]);
+  const max = await page.evaluate(() => [0, 5, 7, 31].map(i => (__t.startBoss(i), __t.B.max)));
+  expect(max, 'Moss, Master Fang, the Spike King and the Dragon Cobra').toEqual([39, 104, 182, 208]);
 });
 
 test('all five new snakes are placed in the levels', async ({ page }) => {

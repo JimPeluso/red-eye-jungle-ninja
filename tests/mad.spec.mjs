@@ -2,7 +2,7 @@
 // Moss (Vine Grab) gets the detailed tests; then every boss with a mad move gets the same checks, from the table at
 // the bottom: the banner, the warning, standing still gets hit, a real dodge (tests/dodges.mjs), and no free hit
 // afterwards (Dad's rule: the boss goes straight back to its place and can't be hit until its next attack).
-import { test, expect, openGame, tick, shot } from './helpers.mjs';
+import { test, expect, openGame, tick, run, shot } from './helpers.mjs';
 import { DODGES } from './dodges.mjs';
 
 /** Starts the fight with Moss (Level 1's boss) and lets the entrance finish. */
@@ -145,14 +145,14 @@ async function madBoss(page, n) {
 }
 
 // Every boss with a mad move, in level order, and the dodge a player would use (tests/dodges.mjs): walk to safe
-// ground, a log, duck, or jump it. A jump's `at` is the middle of the distances a standing jump clears it from:
-// Mud Wave 20-72px, Fire Wall 24-68px, Spike Ball 26-88px (there and back), Twister 26-72px, Rex Stomp 24-128px,
-// Thunder Clap 32-152px, Shadow Snakes 8-86px. Runners set off just in front of the boss, so their jumps start
+// ground, duck, or jump it. A jump's `at` is the middle of the distances a standing jump clears it from:
+// Tidal Wave 24-68px, Mud Wave 20-72px, Fire Wall 24-68px, Spike Ball 26-88px (there and back), Twister 26-72px, Rex Stomp 24-128px,
+// Thunder Clap 32-152px, Shadow Snakes 8-86px, Chocolate Wave 24-68px, Shark Attack 24-116px. Runners set off just in front of the boss, so their jumps start
 // further back (x 300).
 const MOVES = [
   [1, 'Moss', 'Vine Grab!', 'walk'],
   [2, 'Thunder', 'Lightning Call!', 'walk'],
-  [3, 'Tide', 'Tidal Wave!', 'log'],
+  [3, 'Tide', 'Tidal Wave!', 'jump', { at: 46, times: 1 }],
   [4, 'Ember', 'Fire Rain!', 'walk'],
   [5, 'Shadow', 'Cave-in!', 'walk'],
   [6, 'Venom', 'Poison Fog!', 'duck'],
@@ -173,9 +173,15 @@ const MOVES = [
   [21, 'Cyclone', 'Lightning Clouds!', 'walk'],
   [22, 'Toxic', 'Poison Gas!', 'duck'],
   [23, 'Spike King', 'Spike Ball!', 'jump', { at: 57, times: 2 }],
+  [24, 'Nova', 'Meteor Shower!', 'walk'],
+  [25, 'Sugar', 'Chocolate Wave!', 'jump', { at: 46, times: 1 }],
+  [26, 'Reef', 'Shark Attack!', 'jump', { at: 70, times: 2, x: 300 }],
+  [27, 'Fossil', 'Bone Spikes!', 'walk'],
+  [28, 'Barnacle', 'Cannonballs!', 'walk'],
+  [29, 'Stinger', 'Bee Swarm!', 'duck'],
 ];
 
-test('every mad move has a name, a tip, a part, a look and a sound, and is in the table below', async ({ page }) => {
+test('every mad move has a name, a tip, a part, a look and a sound, and is in the table above', async ({ page }) => {
   await openGame(page);
   const { problems, mad } = await page.evaluate(() => {
     const t = __t,
@@ -183,7 +189,7 @@ test('every mad move has a name, a tip, a part, a look and a sound, and is in th
       mad = [];
     t.LEVELS.forEach((L, i) => {
       const b = t.BOSSES[L.boss];
-      if (!b.mad) return;
+      if (!b.mad || t.MAD[b.mad]?.copies) return; // the Dragon Cobra's Copycat has its own tests, below
       mad.push([i + 1, b.name, t.MAD[b.mad]?.name]);
       const m = t.MAD[b.mad],
         part = m && t.PARTS[m.part];
@@ -233,6 +239,113 @@ for (const [n, boss, move, how, opts] of MOVES)
       expect(next).not.toBe('dazed');
     });
   });
+
+// The Dragon Cobra (Level 30): Copycat, a different boss's mad move each time, with his own Venom Rain in between.
+/** Starts the fight with the Dragon Cobra and brings him to half health. */
+async function madDragon(page) {
+  await openGame(page);
+  await page.evaluate(() => {
+    __t.startLevel(29);
+    __t.startBoss(__t.LEVELS[29].boss);
+  });
+  await run(page, 130);
+  await makeMad(page);
+  await tick(page, 1);
+}
+/** Makes the Dragon Cobra do a mad move now: `copy` (a name in MAD), or with none, his own Venom Rain. Red Eye
+    starts at x, on the ground and with full hearts. Returns [the move, the banner's three lines]. */
+const dragonMove = (page, { copy, x = 120 } = {}) =>
+  page.evaluate(
+    ({ copy, x }) => {
+      const t = __t,
+        text = id => document.getElementById(id).textContent;
+      for (let i = 0; i < 900 && (t.B.st === 'mad' || t.zones.length || t.waves.length || t.B.night); i++) {
+        t.p.inv = 5;
+        t.step();
+      }
+      t.snakes.length = t.spits.length = 0;
+      t.respawnAt(x, 460);
+      for (let i = 0; i < 3; i++) t.step(); // he lands
+      Object.assign(t.p, { inv: 0, hearts: 6 });
+      Object.assign(t.B, { st: 'idle', t: 1, madIn: 1, hx: 830, copied: !copy, deck: copy ? [copy] : [] });
+      t.step();
+      return [t.B.move, text('bnS'), text('bnB'), text('bnU')];
+    },
+    { copy, x },
+  );
+
+test('Copycat: the Dragon Cobra copies a different boss every time, with his own Venom Rain in between', async ({
+  page,
+}, testInfo) => {
+  await madDragon(page);
+  await expect(page.locator('#bnS')).toHaveText('Dragon Cobra is mad!');
+  await expect(page.locator('#bnB')).toHaveText('Copycat!');
+  const { seen, copies, problems } = await page.evaluate(() => {
+    const t = __t,
+      seen = [],
+      problems = [];
+    for (let i = 0; i < 2 * t.COPIES.length; i++) {
+      t.zones.length = t.waves.length = 0;
+      t.B.night = null;
+      Object.assign(t.B, { st: 'idle', t: 1, madIn: 1 });
+      t.step();
+      const m = t.MAD[t.B.move];
+      seen.push(t.B.move);
+      // the banner says which move it is this time, and how to dodge it
+      const banner = ['bnS', 'bnB', 'bnU'].map(id => document.getElementById(id).textContent);
+      const want = [i % 2 ? 'Dragon Cobra' : 'Dragon Cobra copies', m.name, m.tip];
+      if (String(banner) !== String(want)) problems.push(`${t.B.move}: ${banner}`);
+    }
+    return { seen, copies: t.COPIES, problems };
+  });
+  expect(problems).toEqual([]);
+  expect(
+    seen.filter((_, i) => i % 2),
+    'every second one is Venom Rain',
+  ).toEqual(copies.map(() => 'venomrain'));
+  const copied = seen.filter((_, i) => i % 2 === 0);
+  expect([...copied].sort(), 'every move once before any comes back').toEqual([...copies].sort());
+  expect(copied, 'in a mixed-up order').not.toEqual(copies);
+  // every other boss's move, except Goldscale's Coin Storm (the gold pot is his)
+  const names = await page.evaluate(() => __t.COPIES.map(k => __t.MAD[k].name));
+  expect(names.sort()).toEqual(
+    MOVES.map(m => m[2])
+      .filter(m => m !== 'Coin Storm!')
+      .sort(),
+  );
+  await dragonMove(page);
+  await tick(page, 62);
+  await shot(page, testInfo, 'mad-dragon-cobra-venom-rain');
+});
+
+// Every move he can copy is as fair as when its own boss does it, and so is Venom Rain. He's bigger and his fight is
+// faster, so this plays each one against him: the warning, standing still, and the same dodge.
+test('every move the Dragon Cobra does can be dodged, and warns for at least 0.75 s', async ({ page }) => {
+  await madDragon(page);
+  const own = [0, 'Dragon Cobra', 'Venom Rain!', 'walk'];
+  for (const [n, , move, how, opts] of [...MOVES, own]) {
+    if (move === 'Coin Storm!') continue;
+    await test.step(`${move} (${how})`, async () => {
+      const copy = n && (await page.evaluate(n => __t.BOSSES[__t.LEVELS[n - 1].boss].mad, n));
+      expect((await dragonMove(page, { copy }))[2]).toBe(move);
+      const hitAt = await page.evaluate(() => {
+        for (let f = 1; f < 400; f++) {
+          __t.step();
+          if (__t.p.hearts < 6) return f;
+        }
+        return null;
+      });
+      expect(hitAt, `${move} hits Red Eye standing still`).not.toBe(null);
+      expect(hitAt, `${move}: frames of warning`).toBeGreaterThanOrEqual(45);
+      await dragonMove(page, { copy });
+      expect(await page.evaluate(DODGES[how], opts), `${move}: the dodge (${how}) worked`).toBe(true);
+      const [seen, before, after] = await noFreeHit(page);
+      expect(await page.evaluate(() => __t.p.hearts), `${move}: no heart lost`).toBe(6);
+      expect(seen, `${move}: back to its place, then a pause`).toEqual(['recover', 'idle']);
+      expect(after, `${move}: no free hit`).toBe(before);
+    });
+  }
+});
 
 // Goldscale's Coin Storm (Level 19): the little coins go into the gold pot, which is paid out only when Goldscale is
 // beaten, at most 10 a fight (Dad's rule, so "Try again" and the move coming back can't be used to farm coins).
@@ -314,7 +427,7 @@ const nightAt = (page, { x = 120, y = 460, spot = false }) =>
       t.B.night = null;
       t.respawnAt(x, y);
       for (let i = 0; i < 3; i++) t.step(); // he lands
-      Object.assign(t.B, { st: 'idle', t: 1, madIn: 1 });
+      Object.assign(t.B, { st: 'idle', t: 1, madIn: 1, copied: false, deck: ['nightfall'] }); // (the Dragon Cobra copies it)
       t.step();
       if (t.B.st !== 'mad') return [null, []];
       if (spot) t.respawnAt(t.B.night.spots[0] - 17, 460);
@@ -348,7 +461,8 @@ test('Nightfall: the dark falls and lifts gently, the fireflies lead away from R
   expect(Math.max(...jumps), 'no flash: at most 1/30 darker or lighter a frame').toBeLessThanOrEqual(1 / 30 + 1e-9);
   expect(dark.at(-1), 'and it lifts again').toBeLessThan(0.05);
 
-  // the thorns reach the high log (168px up), so the light is the way to dodge
+  // the thorns reach the high log (168px up; only the Dragon Cobra's fight has logs), so the light is the way to dodge
+  await madDragon(page);
   const [onLog] = await nightAt(page, { x: 300, y: 292 });
   expect(onLog, 'the high log is not safe').toBe(1);
 });

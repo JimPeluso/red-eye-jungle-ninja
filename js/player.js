@@ -222,6 +222,7 @@ const fmt = f => {
   const t = Math.floor(f / 60);
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
 };
+const finalBoss = () => BOSSES.find(b => b.final);
 function levelClear() {
   sfx.win();
   unlock(li + 1);
@@ -232,16 +233,16 @@ function levelClear() {
   $('wS').textContent = p.sneaks;
   $('wT').textContent = fmt(p.lt);
   $('wP').textContent = last
-    ? 'The Spike King is waiting. Final battle!'
+    ? finalBoss().name + ' is waiting. Final battle!'
     : 'Next up: Level ' + (li + 2) + ', ' + LEVELS[li + 1].name + '.';
   const g = $('goW');
-  g.textContent = last ? 'Face the Spike King' : 'Next level';
+  g.textContent = last ? 'Face the final boss' : 'Next level';
   g.classList.toggle('purple', last);
   go('win');
   saveGame({ next: true });
 }
 function nextFromWin() {
-  if (li >= LEVELS.length - 1) startBoss(BOSSES.findIndex(b => b.final));
+  if (li >= LEVELS.length - 1) startBoss(BOSSES.indexOf(finalBoss()));
   else startLevel(li + 1);
 }
 function champ() {

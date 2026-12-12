@@ -79,7 +79,7 @@ test('Master Fang flies off his cobra, then the win screen', async ({ page }, te
 });
 
 test('the final boss gets extra fireworks in the sky, then the champion screen', async ({ page }, testInfo) => {
-  await beatBoss(page, 23); // the Spike King
+  await beatBoss(page, 30); // the Dragon Cobra
   await stepUntil(page, { gone: true });
   const sparks = await page.evaluate(() => {
     let most = 0;

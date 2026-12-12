@@ -1,0 +1,663 @@
+/* The scenery of Levels 24 to 30: outer space, candy land, under the sea, dinosaurs, pirates, honey and dragons. */
+'use strict';
+/* WORLDS, by the name in a palette's `world` (palettes.js). render() draws, from back to front:
+   - sky(): things in the sky, right after the sun,
+   - far(): things standing on the furthest hills,
+   - back(it, x) and front(it, x): the two rows of "trees" (TB and TC in scenery.js: x, width w, top),
+   - top(it, x) and hang(it, x): what hangs down over the top edge, in front of everything (or nothing).
+   Every other world is the jungle: trees, leaves and vines. For the iPad: no gradients and no shadows here. */
+const JUNGLE_WORLD = { back: treeB, front: treeC, top: canopy, hang: vine };
+const WORLDS = {
+  space: { sky: spaceSky, back: spaceRock, front: alienPlant },
+  candy: { sky: puffyClouds, back: lollipopTree, front: candyTree, top: canopy, hang: vine },
+  sea: { sky: seaLife, back: coralFan, front: kelp },
+  dino: { sky: volcano, back: fernTree, front: dinoThing },
+  pirate: { sky: puffyClouds, far: pirateShip, back: farPalm, front: palmTree },
+  hive: { sky: honeycombSky, back: honeyBlob, front: honeyTower, top: honeyDrip, hang: honeyString },
+  dragon: { sky: embers, back: rockSpike, front: dragonRock, top: stalactite, hang: chain },
+};
+
+/** Where thing number i of a row that repeats every `gap` px is on the screen, scrolling at speed f. */
+const drift = (i, gap, f, move = 0) => {
+  const W = viewW + 2 * gap;
+  return ((((i * gap * 1.37 - cam * f + move) % W) + W) % W) - gap;
+};
+
+/* ---------- Outer Space ---------- */
+function spaceSky() {
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 70; i++) {
+    const x = (((hh(i) * 1500 - cam * 0.03) % (viewW + 20)) + viewW + 20) % (viewW + 20);
+    ctx.globalAlpha = 0.45 + 0.5 * hh(i + 200);
+    circle(x, TOP + hh(i + 90) * (430 - TOP), 0.8 + hh(i + 40) * 1.6);
+  }
+  ctx.globalAlpha = 1;
+  // a planet with a ring, then a little moon
+  const px = viewW * 0.26 - cam * 0.012,
+    py = 130;
+  ctx.fillStyle = '#e0684a';
+  circle(px, py, 46);
+  ctx.fillStyle = '#f29a62';
+  ell(px - 5, py - 16, 38, 8);
+  ell(px + 2, py + 12, 42, 7);
+  ctx.strokeStyle = '#ffe0a8';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.ellipse(px, py, 80, 17, -0.3, -0.35, Math.PI + 0.35); // only the half in front
+  ctx.stroke();
+  const mx = viewW * 0.84 - cam * 0.02;
+  ctx.fillStyle = '#b8c8e8';
+  circle(mx, 84, 24);
+  ctx.fillStyle = '#93a4ca';
+  circle(mx - 8, 78, 6);
+  circle(mx + 8, 92, 4.5);
+  circle(mx + 6, 74, 3);
+}
+function spaceRock(it, x) {
+  const top = it.top + 90,
+    w = it.w * 3.6;
+  ctx.fillStyle = PAL.tB;
+  ctx.beginPath();
+  ctx.moveTo(x - w, 410);
+  ctx.lineTo(x - w * 0.45, top + 40);
+  ctx.lineTo(x - w * 0.1, top);
+  ctx.lineTo(x + w * 0.35, top + 56);
+  ctx.lineTo(x + w, 410);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(200,180,255,.12)';
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.1, top);
+  ctx.lineTo(x - w * 0.45, top + 40);
+  ctx.lineTo(x - w * 0.7, 410);
+  ctx.lineTo(x - w * 0.2, 410);
+  ctx.fill();
+}
+/** A tall alien plant: a curly stalk with glowing bulbs. */
+function alienPlant(it, x) {
+  const c = PAL.tC,
+    top = it.top + 70,
+    sway = Math.sin(T * 0.015 + it.x) * 5;
+  ctx.strokeStyle = c[3];
+  ctx.lineWidth = it.w * 0.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, 446);
+  ctx.quadraticCurveTo(x - 34, (top + 440) / 2, x + sway, top);
+  ctx.stroke();
+  ctx.lineWidth = 6;
+  for (const [dy, s] of [
+    [0.35, 1],
+    [0.6, -1],
+  ]) {
+    const y = top + (440 - top) * dy,
+      ex = x - 14 + s * 52 + sway * 0.6;
+    ctx.beginPath();
+    ctx.moveTo(x - 16, y + 16);
+    ctx.quadraticCurveTo(x + s * 30, y + 18, ex, y - 12);
+    ctx.stroke();
+    bulb(ex, y - 18, 13);
+  }
+  bulb(x + sway, top - 8, 27);
+}
+function bulb(x, y, r) {
+  const c = PAL.tC;
+  ctx.fillStyle = 'rgba(138,255,216,.16)';
+  circle(x, y, r * 1.6);
+  ctx.fillStyle = c[0];
+  circle(x, y, r);
+  ctx.fillStyle = c[1];
+  circle(x - r * 0.1, y - r * 0.1, r * 0.78);
+  ctx.fillStyle = c[2];
+  circle(x - r * 0.28, y - r * 0.3, r * 0.34);
+}
+
+/* ---------- Candy Land ---------- */
+function puffyClouds() {
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  for (let i = 0; i < 4; i++) {
+    const x = drift(i, 260, 0.05, T * 0.08),
+      y = 70 + hh(i + 3) * 90;
+    circle(x, y, 24);
+    circle(x + 28, y - 8, 30);
+    circle(x + 58, y, 22);
+    rr(x - 22, y, 100, 22, 11);
+  }
+}
+/** A round sweet with a swirl of stripes, in colours a and b. */
+function swirl(x, y, r, a, b, turn) {
+  ctx.fillStyle = a;
+  circle(x, y, r);
+  ctx.fillStyle = b;
+  for (let i = 0; i < 4; i++) {
+    const t = turn + i * 1.5708,
+      e = t + 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(
+      x + Math.cos(t - 0.5) * r * 0.6,
+      y + Math.sin(t - 0.5) * r * 0.6,
+      x + Math.cos(t) * r,
+      y + Math.sin(t) * r,
+    );
+    ctx.arc(x, y, r, t, e);
+    ctx.quadraticCurveTo(x + Math.cos(e - 0.5) * r * 0.6, y + Math.sin(e - 0.5) * r * 0.6, x, y);
+    ctx.fill();
+  }
+}
+function lollipopTree(it, x) {
+  ctx.fillStyle = '#fff6fa';
+  ctx.fillRect(x - 4, it.top + 50, 8, 360 - it.top);
+  swirl(x, it.top + 50, 30 + it.w, '#f7a8cc', '#ffd9e9', it.x);
+}
+/** Big lollipops, and candy canes in between. */
+function candyTree(it, x) {
+  const i = TC.indexOf(it);
+  if (i % 2) {
+    const top = it.top + 80;
+    for (const [c, dash] of [
+      ['#ffffff', []],
+      ['#e8305f', [16, 16]],
+    ]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 22;
+      ctx.lineCap = dash.length ? 'butt' : 'round';
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(x, 440);
+      ctx.lineTo(x, top);
+      ctx.arc(x + 34, top, 34, Math.PI, Math.PI * 2 + 0.2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    return;
+  }
+  const cols = i ? ['#7ad0ff', '#ffffff'] : ['#ff6fa6', '#fff2a8'];
+  ctx.fillStyle = '#fffafc';
+  ctx.fillRect(x - 6, it.top + 40, 12, 400 - it.top);
+  ctx.fillStyle = 'rgba(180,60,110,.15)';
+  ctx.fillRect(x, it.top + 40, 6, 400 - it.top);
+  ctx.fillStyle = 'rgba(160,40,90,.35)';
+  circle(x, it.top + 40, 59);
+  swirl(x, it.top + 40, 55, cols[0], cols[1], it.x);
+}
+
+/* ---------- Under the Sea ---------- */
+function seaLife() {
+  // fish, swimming both ways
+  for (let i = 0; i < 6; i++) {
+    const d = i % 2 ? 1 : -1,
+      x = drift(i, 190, 0.08, T * d * (0.4 + hh(i) * 0.5)),
+      y = 90 + hh(i + 20) * 190 + Math.sin(T * 0.03 + i) * 8,
+      s = 0.7 + hh(i + 7) * 0.6,
+      c = ['#ffb347', '#ff7f6a', '#ffe06a'][i % 3];
+    ctx.fillStyle = c;
+    ell(x, y, 17 * s, 10 * s);
+    ctx.beginPath();
+    ctx.moveTo(x - d * 13 * s, y);
+    ctx.lineTo(x - d * 27 * s, y - 10 * s);
+    ctx.lineTo(x - d * 27 * s, y + 10 * s);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
+    ctx.fillRect(x - 3 * s, y - 8 * s, 4 * s, 16 * s);
+    ctx.fillStyle = '#0c2a44';
+    circle(x + d * 10 * s, y - 2 * s, 2 * s);
+  }
+  // bubbles on their way up
+  ctx.strokeStyle = 'rgba(230,250,255,.65)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 14; i++) {
+    const y = 430 - ((T * (0.6 + hh(i) * 0.7) + hh(i + 50) * 500) % (450 - TOP)),
+      x = drift(i, 90, 0.2) + Math.sin(y * 0.03 + i) * 8;
+    ctx.beginPath();
+    ctx.arc(x, y, 3 + hh(i + 9) * 5, 0, 6.2832);
+    ctx.stroke();
+  }
+}
+/** A branch of coral: it forks `n` times. */
+function coralBranch(x, y, len, a, n) {
+  const ex = x + Math.cos(a) * len,
+    ey = y + Math.sin(a) * len;
+  ctx.moveTo(x, y);
+  ctx.lineTo(ex, ey);
+  if (n > 0) {
+    coralBranch(ex, ey, len * 0.72, a - 0.45, n - 1);
+    coralBranch(ex, ey, len * 0.72, a + 0.4, n - 1);
+  }
+}
+function coralFan(it, x) {
+  ctx.strokeStyle = TB.indexOf(it) % 2 ? '#b0578a' : '#3a8fae';
+  ctx.lineWidth = it.w * 0.62;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  coralBranch(x, 405, 52 + (230 - it.top) * 0.4, -1.5708, 3);
+  ctx.stroke();
+}
+/** Tall waving seaweed, and coral in between. */
+function kelp(it, x) {
+  const c = PAL.tC,
+    i = TC.indexOf(it);
+  if (i === 2) {
+    for (const [col, lw] of [
+      ['#a83050', 20],
+      ['#ff6f7f', 13],
+    ]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      coralBranch(x, 440, 70, -1.5708, 2);
+      ctx.stroke();
+    }
+    return;
+  }
+  for (const [dx, h, col] of [
+    [-26, 0.72, c[0]],
+    [24, 0.84, c[1]],
+    [0, 1, c[0]],
+  ]) {
+    const len = (440 - it.top) * h,
+      at = k => x + dx + Math.sin(k * 5 + T * 0.025 + it.x) * 15 * k;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let k = 0; k <= 1.001; k += 0.1) ctx.lineTo(at(k), 444 - len * k);
+    ctx.stroke();
+    ctx.fillStyle = col === c[0] ? c[1] : c[2];
+    for (let k = 0.15; k < 1; k += 0.14) {
+      const s = Math.round(k * 50) % 2 ? 1 : -1;
+      ctx.beginPath();
+      ctx.ellipse(at(k) + s * 13, 440 - len * k, 14, 6, s * -0.5, 0, 6.2832);
+      ctx.fill();
+    }
+  }
+}
+
+/* ---------- Dinosaur Valley ---------- */
+function volcano() {
+  const x = viewW * 0.3 - cam * 0.025;
+  for (let i = 0; i < 4; i++) {
+    const f = (T / 400 + i / 4) % 1;
+    ctx.fillStyle = `rgba(90,60,80,${(0.4 * (1 - f)).toFixed(3)})`;
+    circle(x + f * 60, 112 - f * 90, 18 + f * 34);
+  }
+  ctx.fillStyle = '#7a4a52';
+  ctx.beginPath();
+  ctx.moveTo(x - 190, 340);
+  ctx.quadraticCurveTo(x - 60, 270, x - 36, 120);
+  ctx.lineTo(x + 36, 120);
+  ctx.quadraticCurveTo(x + 60, 270, x + 190, 340);
+  ctx.fill();
+  ctx.fillStyle = '#ff8a3a';
+  ell(x, 120, 36, 8);
+  ctx.beginPath();
+  ctx.moveTo(x - 16, 122);
+  ctx.quadraticCurveTo(x - 20, 180, x - 34, 222);
+  ctx.quadraticCurveTo(x - 14, 190, x - 2, 124);
+  ctx.moveTo(x + 8, 122);
+  ctx.quadraticCurveTo(x + 16, 160, x + 12, 190);
+  ctx.quadraticCurveTo(x + 26, 160, x + 22, 122);
+  ctx.fill();
+  // pterodactyls gliding past
+  ctx.fillStyle = '#5a3a4a';
+  for (let i = 0; i < 2; i++) {
+    const px = drift(i, 420, 0.05, T * 0.5),
+      py = 80 + i * 60 + Math.sin(T * 0.03 + i) * 10,
+      f = Math.sin(T * 0.1 + i * 2) * 12;
+    ctx.beginPath();
+    ctx.moveTo(px + 26, py - 2);
+    ctx.lineTo(px + 6, py + 5);
+    ctx.lineTo(px - 14, py - 14 - f);
+    ctx.lineTo(px - 10, py + 4);
+    ctx.lineTo(px - 24, py + 6);
+    ctx.lineTo(px - 4, py - 4);
+    ctx.lineTo(px + 8, py - 16 - f);
+    ctx.lineTo(px + 10, py - 4);
+    ctx.fill();
+  }
+}
+/** Leaves fanning out from (x, y), each r long: n of them, drooping. */
+function fronds(x, y, r, n, c1, c2) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI + (Math.PI * (i + 0.5)) / n,
+      ex = x + Math.cos(a) * r,
+      ey = y + Math.sin(a) * r * 0.5 + r * 0.34 * Math.abs(Math.cos(a)) + Math.sin(T * 0.02 + i) * 3;
+    ctx.fillStyle = i % 2 ? c1 : c2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.95 - 10, ex, ey);
+    ctx.quadraticCurveTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5 + 8, x, y);
+    ctx.fill();
+  }
+}
+function fernTree(it, x) {
+  ctx.fillStyle = PAL.tB;
+  ctx.fillRect(x - it.w / 2, it.top + 30, it.w, 380 - it.top);
+  fronds(x, it.top + 34, 74, 7, PAL.tB, '#8f9c60');
+}
+/** Giant ferns, and the ribs and skull of a dinosaur in between. */
+function dinoThing(it, x) {
+  const c = PAL.tC;
+  if (TC.indexOf(it) === 2) {
+    for (const [col, lw] of [
+      ['#8a7a5a', 15],
+      ['#f3ead0', 9],
+    ]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        const rx = x - 60 + i * 34,
+          h = 120 - Math.abs(i - 2) * 18;
+        ctx.moveTo(rx, 444);
+        ctx.quadraticCurveTo(rx - 34, 444 - h * 0.8, rx + 14, 444 - h);
+      }
+      ctx.moveTo(x - 70, 350);
+      ctx.quadraticCurveTo(x, 306, x + 104, 350);
+      ctx.stroke();
+    }
+    return;
+  }
+  ctx.strokeStyle = c[0];
+  ctx.lineWidth = it.w;
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  ctx.moveTo(x - 8, 444);
+  ctx.quadraticCurveTo(x - 16, 330, x, it.top + 40);
+  ctx.stroke();
+  ctx.strokeStyle = c[3];
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let y = it.top + 70; y < 430; y += 24) {
+    ctx.moveTo(x - it.w / 2 - 6, y);
+    ctx.lineTo(x + it.w / 2 - 6, y + 5);
+  }
+  ctx.stroke();
+  fronds(x, it.top + 44, 118, 9, c[1], c[2]);
+}
+
+/* ---------- Pirate Cove ---------- */
+function pirateShip() {
+  const x = drift(1, 420, 0.07, T * 0.12),
+    y = 306 + Math.sin(T * 0.025) * 4;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.sin(T * 0.018) * 0.03);
+  ctx.fillStyle = '#5a3a22';
+  ctx.fillRect(-32, -118, 6, 124);
+  ctx.fillRect(22, -136, 6, 142);
+  ctx.fillStyle = '#fff6e4';
+  for (const [sx, sy, w, h] of [
+    [-29, -106, 44, 40],
+    [-29, -60, 56, 44],
+    [25, -122, 50, 46],
+    [25, -70, 62, 52],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(sx - w / 2, sy);
+    ctx.lineTo(sx + w / 2, sy);
+    ctx.quadraticCurveTo(sx + w / 2 + 9, sy + h / 2, sx + w / 2, sy + h);
+    ctx.lineTo(sx - w / 2, sy + h);
+    ctx.quadraticCurveTo(sx - w / 2 + 9, sy + h / 2, sx - w / 2, sy);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#1a1418'; // the flag
+  ctx.fillRect(28, -156, 34, 22);
+  ctx.fillRect(22, -156, 6, 24);
+  ctx.fillStyle = '#ffffff';
+  circle(45, -147, 5);
+  ctx.fillRect(42, -143, 6, 4);
+  ctx.fillStyle = '#7a4a28';
+  ctx.beginPath();
+  ctx.moveTo(-84, -14);
+  ctx.lineTo(84, -20);
+  ctx.quadraticCurveTo(72, 30, 46, 34);
+  ctx.lineTo(-50, 34);
+  ctx.quadraticCurveTo(-76, 26, -84, -14);
+  ctx.fill();
+  ctx.fillStyle = '#ffd24a';
+  ctx.fillRect(-80, -8, 158, 5);
+  ctx.fillStyle = '#2a1810';
+  for (let i = 0; i < 4; i++) circle(-48 + i * 32, 9, 5);
+  ctx.restore();
+}
+function palm(x, top, w, lean, r, c) {
+  ctx.strokeStyle = c[0];
+  ctx.lineWidth = w;
+  ctx.lineCap = 'butt';
+  ctx.beginPath();
+  ctx.moveTo(x - lean, 444);
+  ctx.quadraticCurveTo(x - lean, (top + 444) / 2, x, top);
+  ctx.stroke();
+  fronds(x, top, r, 8, c[1], c[2]);
+}
+function farPalm(it, x) {
+  if (TB.indexOf(it) % 2) return; // leave room to see the ship
+  palm(x, it.top + 90, it.w * 0.6, 18, 52, ['#b08a58', '#5fb87a', '#7fcf8c']);
+}
+function palmTree(it, x) {
+  const c = PAL.tC,
+    i = TC.indexOf(it);
+  palm(x, it.top + 60, it.w * 0.7, i % 2 ? -34 : 34, 108, c);
+  ctx.fillStyle = '#6a3f1c'; // coconuts
+  circle(x - 9, it.top + 68, 8);
+  circle(x + 8, it.top + 70, 8);
+  if (i === 1) {
+    // a treasure chest under it, full of gold
+    ctx.fillStyle = '#ffd24a';
+    ell(x + 90, 402, 30, 12);
+    ctx.fillStyle = '#7a4a28';
+    rr(x + 56, 402, 68, 40, 5);
+    ctx.fillStyle = '#5a3218';
+    ctx.fillRect(x + 56, 414, 68, 5);
+    ctx.fillStyle = '#ffd24a';
+    rr(x + 83, 409, 14, 14, 3);
+  }
+}
+
+/* ---------- The Honey Hive ---------- */
+function hexPath(x, y, r) {
+  for (let i = 0; i <= 6; i++) {
+    const a = (i * Math.PI) / 3 + Math.PI / 6;
+    if (i) ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    else ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+}
+function honeycombSky() {
+  const r = 34,
+    w = r * Math.sqrt(3),
+    off = (cam * 0.04) % w;
+  ctx.strokeStyle = 'rgba(140,74,6,.3)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  for (let j = 0, y = TOP; y < 330; j++, y += r * 1.5)
+    for (let x = -off - w + (j % 2 ? w / 2 : 0); x < viewW + w; x += w) hexPath(x, y, r);
+  ctx.stroke();
+  // bees flying about
+  for (let i = 0; i < 5; i++) {
+    const x = drift(i, 220, 0.1, -T * (0.8 + hh(i))),
+      y = 110 + hh(i + 4) * 170 + Math.sin(T * 0.06 + i * 2) * 16;
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ell(x + 2, y - 9, 5, 6 + 2 * Math.sin(T * 0.9 + i));
+    ctx.fillStyle = '#2a1a04';
+    ell(x, y, 12, 8);
+    ctx.fillStyle = '#ffd02a';
+    ctx.fillRect(x - 5, y - 7, 4, 14);
+    ctx.fillRect(x + 3, y - 7, 4, 14);
+  }
+}
+function honeyBlob(it, x) {
+  ctx.fillStyle = PAL.tB;
+  ell(x, 410, 40 + it.w * 2, 410 - it.top - 40);
+  ctx.fillStyle = 'rgba(255,225,130,.25)';
+  for (const [dx, dy] of [
+    [-14, 0],
+    [14, 0],
+    [0, 26],
+    [0, -26],
+    [28, 26],
+  ]) {
+    ctx.beginPath();
+    hexPath(x + dx, (it.top + 450) / 2 + dy, 13);
+    ctx.fill();
+  }
+}
+/** A stripy beehive on a stand of honeycomb, with a door. */
+function honeyTower(it, x) {
+  const c = PAL.tC,
+    top = it.top + 50,
+    n = 6,
+    h = (446 - top) / n;
+  for (let i = 0; i < n; i++) {
+    const r = 34 + 46 * Math.sin(((i + 1.2) / (n + 1)) * Math.PI * 0.78);
+    ctx.fillStyle = c[3];
+    rr(x - r - 3, top + i * h - 3, 2 * r + 6, h + 6, h / 2);
+    ctx.fillStyle = i % 2 ? c[1] : c[2];
+    rr(x - r, top + i * h, 2 * r, h, h / 2);
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    rr(x - r * 0.8, top + i * h + h * 0.2, r * 0.7, h * 0.16, 3);
+  }
+  ctx.fillStyle = '#3a1f04';
+  ell(x, top + h * 3.5, 19, 24);
+}
+function honeyDrip(it, x) {
+  ctx.fillStyle = PAL.can[1];
+  circle(x, TOP - 10, it.r);
+  ctx.fillStyle = PAL.can[0];
+  const l = it.r * 0.9 + Math.sin(T * 0.02 + it.x) * 5;
+  rr(x - 9, TOP - 20, 18, l + 20, 9);
+  rr(x + 13, TOP - 20, 12, l * 0.6 + 20, 6);
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ell(x - 3, TOP + l * 0.5, 2, l * 0.2);
+}
+function honeyString(it, x) {
+  const y0 = TOP - 4,
+    L = it.len + Math.sin(T * 0.015 + it.ph) * 12;
+  ctx.fillStyle = PAL.vine[0];
+  ctx.beginPath();
+  ctx.moveTo(x - 10, y0);
+  ctx.quadraticCurveTo(x - 2, y0 + L * 0.3, x - 2.5, y0 + L);
+  ctx.lineTo(x + 2.5, y0 + L);
+  ctx.quadraticCurveTo(x + 2, y0 + L * 0.3, x + 10, y0);
+  ctx.fill();
+  ell(x, y0 + L, 7, 10);
+  ctx.fillStyle = PAL.vine[1];
+  ell(x - 2, y0 + L, 3, 5);
+}
+
+/* ---------- The Dragon's Lair ---------- */
+function embers() {
+  // a dragon flying far away, in front of the glow
+  const x = drift(0, 460, 0.04, -T * 0.5),
+    y = 120 + Math.sin(T * 0.02) * 22,
+    f = Math.sin(T * 0.09) * 26;
+  ctx.fillStyle = '#1c060c';
+  ctx.beginPath();
+  ctx.moveTo(x - 60, y - 8); // its head
+  ctx.lineTo(x - 42, y - 16);
+  ctx.quadraticCurveTo(x - 24, y - 4, x - 12, y - 7);
+  ctx.lineTo(x - 2, y - 46 - f); // one wing
+  ctx.quadraticCurveTo(x + 18, y - 36 - f, x + 46, y - 34 - f * 0.8);
+  ctx.quadraticCurveTo(x + 26, y - 18, x + 20, y - 4);
+  ctx.quadraticCurveTo(x + 48, y + 2, x + 80, y - 10); // its tail
+  ctx.quadraticCurveTo(x + 46, y + 16, x + 8, y + 12);
+  ctx.quadraticCurveTo(x - 26, y + 12, x - 44, y - 4);
+  ctx.fill();
+  for (let i = 0; i < 26; i++) {
+    const up = (T * (0.5 + hh(i)) + hh(i + 30) * 460) % (450 - TOP),
+      ey = 440 - up;
+    ctx.fillStyle = i % 3 ? 'rgba(255,150,60,.8)' : 'rgba(255,220,120,.9)';
+    circle(drift(i, 60, 0.15) + Math.sin(ey * 0.03 + i) * 12, ey, 1.2 + hh(i + 60) * 2);
+  }
+}
+function spire(x, top, w, base) {
+  ctx.beginPath();
+  ctx.moveTo(x - w, base);
+  ctx.quadraticCurveTo(x - w * 0.35, (top + base) / 2, x + w * 0.1, top);
+  ctx.quadraticCurveTo(x + w * 0.3, (top + base) / 2, x + w, base);
+  ctx.fill();
+}
+function rockSpike(it, x) {
+  ctx.fillStyle = PAL.tB;
+  spire(x, it.top + 20, it.w * 3.4, 410);
+  spire(x + 34, it.top + 90, it.w * 2.4, 410);
+}
+/** Pointed black rocks with glowing cracks, and a nest of dragon eggs. */
+function dragonRock(it, x) {
+  const c = PAL.tC;
+  if (TC.indexOf(it) === 2) {
+    for (const [dx, s, col] of [
+      [-44, 0.85, '#3a7a5a'],
+      [42, 0.9, '#7a4a9a'],
+      [0, 1.1, '#c2452e'],
+    ]) {
+      ctx.fillStyle = c[3];
+      ell(x + dx, 406, 30 * s, 40 * s);
+      ctx.fillStyle = col;
+      ell(x + dx, 406, 26 * s, 36 * s);
+      ctx.fillStyle = 'rgba(255,235,200,.35)';
+      for (const [sx, sy] of [
+        [-9, -16],
+        [7, -6],
+        [-5, 6],
+        [10, -22],
+      ])
+        ell(x + dx + sx * s, 406 + sy * s, 4.5 * s, 5.5 * s);
+    }
+    ctx.strokeStyle = '#5a3a28';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) {
+      ctx.moveTo(x - 86 + i * 24, 438);
+      ctx.lineTo(x - 56 + i * 24, 424 + (i % 2) * 12);
+    }
+    ctx.stroke();
+    return;
+  }
+  ctx.fillStyle = c[0];
+  spire(x + 46, it.top + 130, 44, 446);
+  ctx.fillStyle = c[1];
+  spire(x, it.top + 20, 62, 446);
+  ctx.fillStyle = c[2];
+  ctx.beginPath();
+  ctx.moveTo(x + 6, it.top + 20);
+  ctx.quadraticCurveTo(x - 12, (it.top + 466) / 2, x - 40, 446);
+  ctx.lineTo(x - 20, 446);
+  ctx.quadraticCurveTo(x - 4, (it.top + 466) / 2, x + 6, it.top + 20);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,130,50,.75)'; // lava in the cracks
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x + 8, it.top + 150);
+  ctx.lineTo(x - 2, it.top + 185);
+  ctx.lineTo(x + 12, it.top + 210);
+  ctx.lineTo(x + 2, it.top + 250);
+  ctx.stroke();
+}
+function stalactite(it, x) {
+  ctx.fillStyle = PAL.can[0];
+  ctx.beginPath();
+  ctx.moveTo(x - 6, TOP - 6);
+  ctx.lineTo(x + 18, TOP + it.r * 1.5);
+  ctx.lineTo(x + 40, TOP - 6);
+  ctx.fill();
+  ctx.fillStyle = PAL.can[1];
+  ctx.beginPath();
+  ctx.moveTo(x - 28, TOP - 6);
+  ctx.lineTo(x, TOP + it.r * 1.15);
+  ctx.lineTo(x + 28, TOP - 6);
+  ctx.fill();
+}
+function chain(it, x) {
+  ctx.strokeStyle = PAL.vine[0];
+  ctx.lineWidth = 4;
+  const sw = Math.sin(T * 0.015 + it.ph) * 5;
+  for (let y = 0; y < it.len; y += 15) {
+    ctx.beginPath();
+    ctx.ellipse(x + (sw * y) / it.len, TOP + y, (y / 15) % 2 ? 2 : 6, 9, 0, 0, 6.2832);
+    ctx.stroke();
+  }
+}

@@ -4,7 +4,7 @@
 
 **▶ Play: <https://jimpeluso.github.io/red-eye-jungle-ninja/>**
 
-Red Eye is a jungle ninja with a red headband and a Thunder Blade. Run, jump, sneak and fight your way through **23 levels** of snakes. Every level ends with a giant cobra boss. **Master Fang** rides his spiked cobra on Level 10, and the **Spike King** waits on Level 23.
+Red Eye is a jungle ninja with a red headband and a Thunder Blade. Run, jump, sneak and fight your way through **30 levels** of snakes, from the jungle floor to outer space, Candy Land and a dragon's lair. Every level ends with a giant cobra boss. **Master Fang** rides his spiked cobra on Level 10, the **Spike King** waits on Level 23, and the **Dragon Cobra** is the final boss on Level 30.
 
 Designed by a young game designer and built together with Claude.
 
@@ -62,7 +62,7 @@ When a boss gets mad (half health), it has its own special move. Watch for the w
 
 - **Moss: Vine Grab.** Step off the rustling leaves.
 - **Thunder: Lightning Call.** Get out of the glowing circles.
-- **Tide: Tidal Wave.** Jump over the wave, or hop on a log.
+- **Tide: Tidal Wave.** Jump over the wave!
 - **Ember: Fire Rain.** Stay out of the shadows.
 - **Shadow: Cave-in.** Stay out of the shadows (there are more of them).
 - **Venom: Poison Fog.** Duck! The cloud floats over your head.
@@ -83,6 +83,13 @@ When a boss gets mad (half health), it has its own special move. Watch for the w
 - **Cyclone: Lightning Clouds.** Get out from under the storm clouds.
 - **Toxic: Poison Gas.** Duck!
 - **Spike King: Spike Ball.** Jump over it, and again when it bounces back.
+- **Nova: Meteor Shower.** Stay out of the shadows!
+- **Sugar: Chocolate Wave.** Jump it!
+- **Reef: Shark Attack.** Jump both sharks!
+- **Fossil: Bone Spikes.** Step off the cracks before the giant bones shoot up.
+- **Barnacle: Cannonballs.** Stay out of the shadows!
+- **Stinger: Bee Swarm.** Duck! The bees fly over your head.
+- **Dragon Cobra: Copycat.** He steals a different boss's move every time! Read the name on the screen, then dodge it just like you did before. In between, he does his own move, **Venom Rain:** stay out of the shadows.
 
 A mad move never gives you a free hit: the boss goes right back to fighting. Dodge it, then wait for your chance. And when you beat a boss, watch it pop into fireworks.
 
