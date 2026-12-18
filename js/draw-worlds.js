@@ -16,6 +16,11 @@ const WORLDS = {
   hive: { sky: honeycombSky, back: honeyBlob, front: honeyTower, top: honeyDrip, hang: honeyString },
   dragon: { sky: embers, back: rockSpike, front: dragonRock, top: stalactite, hang: chain },
   city: { sky: citySky, far: cityFar, back: cityTower, front: cityLanterns },
+  // Ninja City, Levels 32 to 35: a festival street, the sewers, smoky rooftops and the tallest tower
+  lantern: { sky: festivalSky, far: cityFar, back: cityTower, front: cityLanterns },
+  sewer: { sky: sewerSky, far: sewerArches, back: sewerPipe, front: sewerValve },
+  smoke: { sky: smokeSky, far: smokeRoofs, back: smokeStack, front: chimneyPuffs },
+  moon: { sky: moonSky, far: moonSpires, back: cityTower, front: moonBanner },
 };
 
 /** Where thing number i of a row that repeats every `gap` px is on the screen, scrolling at speed f. */
@@ -789,6 +794,8 @@ function cityLanterns(it, x) {
 }
 /** The gap between two rooftops: dark, with the far lights of the city twinkling at the bottom. */
 function cityGap(a, b) {
+  if (PAL.world === 'sewer') return sewerGap(a, b);
+  if (PAL.world === 'moon') return skyGap(a, b);
   ctx.fillStyle = '#07041a';
   ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
   ctx.fillStyle = '#150f33'; // far rooftops
@@ -802,5 +809,252 @@ function cityGap(a, b) {
     ctx.globalAlpha = 0.6 + 0.4 * Math.sin(T * 0.03 + x);
     circle(x + 8, WH - 8 - hh(x) * 24, 2.2);
   }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- Ninja City, Levels 32 to 35 ---------- */
+/** Lantern Street: a small moon, stars, and long strings of paper lanterns across the sky. */
+function festivalSky() {
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 25; i++) {
+    ctx.globalAlpha = 0.3 + 0.4 * hh(i + 200);
+    circle(drift(i, 60, 0.02), TOP + hh(i + 90) * (260 - TOP), 1 + hh(i + 40));
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#ffe9b0';
+  circle(viewW * 0.8 - cam * 0.01, 120, 36);
+  for (let i = 0; i < 3; i++) {
+    const x0 = drift(i, 360, 0.04),
+      y0 = TOP + 50 + i * 38;
+    ctx.strokeStyle = '#1a0a12';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(x0 + 170, y0 + 44, x0 + 340, y0);
+    ctx.stroke();
+    for (let k = 0; k < 6; k++) {
+      const t = (k + 0.5) / 6,
+        lx = x0 + t * 340,
+        ly = y0 + 44 * 2 * t * (1 - t) + 3 + Math.sin(T * 0.03 + k + i) * 1.5;
+      ctx.fillStyle = (k + i) % 2 ? '#ff4f3a' : '#ffb03a';
+      ell(lx, ly + 10, 8, 10);
+      ctx.fillStyle = '#ffe9a0';
+      ell(lx - 2, ly + 7, 2, 4);
+    }
+  }
+}
+/** The Sewers: a dark ceiling with fat pipes along it, drain lights glowing green, and slow drips. */
+function sewerSky() {
+  ctx.fillStyle = PAL.tC[2];
+  ctx.fillRect(0, TOP, viewW, 22);
+  for (let i = 0; i < 4; i++) {
+    const y = TOP + 50 + i * 55;
+    ctx.fillStyle = i % 2 ? PAL.tC[1] : PAL.tC[2];
+    ctx.fillRect(0, y, viewW, 20);
+    ctx.fillStyle = PAL.tC[3];
+    ctx.fillRect(0, y + 14, viewW, 6);
+    ctx.fillStyle = PAL.lip[1];
+    for (let k = 0; k < 8; k++) ctx.fillRect(drift(k + i * 9, 150, 0.03 + i * 0.01) - 5, y - 3, 10, 26);
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = drift(i, 230, 0.05);
+    ctx.fillStyle = 'rgba(122, 255, 192, 0.18)';
+    circle(x, 200 + hh(i) * 80, 34);
+    ctx.fillStyle = '#7affc0';
+    circle(x, 200 + hh(i) * 80, 9);
+    const f = ((T * 0.02 + i * 0.37) % 1) * 90;
+    circle(x + 30, TOP + 20 + f * 2, 2.5);
+  }
+}
+/** Far brick tunnel arches. */
+function sewerArches() {
+  ctx.fillStyle = PAL.tB;
+  for (let i = 0; i < 7; i++) {
+    const x = drift(i, 190, 0.08);
+    ctx.fillRect(x - 50, 250, 100, 200);
+    ctx.fillStyle = PAL.tC[3];
+    ctx.beginPath();
+    ctx.arc(x, 330, 36, Math.PI, 0);
+    ctx.lineTo(x + 36, 450);
+    ctx.lineTo(x - 36, 450);
+    ctx.fill();
+    ctx.fillStyle = PAL.tB;
+  }
+}
+/** A tall vertical pipe with rings round it and a puddle of drips. */
+function sewerPipe(it, x) {
+  const w = 26 + it.w * 0.6,
+    top = it.top + 20;
+  ctx.fillStyle = PAL.tC[3];
+  ctx.fillRect(x - w / 2 - 3, top, w + 6, 480 - top);
+  ctx.fillStyle = PAL.tC[2];
+  ctx.fillRect(x - w / 2, top, w, 480 - top);
+  ctx.fillStyle = PAL.hA;
+  ctx.fillRect(x - w / 2, top, 6, 480 - top);
+  ctx.fillStyle = PAL.tC[1];
+  for (let y = top + 24; y < 440; y += 70) ctx.fillRect(x - w / 2 - 6, y, w + 12, 12);
+  ctx.fillStyle = '#7ad048';
+  const f = ((T * 0.015 + hh(it.x)) % 1) * (440 - top - 40);
+  circle(x + w / 2 - 6, top + 30 + f, 3);
+}
+/** A round valve on a short pipe, with a green lamp. */
+function sewerValve(it, x) {
+  const y = it.top + 60;
+  ctx.fillStyle = '#0a201c';
+  ctx.fillRect(x - 5, y, 10, 440 - y);
+  ctx.fillStyle = PAL.log[1];
+  circle(x, y, 22);
+  ctx.fillStyle = PAL.log[0];
+  circle(x, y, 17);
+  ctx.fillStyle = PAL.tC[3];
+  ctx.fillRect(x - 15, y - 3, 30, 6);
+  ctx.fillRect(x - 3, y - 15, 6, 30);
+  ctx.fillStyle = '#7affc0';
+  circle(x + 30, y - 24, 4);
+}
+/** The sewer gap: a drain with green sludge and a few bubbles. */
+function sewerGap(a, b) {
+  ctx.fillStyle = '#04100e';
+  ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
+  ctx.fillStyle = '#2f8a3a';
+  ctx.fillRect(a - 4, GY + 34, b - a + 8, WH - GY);
+  ctx.fillStyle = '#7ad048';
+  ctx.fillRect(a - 4, GY + 34, b - a + 8, 6);
+  ctx.fillStyle = '#b8f070';
+  for (let x = Math.floor(a / 34) * 34; x < b + 34; x += 34) {
+    const f = (T * 0.02 + hh(x)) % 1;
+    circle(x + 10, GY + 62 - f * 22, 2 + hh(x + 3) * 3);
+  }
+}
+/** Smoky Rooftops: a dim moon behind slow columns of smoke. */
+function smokeSky() {
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 18; i++) {
+    ctx.globalAlpha = 0.25 + 0.3 * hh(i + 200);
+    circle(drift(i, 80, 0.02), TOP + hh(i + 90) * (220 - TOP), 1 + hh(i + 40));
+  }
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = '#d8d0e8';
+  circle(viewW * 0.25 - cam * 0.01, 130, 42);
+  ctx.fillStyle = '#6e6a80';
+  for (let i = 0; i < 4; i++) {
+    const x = drift(i, 300, 0.05);
+    for (let k = 0; k < 6; k++) {
+      const f = (T / 400 + k / 6 + hh(i)) % 1;
+      ctx.globalAlpha = 0.5 * (1 - f);
+      circle(x + Math.sin(f * 5 + i) * 18, 330 - f * 260, 14 + f * 26);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+/** Far rooftops, each with a chimney. */
+function smokeRoofs() {
+  ctx.fillStyle = '#25223a';
+  for (let i = 0; i < 9; i++) {
+    const x = drift(i, 150, 0.08),
+      w = 60 + hh(i + 5) * 40,
+      h = 50 + hh(i + 9) * 70;
+    ctx.fillRect(x - w / 2, 330 - h, w, h + 40);
+    ctx.fillRect(x + w / 4, 330 - h - 24, 12, 26);
+    ctx.fillRect(x + w / 4 - 3, 330 - h - 28, 18, 6);
+  }
+}
+/** A building with a brick chimney on top, puffing smoke. */
+function smokeStack(it, x) {
+  const w = 70 + it.w * 3,
+    top = it.top + 40;
+  ctx.fillStyle = PAL.tC[2];
+  ctx.fillRect(x - w / 2, top, w, 480 - top);
+  ctx.fillStyle = PAL.tC[3];
+  ctx.fillRect(x + w / 2 - 14, top, 14, 480 - top);
+  ctx.fillStyle = PAL.tC[1];
+  ctx.fillRect(x - w / 2 - 6, top - 8, w + 12, 10);
+  ctx.fillStyle = '#4a3040'; // the chimney
+  ctx.fillRect(x - 10, top - 52, 22, 46);
+  ctx.fillStyle = '#2a1a2a';
+  ctx.fillRect(x - 14, top - 58, 30, 8);
+  for (let k = 0; k < 4; k++) {
+    ctx.fillStyle = hh(it.x + k) > 0.45 ? '#ffc27a' : '#2a2840';
+    ctx.fillRect(x - w / 2 + 10 + (k % 2) * (w / 2 - 8), top + 24 + Math.floor(k / 2) * 36, 14, 16);
+  }
+  chimneyPuffs(it, x, top - 58);
+}
+/** Round puffs of smoke rising from a point and spreading out. */
+function chimneyPuffs(it, x, y = it.top + 40) {
+  ctx.fillStyle = '#8a86a0';
+  for (let k = 0; k < 4; k++) {
+    const f = (T / 160 + k / 4 + hh(it.x)) % 1;
+    ctx.globalAlpha = 0.6 * (1 - f);
+    circle(x + 2 + Math.sin(f * 4 + it.x) * 10, y - f * 90, 8 + f * 16);
+  }
+  ctx.globalAlpha = 1;
+}
+/** Moon Tower: a huge full moon and lots of stars. */
+function moonSky() {
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 60; i++) {
+    ctx.globalAlpha = 0.4 + 0.5 * hh(i + 200);
+    circle(drift(i, 50, 0.02), TOP + hh(i + 90) * (360 - TOP), 0.8 + hh(i + 40) * 1.5);
+  }
+  ctx.globalAlpha = 1;
+  const mx = viewW * 0.62 - cam * 0.008,
+    my = 190;
+  ctx.fillStyle = 'rgba(210, 225, 255, 0.18)';
+  circle(mx, my, 150);
+  ctx.fillStyle = '#e6eeff';
+  circle(mx, my, 118);
+  ctx.fillStyle = '#c0d0ee';
+  circle(mx - 40, my - 30, 22);
+  circle(mx + 44, my + 20, 28);
+  circle(mx - 12, my + 62, 13);
+  circle(mx + 20, my - 60, 10);
+}
+/** Far tower spires with a little light at the top. */
+function moonSpires() {
+  ctx.fillStyle = '#10215a';
+  for (let i = 0; i < 8; i++) {
+    const x = drift(i, 170, 0.08),
+      w = 30 + hh(i + 5) * 24,
+      h = 90 + hh(i + 9) * 120;
+    ctx.fillRect(x - w / 2, 340 - h, w, h + 40);
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2 - 5, 340 - h);
+    ctx.lineTo(x + w / 2 + 5, 340 - h);
+    ctx.lineTo(x, 340 - h - 40);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#e8f0ff';
+  for (let i = 0; i < 8; i++) if (i % 2) circle(drift(i, 170, 0.08), 340 - (90 + hh(i + 9) * 120) - 44, 2.5);
+}
+/** A pole with a silver banner and a moon on it. */
+function moonBanner(it, x) {
+  const y = it.top + 30;
+  ctx.fillStyle = '#060e2a';
+  ctx.fillRect(x - 3, y, 6, 440 - y);
+  const sway = Math.sin(T * 0.03 + it.x) * 4;
+  ctx.fillStyle = '#9ab4e0';
+  ctx.beginPath();
+  ctx.moveTo(x + 3, y + 4);
+  ctx.lineTo(x + 46 + sway, y + 10);
+  ctx.lineTo(x + 40 + sway, y + 58);
+  ctx.lineTo(x + 3, y + 54);
+  ctx.fill();
+  ctx.fillStyle = '#e8f0ff';
+  circle(x + 22 + sway / 2, y + 32, 9);
+  ctx.fillStyle = '#9ab4e0';
+  circle(x + 26 + sway / 2, y + 30, 8);
+}
+/** The Moon Tower's gap is open sky: deep blue, stars and a drifting cloud, no rooftops. */
+function skyGap(a, b) {
+  ctx.fillStyle = '#0a1a50';
+  ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
+  ctx.fillStyle = '#ffffff';
+  for (let x = Math.floor(a / 30) * 30; x < b + 30; x += 30) {
+    ctx.globalAlpha = 0.4 + 0.4 * Math.sin(T * 0.03 + x);
+    circle(x + 8, GY + 10 + hh(x) * 90, 1.6);
+  }
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = '#6a86c8';
+  for (let x = Math.floor(a / 120) * 120; x < b + 120; x += 120) ell(x + 40, WH - 30 - hh(x) * 30, 50, 10);
   ctx.globalAlpha = 1;
 }

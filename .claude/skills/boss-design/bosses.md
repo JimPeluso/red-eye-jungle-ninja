@@ -17,7 +17,7 @@
 | `heads` | Shapeshifter's three heads ([shapeshifter.md](shapeshifter.md)) |
 | `redEye` / `eye` | Eye colour |
 | `spikes` | Spiky look |
-| `deco` | What it wears or grows, by name in `BOSS_DECO` (`js/draw-boss-extras.js`): `'alien'`, `'candy'`, `'fins'`, `'dino'`, `'pirate'`, `'bee'`, `'dragon'` |
+| `deco` | What it wears or grows, by name in `BOSS_DECO` (`js/draw-boss-extras.js`): `'alien'`, `'candy'`, `'fins'`, `'dino'`, `'pirate'`, `'bee'`, `'dragon'`, and Ninja City's `'neon'`, `'lanterns'`, `'slime'`, `'smoke'`, `'moon'` |
 
 The hood markings are a ring and a diamond. They once looked like a second pair of eyes, so keep them that way.
 
@@ -58,7 +58,11 @@ The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`EN
 | 30 | Stinger | 29 | 140 |
 | **31** | **Dragon Cobra** (`final`, `ends: 'egg'`, copies the other bosses' mad moves, shoots spikes) | **30** | **160** |
 | 32 | Neon | 31 | 165 |
-| **33** | **Shapeshifter** (`final`, `ends: 'game'`, `heads`) | **32, always the last** | **140** |
+| 34 | Glow, the lantern cobra | 32 | 170 |
+| 35 | Slime, the sewer cobra | 33 | 175 |
+| 36 | Puff, the smoke cobra | 34 | 180 |
+| 37 | Luna, the moon cobra | 35 | 185 |
+| **33** | **Shapeshifter** (`final`, `ends: 'game'`, `heads`) | **36 for now, always the last** | **140** |
 | 6 | Master Fang sword duel (`duel`) | unused | 100 |
 | 12 | Thorn, the castle cobra | unused (Master Fang took Level 10) | 68 |
 

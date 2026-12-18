@@ -14,6 +14,10 @@ const BOSS_DECO = {
   bee: { back: beeWings, front: beeFeelers }, // Stinger
   dragon: { back: dragonWings, behind: dragonHorns, front: dragonSmoke }, // the Dragon Cobra
   neon: { front: neonBand }, // Neon (Level 31)
+  lanterns: { back: bodyLanterns, front: headLantern }, // Glow (Level 32)
+  slime: { back: bodyDrips, front: headDrips }, // Slime (Level 33)
+  smoke: { back: bodyPuffs, front: puffHeadSmoke }, // Puff (Level 34)
+  moon: { behind: moonGlow, front: crescentCrown }, // Luna (Level 35)
 };
 
 /** A filled shape through points [x, y], outlined in colour o. */
@@ -395,7 +399,7 @@ function eggBody() {
 }
 /** A tiny three-headed baby cobra, feet at (x, y). Its heads wear the grown boss's three colours. */
 function babyCobra(b, m) {
-  const H = BOSSES[BOSSES.length - 1].heads,
+  const H = finalBoss().heads,
     f = m.face,
     e = b.egg,
     squeak = e >= EGG.squeak && e < EGG.squeak + 26,
@@ -567,4 +571,113 @@ function drawEgg(b) {
   ctx.restore();
   for (const s of b.shell || []) eggShard(s);
   if (b.baby) babyCobra(b, b.baby);
+}
+
+/** One glowing paper lantern hanging from (x, y): a soft halo, a body, ribs, and a cap on each end. */
+function paperLantern(b, x, y, s, hue) {
+  const sway = Math.sin(b.tick * 0.06 + x * 0.05) * 2;
+  x += sway;
+  ctx.fillStyle = hue === 1 ? 'rgba(255, 90, 60, 0.22)' : 'rgba(255, 190, 70, 0.25)';
+  circle(x, y + 12 * s, 19 * s);
+  ctx.fillStyle = b.col.o;
+  ell(x, y + 12 * s, 11 * s + 2, 13 * s + 2);
+  ctx.fillStyle = hue === 1 ? '#ff5a3a' : '#ffb03a';
+  ell(x, y + 12 * s, 11 * s, 13 * s);
+  ctx.fillStyle = '#ffe9a0';
+  ell(x - 2 * s, y + 10 * s, 5 * s, 8 * s);
+  ctx.fillStyle = b.col.o;
+  ctx.fillRect(x - 5 * s, y - 1 * s, 10 * s, 3 * s);
+  ctx.fillRect(x - 5 * s, y + 23 * s, 10 * s, 3 * s);
+  ctx.fillRect(x - 1, y - 6 * s, 2, 6 * s);
+}
+/** Glow: paper lanterns hanging along its body. */
+function bodyLanterns(b, pts) {
+  pts.forEach(([x, y, r], i) => {
+    if (i < 2 || i % 3) return;
+    paperLantern(b, x, y + r - 6, 0.85, (i / 3) % 2);
+  });
+}
+/** Glow: two big lanterns on its head, one over each side of the hood. */
+function headLantern(b, x, y) {
+  paperLantern(b, x + 24, y - 64, 1.1, 0);
+  paperLantern(b, x - 8, y - 56, 0.9, 1);
+}
+/** A slime drip: a drop on a string of goo, growing and falling. */
+function slimeDrip(b, x, y, i) {
+  const f = (b.tick / 90 + i * 0.31) % 1,
+    len = 6 + f * 16;
+  ctx.fillStyle = '#7ad048';
+  ctx.fillRect(x - 2.5, y, 5, len);
+  circle(x, y + len, 4.5 + f * 2);
+  ctx.fillStyle = '#d4ff8a';
+  circle(x - 1.5, y + len - 1.5, 1.5);
+}
+/** Slime: green goo dripping off its body. */
+function bodyDrips(b, pts) {
+  pts.forEach(([x, y, r], i) => {
+    if (i < 1 || i % 2) return;
+    slimeDrip(b, x, y + r - 3, i);
+  });
+}
+/** Slime: a blob of goo on top of its head, with drips down the hood. */
+function headDrips(b, x, y) {
+  ctx.fillStyle = '#3a8a24';
+  ell(x + 10, y - 56, 22, 11);
+  circle(x - 2, y - 62, 9);
+  circle(x + 22, y - 64, 7);
+  ctx.fillStyle = '#7ad048';
+  ell(x + 8, y - 59, 19, 8);
+  ctx.fillStyle = '#d4ff8a';
+  ell(x + 2, y - 62, 6, 2.5);
+  for (let i = 0; i < 3; i++) slimeDrip(b, x - 6 + i * 16, y - 48, i + 1);
+}
+/** A puff of grey smoke in a few round blobs. */
+function smokePuff(x, y, r, a) {
+  ctx.fillStyle = `rgba(120, 116, 138, ${a.toFixed(3)})`;
+  circle(x, y, r);
+  circle(x - r * 0.8, y + r * 0.3, r * 0.7);
+  circle(x + r * 0.8, y + r * 0.3, r * 0.7);
+  ctx.fillStyle = `rgba(190, 186, 208, ${(a * 0.7).toFixed(3)})`;
+  circle(x - r * 0.2, y - r * 0.3, r * 0.5);
+}
+/** Puff: puffs of smoke bobbing round its body. */
+function bodyPuffs(b, pts) {
+  pts.forEach(([x, y, r], i) => {
+    if (i < 2 || i % 3) return;
+    const f = (b.tick / 70 + i * 0.27) % 1;
+    smokePuff(x + Math.sin(f * 6 + i) * 6, y - r - f * 22, 9 + f * 5, 0.8 * (1 - f * 0.6));
+  });
+}
+/** Puff: smoke curling up round its head. */
+function puffHeadSmoke(b, x, y) {
+  if (b.st === 'defeat') return;
+  for (let i = 0; i < 4; i++) {
+    const f = (b.tick / 60 + i / 4) % 1;
+    smokePuff(x + 4 + (i - 1.5) * 14 + Math.sin(f * 5 + i) * 5, y - 52 - f * 36, 8 + f * 8, 0.85 * (1 - f));
+  }
+}
+/** Luna: a soft silver glow round the head, behind the hood. */
+function moonGlow(b, x, y) {
+  ctx.fillStyle = 'rgba(210, 228, 255, 0.16)';
+  circle(x + 8, y - 6, 62);
+  ctx.fillStyle = 'rgba(230, 240, 255, 0.2)';
+  circle(x + 8, y - 6, 48);
+}
+/** Luna: a silver crescent moon on the forehead, and two little stars. */
+function crescentCrown(b, x, y) {
+  const cx = x + 8,
+    cy = y - 62;
+  ctx.save(); // a circle with a bite out of it: clip to everything but the bite
+  ctx.beginPath();
+  ctx.rect(cx - 60, cy - 60, 120, 120);
+  ctx.arc(cx + 9, cy - 3, 15, 0, 6.2832);
+  ctx.clip('evenodd');
+  ctx.fillStyle = b.col.o;
+  circle(cx, cy, 20);
+  ctx.fillStyle = '#e8f0ff';
+  circle(cx, cy, 17);
+  ctx.restore();
+  const tw = 0.7 + 0.3 * Math.sin(b.tick * 0.08);
+  star5(cx + 22, cy - 8, 5 * tw);
+  star5(cx - 24, cy + 6, 4);
 }

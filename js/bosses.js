@@ -2,13 +2,14 @@
 'use strict';
 /* the giant cobras: one boss per level (see LEVELS[i].boss). Master Fang (5) rides his own; the Dragon Cobra (31) is
    the last boss of World 1: he has the big finish, then an egg that hatches (ends: 'egg'). World 2 (Ninja City) goes on
-   after him: Neon (32), then Shapeshifter (33, ends: 'game'), the last one in the list. More World 2 bosses
-   go in between them later: their levels carry the index, so add them at the end of the list like every other boss and
-   point the level at them (never reorder). `final` keeps the two logs in the arena (arena() in levels.js).
+   after him: Neon (32), then Shapeshifter (33, ends: 'game', the boss of the last level), then Glow (34), Slime (35),
+   Puff (36) and Luna (37), whose levels come before Shapeshifter's. Levels carry the index, so add new bosses at the
+   end of the list like every other boss and point the level at them (never reorder).
+   `final` keeps the two logs in the arena (arena() in levels.js).
    deco: what it wears or grows (horns, a hat, wings...), js/draw-boss-extras.js.
    ends: 'egg' (the Dragon Cobra) leaves an egg, then the World 1 beaten screen; 'game' (Shapeshifter) shows
    the champion screen; no `ends` is a normal win. heads (Shapeshifter): three heads, each with its own
-   colours and attack; js/boss.js moves them, the egg scene's baby wears the same colours. The last boss (Shapeshifter)
+   colours and attack; js/boss.js moves them, the egg scene's baby wears the same colours. Shapeshifter
    also does two tricks, in js/boss.js: he changes into a World 1 cobra (a `mad` move of the BOSSES entry it copies)
    and he hides as one of five lanterns and chimneys. */
 const BOSSES = [
@@ -392,5 +393,49 @@ const BOSSES = [
         col: { o: '#4a3000', a: '#d9a21a', b: '#f2b92a', h: '#ffd966', m: '#fff4b8', bl: '#fff8dc' },
       },
     ],
+  },
+  {
+    name: 'Glow',
+    mad: 'lanterndrop',
+    sub: 'the giant lantern cobra',
+    pal: 'lantern',
+    hp: 170,
+    minion: 3,
+    deco: 'lanterns',
+    atk: ['lunge', 'slam', 'spit', 'summon'],
+    col: { o: '#3a1604', a: '#e0781a', b: '#f08f26', h: '#ffb347', m: '#ffe27a', bl: '#fff3c4' },
+  },
+  {
+    name: 'Slime',
+    mad: 'slimegeysers',
+    sub: 'the giant sewer cobra',
+    pal: 'sewer',
+    hp: 175,
+    minion: 3,
+    deco: 'slime',
+    atk: ['lunge', 'spit', 'slam', 'summon'],
+    col: { o: '#10300c', a: '#3fa02a', b: '#58bc36', h: '#8fe05a', m: '#d4ff6a', bl: '#eaffb8' },
+  },
+  {
+    name: 'Puff',
+    mad: 'smokebombs',
+    sub: 'the giant smoke cobra',
+    pal: 'smoke',
+    hp: 180,
+    minion: 3,
+    deco: 'smoke',
+    atk: ['lunge', 'slam', 'summon', 'spit'],
+    col: { o: '#1c1826', a: '#6a6478', b: '#8a7fa6', h: '#b0a4d0', m: '#d8c8ff', bl: '#f0eaff' },
+  },
+  {
+    name: 'Luna',
+    mad: 'moonbeams',
+    sub: 'the giant moon cobra',
+    pal: 'moon',
+    hp: 185,
+    minion: 3,
+    deco: 'moon',
+    atk: ['lunge', 'spit', 'slam', 'summon', 'slam'],
+    col: { o: '#14203a', a: '#9aa8c4', b: '#b4c2dc', h: '#d6e2f4', m: '#bfe4ff', bl: '#f4f8ff' },
   },
 ];
