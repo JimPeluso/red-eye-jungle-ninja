@@ -1,16 +1,16 @@
 /* global startTrick, doSuper, HIDE_TELL, stars -- the game's own globals, used inside page.evaluate */
-// Shapeshifter's two tricks (Level 32, js/boss.js): he turns into another giant cobra and back, and he hides as a
+// Shapeshifter's two tricks (Level 36, js/boss.js): he turns into another giant cobra and back, and he hides as a
 // lantern or chimney among five, one of them fake. Fair-play rules: at least 45 frames of warning, one clear dodge,
 // one heart, a hit only when the fake one is found, and no free hit after either trick.
 import { test, expect, openGame, tick, run, shot, mode } from './helpers.mjs';
 
-/** Starts Level 32's fight, lets the entrance finish and makes Red Eye able to be hurt. `tricks` is how many he has
+/** Starts Level 36's fight, lets the entrance finish and makes Red Eye able to be hurt. `tricks` is how many he has
     done (1 keeps the first-trick-at-three-quarters rule out of the way). */
 async function fight(page, { x = 120 } = {}) {
   await openGame(page);
   await page.evaluate(() => {
-    __t.startLevel(31);
-    __t.startBoss(__t.LEVELS[31].boss);
+    __t.startLevel(35);
+    __t.startBoss(__t.LEVELS[35].boss);
   });
   await tick(page, 130);
   await page.evaluate(x => {

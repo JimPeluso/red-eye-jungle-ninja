@@ -35,6 +35,10 @@
 | Stinger (29) | `bees` | **Bee Swarm** | a swarm gathers in front of Stinger, with a dashed line | duck (Sneak) |
 | Dragon Cobra (30) | `copycat` | **Copycat**, then his own `venomrain`, **Venom Rain** | the copied move's own; Venom Rain: seven shadows, close together | the copied move's own; Venom Rain: stay out of the shadows |
 | Neon (31) | `firecrackers` | **Firecracker Run** | firecrackers fizz in front of Neon, four times | jump all four |
+| Glow (32) | `lanterndrop` | **Lantern Drop** | four shadows grow, slowly, one after another; glowing paper lanterns fall | stay out of the shadows |
+| Slime (33) | `slimegeysers` | **Slime Geysers** | three spots bubble with green slime | step off them (150px tall) |
+| Puff (34) | `smokebombs` | **Smoke Bombs** | six small shadows, close together and quick; the bombs land with a poof of smoke | stay out of the shadows |
+| Luna (35) | `moonbeams` | **Moonbeams** | three pale circles glow on the ground | get out of the circles (the beams reach the sky) |
 | Shapeshifter (the last level) | `trio` | **Three-Head Rush** | each head glows in turn, red, blue, then gold, with a little runner growing under it | jump all three |
 
 **Copycat** (the Dragon Cobra). His `MAD` entry has `copies: true` and `own: 'venomrain'` instead of a part. `nextMove(b)` picks each mad move: a copied one, then Venom Rain, then another copied one. He copies every move in `COPIES` once, in a random order, before any comes back. `COPIES` fills itself in from `MAD`, so a new boss's move is copied too; Coin Storm and World 2's moves (`w2: true`) are left out, because the gold pot is Goldscale's. `b.move` is the move going on now. The banner names it and gives its tip each time ("Dragon Cobra copies / Shark Attack! / Jump both sharks!"), because it's always a different dodge.

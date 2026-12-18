@@ -79,7 +79,7 @@ test('Master Fang flies off his cobra, then the win screen', async ({ page }, te
 });
 
 test('Shapeshifter gets extra fireworks in the sky, then the champion screen', async ({ page }, testInfo) => {
-  await beatBoss(page, 32);
+  await beatBoss(page, 36);
   await stepUntil(page, { gone: true });
   const sparks = await page.evaluate(() => {
     let most = 0;
@@ -152,8 +152,8 @@ test('Shapeshifter: a head is picked and glows (take, 45+ frames), then attacks;
 }) => {
   await openGame(page);
   await page.evaluate(() => {
-    __t.startLevel(31);
-    __t.startBoss(__t.LEVELS[31].boss);
+    __t.startLevel(35);
+    __t.startBoss(__t.LEVELS[35].boss);
   });
   await tick(page, 130);
   const r = await page.evaluate(() => {

@@ -92,6 +92,35 @@ const LOOKS = {
     bits: ['#8a62c4', '#4a2a7a', '#f0e0ff'],
     sound: 'thud',
   },
+  // Ninja City, Levels 32 to 35. Lantern Drop and Smoke Bombs are both sky drops: the lantern glows warm and lands
+  // with a ring, the bomb is black with a fuse and lands as a grey cloud.
+  lantern: {
+    ring: '255, 176, 58', // warm orange ring round the shadow
+    draw: drawLanternDrop,
+    shake: 3,
+    dust: 4,
+    bits: ['#ffb03a', '#ffe9a0', '#ff5a3a'],
+    sound: 'crack',
+  }, // Glow
+  smokebomb: {
+    ring: '190, 186, 208', // grey ring
+    draw: drawSmokeBomb,
+    shake: 2,
+    dust: 14,
+    bits: ['#8a86a0', '#b8b4cc', '#4a4660'],
+    sound: 'pop',
+  }, // Puff
+  // slime: a green gooey geyser (drawGeyser)
+  slime: {
+    draw: drawGeyser,
+    glow: '120, 220, 60',
+    cols: ['#0e2e0a', '#3f9a2a', '#7ad048', '#d4ff8a'],
+    bubbles: true,
+    shake: 4,
+    bits: ['#7ad048', '#d4ff8a', '#3f9a2a'],
+    sound: 'spit',
+  }, // Slime
+  moonbeam: { draw: drawMoonbeam, shake: 3, sound: 'zap' }, // Luna
   trio: { draw: drawTrioRunner, dust: 8, trail: 2, sound: 'roar' }, // Shapeshifter: one per head, its colours
   // runners. twister cols: outline, body, swirls and leaves
   twister: {
@@ -288,7 +317,7 @@ function drawBurst(z) {
     return;
   }
   const h = z.h * spotUp(z),
-    C = BOSSES[BOSSES.length - 1].col,
+    C = finalBoss().col,
     hy = GY - h + 53;
   if (h < 4) return;
   ctx.fillStyle = '#2b2150';
@@ -1340,7 +1369,7 @@ function drawFirecracker(w) {
 function drawTrioRunner(w) {
   const k = runUp(w);
   if (!k) return;
-  const C = BOSSES[BOSSES.length - 1].heads[w.head].col,
+  const C = finalBoss().heads[w.head].col,
     x = w.warn > 0 ? w.x0 : w.x,
     s = w.warn > 0 ? 0.4 + 0.6 * k : 1,
     r = w.h / 2;
@@ -1393,4 +1422,111 @@ function drawTrioRunner(w) {
   ctx.lineTo(-r + 16.5, r * 0.45 + 8);
   ctx.fill();
   ctx.restore();
+}
+
+/** Glow's Lantern Drop: a paper lantern with a warm glow. Once it has landed, a warm ring spreads round it. */
+function drawLanternDrop(x, y) {
+  const landed = y >= GY - 17;
+  ctx.fillStyle = 'rgba(255, 190, 70, 0.25)';
+  circle(x, y, landed ? 38 : 30);
+  if (landed) {
+    ctx.strokeStyle = 'rgba(255, 210, 110, 0.8)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(x, GY + 2, 50, 10, 0, 0, 6.2832);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#5a1a10';
+  ell(x, y, 19, 23);
+  ctx.fillStyle = '#ff7a2a';
+  ell(x, y, 16, 20);
+  ctx.fillStyle = '#ffd35a';
+  ell(x, y, 10, 15);
+  ctx.fillStyle = '#fff4c0';
+  ell(x - 2, y - 2, 4, 8);
+  ctx.fillStyle = '#5a1a10';
+  ctx.fillRect(x - 9, y - 26, 18, 5);
+  ctx.fillRect(x - 9, y + 21, 18, 5);
+  ctx.fillRect(x - 1, y - 33, 2, 8);
+  ctx.fillRect(x - 17, y - 1, 34, 2); // a rib round the middle
+}
+/** Puff's Smoke Bombs: a round black bomb with a fuse and a spark; when it lands, a grey poof cloud. */
+function drawSmokeBomb(x, y) {
+  if (y >= GY - 17) {
+    const wob = Math.sin(T * 0.2) * 2;
+    ctx.fillStyle = '#4a4660';
+    circle(x, y - 4 + wob, 22);
+    circle(x - 24, y + 4, 16);
+    circle(x + 24, y + 4, 16);
+    circle(x - 10, y - 20 - wob, 15);
+    circle(x + 12, y - 18, 14);
+    ctx.fillStyle = '#8a86a0';
+    circle(x, y - 6 + wob, 18);
+    circle(x - 22, y + 2, 12);
+    circle(x + 22, y + 2, 12);
+    circle(x - 9, y - 20 - wob, 11);
+    circle(x + 11, y - 18, 10);
+    ctx.fillStyle = '#c8c4dc';
+    circle(x - 6, y - 14, 7);
+    return;
+  }
+  ctx.fillStyle = '#0a0a12';
+  circle(x, y, 17);
+  ctx.fillStyle = '#2a2a38';
+  circle(x, y + 1, 14);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  ell(x - 6, y - 7, 4, 2.5);
+  ctx.strokeStyle = '#8a6a3a';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x + 3, y - 15);
+  ctx.quadraticCurveTo(x + 10, y - 26, x + 4, y - 32);
+  ctx.stroke();
+  ctx.fillStyle = '#ffd24a';
+  circle(x + 4, y - 33, 4 + (T % 6 < 3 ? 1 : 0));
+  ctx.fillStyle = '#ff7a2a';
+  circle(x + 4, y - 33, 2);
+}
+/** Luna's Moonbeams: a pale circle on the ground that glows more and more (a gentle pulse, no flashing), then a tall
+    beam of silver-white moonlight, which narrows away. */
+function drawMoonbeam(z) {
+  const up = z.t - z.warn,
+    half = z.w / 2;
+  if (up < 0) {
+    const k = z.t / z.warn;
+    ctx.fillStyle = `rgba(210, 230, 255, ${(0.15 + 0.3 * k).toFixed(3)})`;
+    ell(z.x, GY + 2, half, 8);
+    ctx.strokeStyle = `rgba(235, 245, 255, ${(0.4 + 0.5 * k).toFixed(3)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(z.x, GY + 2, half, 8, 0, 0, 6.2832);
+    ctx.stroke();
+    const f = (z.t / 30) % 1; // a ring that shrinks into the middle
+    ctx.strokeStyle = `rgba(255, 255, 255, ${(0.6 * (1 - f)).toFixed(3)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(z.x, GY + 2, half * (1 - f * 0.8), 8 * (1 - f * 0.8), 0, 0, 6.2832);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(235, 245, 255, ${(0.3 + 0.5 * k).toFixed(3)})`;
+    for (let i = 0; i < 4; i++) circle(z.x + (i - 1.5) * half * 0.4, GY - ((z.t * 0.6 + i * 9) % 30), 2);
+    return;
+  }
+  const s = spotUp(z),
+    top = GY - z.h;
+  for (const [wide, c] of [
+    [half + 4, 'rgba(160, 190, 255, 0.35)'],
+    [half * 0.75, 'rgba(215, 232, 255, 0.7)'],
+    [half * 0.3, 'rgba(255, 255, 255, 0.95)'],
+  ]) {
+    const w = wide * s;
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(z.x - w * 0.55, top);
+    ctx.lineTo(z.x + w * 0.55, top);
+    ctx.lineTo(z.x + w, GY + 2);
+    ctx.lineTo(z.x - w, GY + 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(235, 245, 255, 0.8)';
+  ell(z.x, GY + 2, (half + 14) * s, 9 * s);
 }

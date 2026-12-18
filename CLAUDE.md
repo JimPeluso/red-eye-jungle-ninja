@@ -1,6 +1,6 @@
 # Red Eye: Jungle Ninja — project notes for Claude
 
-Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 32 levels so far, and each one ends with a giant cobra boss. Master Fang rides his cobra on Level 10, the Spike King waits on Level 23, and the Dragon Cobra guards Level 30, the end of World 1. His egg hatches Shapeshifter, a baby three-headed cobra who runs off to World 2 (Ninja City) and is its last boss.
+Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 36 levels so far, and each one ends with a giant cobra boss. Master Fang rides his cobra on Level 10, the Spike King waits on Level 23, and the Dragon Cobra guards Level 30, the end of World 1. His egg hatches Shapeshifter, a baby three-headed cobra who runs off to World 2 (Ninja City) and is its last boss.
 
 - **Who's who.** The **game designer is a 10-year-old boy**: the ideas, names and rules are his. His dad (the repo owner) runs the project, builds it with Claude and reviews the code.
 - **Where it's played.** Mostly on an **iPad in landscape** with the on-screen touch buttons, sometimes on a laptop with the keyboard.
@@ -155,7 +155,7 @@ Every file and what's in it: [code-map.md](.claude/skills/game-architecture/code
 - **Level 23: the Spike King.** He has spikes and shoots spikes.
 - **Level 30: the Dragon Cobra** is the end of World 1, in a burning dragon lair. When he falls, an egg hatches Shapeshifter as a baby (designer, December 12, 2026). His super move is **Copycat** (he steals a different boss's mad move every time), and in between he does his own, **Venom Rain**.
 - **Levels 24–30** are worlds the designer picked: Outer Space, Candy Land, Under the Sea, Dinosaur Valley, Pirate Cove, the Honey Hive and the Dragon's Lair.
-- **World 2: Ninja City** (Levels 31-40, night rooftops, lanterns, neon signs with pictures only; the designer, December 12, 2026). Built in three parts; part 1 is Level 31 and the last level, now 32. Parts 2 and 3 add 8 levels between them.
+- **World 2: Ninja City** (Levels 31-40, night rooftops, lanterns, neon signs with pictures only; the designer, December 12, 2026). Parts 1 and 2 are built (Levels 31-35; Shapeshifter is on 36). Part 3 adds 4 before him ([PLAN](docs/PLAN.md)).
 - **The last level is always Shapeshifter's**, the giant three-headed cobra. He turns into World 1's cobras and hides as a lantern or chimney (the designer's name and tricks).
 - **Levels 4 and 5: Ember and Shadow go underground** and burst up under Red Eye.
 - **Snakes are normal size** (`GS=1`).

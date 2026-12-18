@@ -38,8 +38,8 @@ Rules that follow from that:
 | `js/draw-mad.js` | Drawing the mad moves: `LOOKS` (each move's colours, drawing and how it lands, by name), then each part's drawing: Moss's leaves and vines, Thunder's crackling circles and lightning, the falling fireballs and rocks with their shadows, the big wave, Fang's sword wave, the Spike Ball, the runners (the Twister, Rex's waves of earth, Bolt's rings of lightning, the Shadow Snakes), the big gold coins, and the night (`drawNight`: the dark, the fireflies, the shadow thorns); also the Fire Snake's flames |
 | `js/draw-mad-worlds.js` | Drawing the mad moves of Levels 24–30: meteors, cannonballs, venom drops, bones, sharks, the bee swarm (their `LOOKS` entries are in `js/draw-mad.js`) |
 | `js/draw-snake-kinds.js` | Drawing the newer snakes: their colours (`NEW_SKIN`), the hanging Drop Snake, the coiling Spring Snake, flame crests, shields, ghost fading |
-| `js/draw-boss-extras.js` | What the bosses of Levels 24–30 wear or grow (`BOSS_DECO`): antennae, a cherry, fins, horns, a pirate hat, feelers, dragon wings; also Neon's signs and the egg scene (`drawEgg`) |
-| `js/draw-worlds.js` | The scenery of Levels 24–30 (`WORLDS`: sky, hills, the two rows of "trees", what hangs from the top) |
+| `js/draw-boss-extras.js` | What the bosses of Levels 24–30 wear or grow (`BOSS_DECO`): antennae, a cherry, fins, horns, a pirate hat, feelers, dragon wings; Ninja City's neon, lanterns, slime, smoke and moon; and the egg scene (`drawEgg`) |
+| `js/draw-worlds.js` | The scenery of Levels 24–30 and Ninja City (`WORLDS`: sky, hills, the two rows of "trees", what hangs from the top; `cityGap` draws Ninja City's pits) |
 | `js/draw-boss.js` | The giant cobra body (`bodyPts`) and head (with X eyes when beaten), temple walls and torches |
 | `js/render.js` | Lightning bolts, health bars, shock waves, grass, then `world()` and `render()` |
 | `js/main.js` | `resize`, `hud`, the main loop, keyboard, touch and game-controller input, buttons, start-up, the `?test` hook |

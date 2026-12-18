@@ -23,6 +23,6 @@ Flags:
 - `dark`: dark level, so Red Eye gets a glow
 - `water` / `lava` / `clouds`: what's in the pits
 - `wcol`: pit liquid colours `[top, bottom, shine]`
-- `world`: the world's own scenery instead of trees and vines, by name in `WORLDS` (`js/draw-worlds.js`). Levels 24–30 have one each; the others are all the jungle's.
+- `world`: the world's own scenery instead of trees and vines, by name in `WORLDS` (`js/draw-worlds.js`). Levels 24–30 and Ninja City's levels have one each; the others are all the jungle's.
 
 Make variants with `Object.assign({}, BASE, {...})`, the way `PALS.sunset`, `PALS.toxic` and the others are built.

@@ -1037,7 +1037,7 @@ const L31 = genLevel({
   s2: 'rooftops!',
   boss: 32,
 });
-const L32 = genLevel({
+const L36 = genLevel({
   seed: 3232,
   diff: 7.5,
   pal: 'city',
@@ -1046,11 +1046,51 @@ const L32 = genLevel({
   s2: 'ahead!',
   boss: 33,
 });
+const L32 = genLevel({
+  seed: 3333,
+  diff: 7.25,
+  pal: 'lantern',
+  name: 'Lantern Street',
+  s1: 'Glowing',
+  s2: 'lanterns!',
+  boss: 34,
+});
+const L33 = genLevel({
+  seed: 3434,
+  diff: 7.3,
+  pal: 'sewer',
+  name: 'The Sewers',
+  s1: 'Slimy',
+  s2: 'tunnels!',
+  boss: 35,
+});
+const L34 = genLevel({
+  seed: 3535,
+  diff: 7.38,
+  pal: 'smoke',
+  name: 'Smoky Rooftops',
+  s1: 'Watch the',
+  s2: 'smoke!',
+  boss: 36,
+});
+const L35 = genLevel({
+  seed: 3636,
+  diff: 7.45,
+  pal: 'moon',
+  name: 'Moon Tower',
+  s1: 'Climb the',
+  s2: 'tower!',
+  boss: 37,
+});
 L31.grass = []; // rooftops have no grass
 L32.grass = [];
+L33.grass = [];
+L34.grass = [];
+L35.grass = [];
+L36.grass = [];
 L10.boss = 5;
-/* World 2 = Levels 31-40. L32 is Shapeshifter's level and always stays LAST: parts 2 and 3 insert their
-   levels just before it, and its number follows from its place. */
+/* World 2 = Levels 31-40. L36 is Shapeshifter's level and always stays LAST: part 3 inserts its levels
+   just before it, and its number follows from its place. */
 const LEVELS = [
   L1,
   L2,
@@ -1084,6 +1124,10 @@ const LEVELS = [
   L30,
   L31,
   L32,
+  L33,
+  L34,
+  L35,
+  L36,
 ];
 LEVELS.forEach((L, i) => {
   if (L.boss == null) L.boss = i;
@@ -1121,6 +1165,15 @@ const NEW_SNAKES = [
   [30, [2043, 1933, 2043, GY, 1.6, 13]], // Fire Snake: Dragon's Lair
   [30, [4757, 4647, 4757, GY, 1.1, 14]], // Shield Snake: Dragon's Lair
   [30, [6405, 6295, 6405, GY, 1.2, 15]], // Ghost Snake: Dragon's Lair
+  // World 2 part 2 (December 2026)
+  [32, [4600, 4600, 4710, GY, 1.6, 12]], // Spring Snake: Lantern Street
+  [32, [3750, 3750, 3860, GY, 1.6, 11]], // Drop Snake: Lantern Street
+  [33, [2250, 2250, 2360, GY, 1.6, 13]], // Fire Snake: The Sewers
+  [33, [5600, 5600, 5710, GY, 1.6, 11]], // Drop Snake: The Sewers
+  [34, [4750, 4750, 4860, GY, 1.1, 14]], // Shield Snake: Smoky Rooftops
+  [34, [2200, 2200, 2310, GY, 1.6, 12]], // Spring Snake: Smoky Rooftops
+  [35, [5500, 5500, 5610, GY, 1.2, 15]], // Ghost Snake: Moon Tower
+  [35, [3650, 3650, 3760, GY, 1.6, 13]], // Fire Snake: Moon Tower
 ];
 for (const [n, sn] of NEW_SNAKES) LEVELS[n - 1].sn.push(sn);
 /* The logs in a boss fight. The designer asked for the mini-bosses' to go (December 11, 2026), so only Master Fang

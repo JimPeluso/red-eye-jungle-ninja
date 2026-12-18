@@ -182,7 +182,11 @@ const MOVES = [
   [28, 'Barnacle', 'Cannonballs!', 'walk'],
   [29, 'Stinger', 'Bee Swarm!', 'duck'],
   [31, 'Neon', 'Firecracker Run!', 'jump', { at: 46, times: 4, x: 300 }],
-  [32, 'Shapeshifter', 'Three-Head Rush!', 'jump', { at: 76, times: 3, x: 300 }],
+  [32, 'Glow', 'Lantern Drop!', 'walk'],
+  [33, 'Slime', 'Slime Geysers!', 'walk'],
+  [34, 'Puff', 'Smoke Bombs!', 'walk'],
+  [35, 'Luna', 'Moonbeams!', 'walk'],
+  [36, 'Shapeshifter', 'Three-Head Rush!', 'jump', { at: 76, times: 3, x: 300 }],
 ];
 
 test('every mad move has a name, a tip, a part, a look and a sound, and is in the table above', async ({ page }) => {

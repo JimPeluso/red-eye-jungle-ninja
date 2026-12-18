@@ -414,3 +414,71 @@ PALS.city = Object.assign({}, PALS.night, {
   dirt: ['#2b2150', '#1d1638', '#3d3070'], // roof body, lower wall, tiles
   log: ['#7a3a5a', '#522a44', '#ffd35a'], // pipes and awnings to jump on
 });
+/* World 2, Levels 32 to 35: four more places in Ninja City, all at night, each with its own colours. */
+// Lantern Street: warm orange sky and a festival of paper lanterns
+PALS.lantern = Object.assign({}, PALS.city, {
+  world: 'lantern',
+  sky: ['#1a0a12', '#3a1424', '#7a2a2a', '#c4603a'],
+  sun: '255,190,110',
+  hA: '#5a2430',
+  tB: '#3a1620',
+  tC: ['#2a1018', '#3a1822', '#4a2028', '#1a0a10'],
+  hC: '#1e0a10',
+  mist: '255,150,90',
+  can: ['#2a1018', '#1a0a10'],
+  vine: ['#3a1822', '#7a3a2a'],
+  lip: ['#7a4030', '#b0603a', '#ffb03a'],
+  dirt: ['#4a2428', '#341820', '#66343a'],
+  log: ['#a04a2a', '#6a3020', '#ffd35a'],
+});
+// The Sewers: dark green and teal, with a drain glow
+PALS.sewer = Object.assign({}, PALS.city, {
+  world: 'sewer',
+  sky: ['#04100e', '#08201c', '#0e3a30', '#1a5a48'],
+  sun: '120,255,200',
+  sunA: 0.25,
+  hA: '#1a4a3c',
+  tB: '#0e2e28',
+  tC: ['#0a201c', '#10302a', '#18463c', '#061410'],
+  hC: '#08181a',
+  mist: '80,220,160',
+  can: ['#0a201c', '#061410'],
+  vine: ['#10302a', '#2a7a5a'],
+  lip: ['#2a5a4a', '#3f8a70', '#7affc0'],
+  dirt: ['#183a34', '#10282a', '#245a4a'],
+  log: ['#4a6a4a', '#2e4a3a', '#a0e060'],
+});
+// Smoky Rooftops: grey-violet air and chimneys
+PALS.smoke = Object.assign({}, PALS.city, {
+  world: 'smoke',
+  sky: ['#101018', '#25232f', '#444055', '#6e6a80'],
+  sun: '210,200,225',
+  sunA: 0.3,
+  hA: '#3e3a4e',
+  tB: '#2a2838',
+  tC: ['#1c1a28', '#262335', '#34304a', '#12101c'],
+  hC: '#14121e',
+  mist: '170,165,190',
+  can: ['#1c1a28', '#12101c'],
+  vine: ['#262335', '#5a566e'],
+  lip: ['#58546e', '#7a7690', '#ff9a5a'],
+  dirt: ['#33304a', '#242238', '#47445f'],
+  log: ['#70607a', '#4a4058', '#ffc27a'],
+});
+// Moon Tower: deep blue and silver under a big full moon
+PALS.moon = Object.assign({}, PALS.city, {
+  world: 'moon',
+  sky: ['#040a28', '#0a1a50', '#16347a', '#3a62a8'],
+  sun: '230,240,255',
+  sunA: 0.5,
+  hA: '#1c3478',
+  tB: '#102050',
+  tC: ['#0a1640', '#10215a', '#1a3070', '#060e2a'],
+  hC: '#08122e',
+  mist: '150,190,255',
+  can: ['#0a1640', '#060e2a'],
+  vine: ['#10215a', '#4a6ab0'],
+  lip: ['#5a72a8', '#9ab4e0', '#e8f0ff'],
+  dirt: ['#24386e', '#182850', '#3a5090'],
+  log: ['#6a80b0', '#44588a', '#e8f0ff'],
+});

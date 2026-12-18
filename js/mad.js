@@ -243,6 +243,58 @@ const MAD = {
     every: 50,
     sound: 'roar',
   },
+  // Ninja City, part 2. Lantern Drop and Smoke Bombs share the drops part and play apart: lanterns are few and slow
+  // to come, with a soft chime; smoke bombs are many and quick, with a whoosh
+  // Glow (34): four paper lanterns fall one after another, a little wider apart than the default
+  lanterndrop: {
+    name: 'Lantern Drop!',
+    tip: 'Stay out of the shadows!',
+    part: 'drops',
+    look: 'lantern',
+    w2: true,
+    n: 4,
+    gap: 170,
+    sound: 'chime',
+  },
+  // Slime (35): three slime geysers, taller than a jump (150px), like Magma's and Splash's
+  slimegeysers: {
+    name: 'Slime Geysers!',
+    tip: 'Step off the spots!',
+    part: 'spots',
+    look: 'slime',
+    w2: true,
+    n: 3,
+    h: 150,
+    act: 24,
+    stay: 30,
+    sound: 'rumble',
+  },
+  // Puff (36): six smoke bombs, close together and quick (more shadows to read than Lantern Drop, but small ones)
+  smokebombs: {
+    name: 'Smoke Bombs!',
+    tip: 'Stay out of the shadows!',
+    part: 'drops',
+    look: 'smokebomb',
+    w2: true,
+    n: 6,
+    gap: 120,
+    sound: 'whoosh',
+  },
+  // Luna (37): moonbeams reach the sky like Thunder's lightning (h 700, so it can't be jumped), a little harder than
+  // Slime's geysers: the circles are closer together and the boss stays mad for less time
+  moonbeams: {
+    name: 'Moonbeams!',
+    tip: 'Get out of the circles!',
+    part: 'spots',
+    look: 'moonbeam',
+    w2: true,
+    n: 3,
+    gap: 190,
+    h: 700,
+    act: 14,
+    stay: 16,
+    sound: 'zap',
+  },
 };
 /** The moves the Dragon Cobra copies: every World 1 boss's, except Coin Storm (the gold pot is Goldscale's). World 2's
     moves (`w2`) stay his own boss's secret. */
