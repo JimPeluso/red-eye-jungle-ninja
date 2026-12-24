@@ -7,7 +7,8 @@
    - when the player leaves the app (switching apps, closing the tab).
    Continue goes back to the last checkpoint (or the start of the boss fight) with the hearts, coins, stars, super
    meter and time Red Eye had. Snakes he beat stay beaten and coins he took stay taken, like "Try again" after a
-   Game Over. Beating the game clears the save. "New game" starts over (unlocked levels are kept).
+   Game Over. Beating the game (or the secret level) clears the save. "New game" starts over (unlocked levels are
+   kept).
    Anyone can edit their browser's saved data, so readSave() checks every value and throws away anything odd. */
 const SAVE_KEY = 'redeye-save';
 const START = { x: 110, y: GY };
@@ -30,12 +31,17 @@ function saveGame({ next = false } = {}) {
   // the last big boss is beaten but the screen isn't up yet (the Dragon Cobra's egg scene): the win must not be lost
   const done = boss && B && B.st === 'defeat';
   if (done) {
+    if (B.cfg.ends === 'game') crown(); // closing the app during the finish still opens the secret level
     if (li + 1 >= LEVELS.length) {
       clearSave();
       return;
     }
     unlock(li + 1);
     next = true;
+  }
+  if (next && li === NEST_LI) {
+    clearSave(); // the secret level is beaten: there's no level after it
+    return;
   }
   let s;
   if (next) {
@@ -47,7 +53,7 @@ function saveGame({ next = false } = {}) {
   } else if (boss) {
     s = { v: 1, li, boss: true, cp: START, ...stats };
   } else {
-    const L = LEVELS[li];
+    const L = levelAt(li);
     const flags = (list, n) => list.slice(0, n).map(q => (q.got || q.alive === false ? 1 : 0));
     s = {
       v: 1,
@@ -71,13 +77,19 @@ function saveGame({ next = false } = {}) {
 function readSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (!s || s.v !== 1 || !Number.isInteger(s.li) || s.li < 0 || s.li >= LEVELS.length) return null;
-    if (s.li > unlocked()) return null; // can't continue a level that isn't unlocked
-    const L = LEVELS[s.li];
+    if (!s || s.v !== 1 || !Number.isInteger(s.li)) return null;
+    if (s.li === NEST_LI) {
+      if (!champion() || s.boss === true) return null; // the secret level has to be open, and has no boss
+    } else if (s.li < 0 || s.li >= LEVELS.length || s.li > unlocked()) return null; // a level that isn't unlocked
+    const L = levelAt(s.li);
     const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v)) || 0));
     const flags = (a, n) => (Array.isArray(a) && a.length === n ? a.map(v => v === 1 || v === true) : null);
     const lantern = s.cp && L.lant.findIndex(([x, y]) => x === s.cp.x && y === s.cp.y),
       maxHearts = int(s.maxHearts, 6, MAX_HEARTS);
+    // a level can get extra snakes at the end of its list (L.added): a save from before them keeps its beaten ones
+    let beaten = s.beaten;
+    if (L.added && Array.isArray(beaten) && beaten.length === L.sn.length - L.added)
+      beaten = [...beaten, ...Array(L.added).fill(0)];
     return {
       li: s.li,
       boss: s.boss === true,
@@ -94,7 +106,7 @@ function readSave() {
       sneaks: int(s.sneaks, 0, 1e7),
       // if the level has changed since the save (different numbers of snakes, coins...), these are left out
       lit: flags(s.lit, L.lant.length),
-      beaten: flags(s.beaten, L.sn.length),
+      beaten: flags(beaten, L.sn.length),
       gotCoins: flags(s.gotCoins, L.coins.length),
       gotPouches: flags(s.gotPouches, L.pouch.length),
       gotHearts: flags(s.gotHearts, L.lant.length),
@@ -119,7 +131,7 @@ function continueGame() {
   p = null;
   mode = 'title';
   startLevel(s.li, { kit: false }); // the upgrades are added below, after the saved ones
-  if (s.boss) startBoss(LEVELS[s.li].boss);
+  if (s.boss) startBoss(levelAt(s.li).boss);
   else {
     s.lit?.forEach((on, i) => (lit[i] = on));
     s.beaten?.forEach((gone, i) => gone && (snakes[i].alive = false));
@@ -140,7 +152,7 @@ function continueGame() {
     sneaks: s.sneaks,
   });
   if (!s.boss && s.checkpoint >= 0) {
-    const [x, y] = LEVELS[s.li].lant[s.checkpoint];
+    const [x, y] = levelAt(s.li).lant[s.checkpoint];
     p.cp = { x, y };
     respawnAt(x, y);
   }
@@ -156,6 +168,6 @@ function showContinue() {
   $('goN').hidden = !s;
   if (s)
     $('contInfo').textContent =
-      `Level ${s.li + 1}: ${LEVELS[s.li].name}` +
+      `${s.li === NEST_LI ? 'Secret level' : 'Level ' + (s.li + 1)}: ${levelAt(s.li).name}` +
       (s.boss ? ', boss fight' : s.checkpoint >= 0 ? `, checkpoint ${s.checkpoint + 1}` : '');
 }

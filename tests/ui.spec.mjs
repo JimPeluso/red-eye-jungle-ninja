@@ -667,7 +667,9 @@ test("an error in one frame doesn't freeze the game", async ({ page, pageErrors 
   });
   await expect.poll(() => pageErrors.length).toBe(1);
   const before = await page.evaluate(() => __t.LT);
-  await expect.poll(() => page.evaluate(() => __t.LT), 'the game goes on').toBeGreaterThan(before + 10);
+  await expect
+    .poll(() => page.evaluate(() => __t.LT), { message: 'the game goes on', timeout: 30_000 }) // WebKit is slow under load
+    .toBeGreaterThan(before + 10);
   const [error, ...others] = pageErrors.splice(0); // expected, so it doesn't fail the test
   expect(error).toContain('one bad frame');
   expect(others).toEqual([]);

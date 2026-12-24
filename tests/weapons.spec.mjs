@@ -190,6 +190,59 @@ test('Fire Sword: a snake it hits catches fire and takes 1 more damage, and so d
   expect(await page.evaluate(() => __t.B.max - __t.B.hp), 'the boss: the hit, then the fire').toBe(3);
 });
 
+/** Holds the sword on Level 1's boss for one 105-frame stuck window (head kept stuck right in front of him), then lets
+    BURN more frames pass with no swings so every fire lands. Returns the damage taken and the number of hits. */
+async function stuckWindow(page, weapon) {
+  await bossArena(page, weapon);
+  return page.evaluate(() => {
+    const B = __t.B;
+    B.hp = B.max = 999;
+    const hp0 = B.hp;
+    let hits = 0,
+      prev = -1;
+    for (let f = 0; f < 105 + __t.BURN + 5; f++) {
+      Object.assign(__t.p, { hearts: 6, inv: 1e6, face: 1 });
+      if (f < 105) {
+        B.hx = __t.p.x + __t.p.w + 40;
+        B.st = 'stuck';
+        B.t = 50;
+        // eslint-disable-next-line no-undef -- the game's own swing request, a page global
+        if (f % 4 === 0) swReq = 6;
+      } else if (B.st === 'stuck') {
+        B.st = 'recover';
+        B.t = 999;
+      }
+      __t.step();
+      if (B.inv > 0 && B.inv !== prev && f < 105) hits++;
+      prev = B.inv;
+    }
+    return { dmg: hp0 - B.hp, hits };
+  });
+}
+
+test('Fire Sword: every hit on a stuck boss burns too, even when Red Eye keeps swinging', async ({ page }) => {
+  await openGame(page);
+  const blade = await stuckWindow(page, 'blade');
+  const fire = await stuckWindow(page, 'fire');
+  expect(blade.dmg, 'the Blade hit it').toBeGreaterThan(8);
+  // the same swing speed, so 1.5 times the damage: 2 + 1 per hit (it used to be 2 per hit plus one fire)
+  expect(fire.dmg, 'Fire Sword vs Blade').toBe(Math.round(blade.dmg * 1.5));
+  expect(fire.dmg, 'at least 3 per hit').toBeGreaterThanOrEqual(3 * Math.floor(blade.dmg / 2));
+});
+
+test('Fire Sword: every hit on a snake burns too, so 3 per hit while he keeps swinging', async ({ page }) => {
+  await arena(page, 'blade', [[ahead(10)]], { hp: 60 });
+  await mash(page, 60);
+  await run(page, 10);
+  const [b] = await lost(page);
+  await arena(page, 'fire', [[ahead(10)]], { hp: 60 });
+  await mash(page, 60);
+  await run(page, 50); // every fire lands
+  const [f] = await lost(page);
+  expect(b, 'the Blade hit it').toBeGreaterThanOrEqual(4);
+  expect(f, '3 per hit, not 2 per hit plus 1').toBe(b * 1.5);
+});
+
 test('Lightning Sword: every hit also zaps the closest other snake', async ({ page }, testInfo) => {
   await arena(page, 'lightning', [[ahead(10)], [700], [1000]]);
   await page.keyboard.press('KeyZ');

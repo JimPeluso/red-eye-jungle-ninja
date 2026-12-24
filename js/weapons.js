@@ -108,14 +108,23 @@ function guardBox(box) {
   return { x: x0, y: p.y - 34, w: x1 - x0, h: p.h + 38 };
 }
 
-/** The weapon hits snake s: its damage, and its power. The Sai's first stab doesn't knock the snake back, so the
+/** The weapon hits snake s: its damage, and its power (but the Fire Sword only makes a Fire Snake grow). The Sai's first stab doesn't knock the snake back, so the
     second can hit it too. */
 function strike(s) {
   if (s.inv > 0) return; // just hit: not again yet (and no second burn or zap)
   const w = weapon(),
     first = w.move === 'stabs' && p.sw >= 9;
+  if (s.fire && w.burn) {
+    // fire feeds a Fire Snake: no damage and no burn, it grows (js/snake-kinds.js)
+    s.inv = w.inv;
+    growFire(s);
+    return;
+  }
   hitEnemy(s, w.dmg, first ? 5 : w.inv, !first);
-  if (w.burn && s.alive) s.burn = BURN;
+  if (w.burn && s.alive) {
+    (s.fires ||= []).push(BURN);
+    s.burn = BURN;
+  }
   if (w.zap) zapFrom(s.x, s.y - 20, s);
 }
 /** The weapon hits the boss. */
@@ -123,7 +132,10 @@ function strikeBoss() {
   const w = weapon(),
     first = w.move === 'stabs' && p.sw >= 9;
   bossHit(w.dmg, { inv: first ? 5 : w.inv });
-  if (w.burn && B.st !== 'defeat') B.burn = BURN;
+  if (w.burn && B.st !== 'defeat') {
+    (B.fires ||= []).push(BURN);
+    B.burn = BURN;
+  }
   if (w.zap) zapFrom(B.hx, B.hy - 20, null);
 }
 /** The Lightning Sword's zap: from where it hit, to the closest other snake that's awake and can be hit. */
@@ -143,21 +155,49 @@ function zapFrom(x, y, from) {
   sfx.zap();
   hitEnemy(best, ZAP_DMG);
 }
-/** A burning snake (s.burn counts down): the fire does 1 more damage, then goes out. Every frame, for every snake. */
+/** Counts down every pending fire on x (a snake or the boss) and returns how many land this frame. Each hit's fire
+    lands BURN frames after that hit, even if Red Eye hits again first. x.burn is the frames until the last one (0 =
+    none pending; startTrick zeroing it cancels them). */
+function fireTick(x) {
+  if (!x.burn) {
+    if (x.fires) x.fires.length = 0;
+    return 0;
+  }
+  x.burn--;
+  let landed = 0;
+  const left = [];
+  for (const f of x.fires || []) {
+    if (f - 1 <= 0) landed++;
+    else left.push(f - 1);
+  }
+  x.fires = left;
+  return landed;
+}
+/** A burning snake: every fire that lands does 1 more damage. Every frame, for every snake. */
 function stepBurn(s) {
-  if (!s.burn || --s.burn > 0 || !s.alive) return;
-  s.hp -= 1;
-  puff(s.x, s.y - 24, '#ff8a3d', 10);
-  pop(s.x, s.y - 56, 'Burn!', '#ff9f43');
-  sfx.crackle();
-  if (s.hp <= 0) kill(s);
+  if (!s.burn && !(s.fires && s.fires.length)) return;
+  const n = fireTick(s);
+  for (let i = 0; i < n && s.alive; i++) {
+    s.hp -= 1;
+    puff(s.x, s.y - 24, '#ff8a3d', 10);
+    pop(s.x, s.y - 56, 'Burn!', '#ff9f43');
+    sfx.crackle();
+    if (s.hp <= 0) kill(s);
+  }
+  if (!s.alive) {
+    s.burn = 0;
+    if (s.fires) s.fires.length = 0;
+  }
 }
 /** The same for a burning boss. */
 function stepBossBurn() {
-  if (!B.burn || --B.burn > 0 || B.st === 'defeat') return;
-  puff(B.hx, B.hy - 24, '#ff8a3d', 14);
-  sfx.crackle();
-  bossHit(1, { inv: 0, say: 'Burn!' });
+  if (B.st === 'defeat') return;
+  const n = fireTick(B);
+  for (let i = 0; i < n && B.st !== 'defeat'; i++) {
+    puff(B.hx, B.hy - 24, '#ff8a3d', 14);
+    sfx.crackle();
+    bossHit(1, { inv: 0, say: 'Burn!' });
+  }
 }
 function stepZaps() {
   for (const z of zaps) z.life--;

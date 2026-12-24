@@ -43,6 +43,11 @@ const key = {},
   gp = {};
 let touchAssist = false;
 const held = k => !!(key[k] || tch[k] || gp[k]);
+/* The secret level, The Snake Nest. It isn't in LEVELS, so level numbers, chips and saves don't move: li is NEST_LI
+   there, and levelAt(li) finds it (NEST_LEVEL is in js/levels.js). It opens once the last boss is beaten. */
+const NEST_LI = -1,
+  NEST_PRIZE = 120;
+const levelAt = i => (i === NEST_LI ? NEST_LEVEL : LEVELS[i]);
 const guise = b => b.as || b.cfg; // what a boss looks like now: the World 1 cobra he is dressed as, or himself
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const inGrass = x => GRASS.some(g => x > g[0] && x < g[1]);
@@ -116,6 +121,8 @@ const mkSnake = ([x, a, b, y, sp, k0], i) => {
     cd: 40 + i * 17,
     spit: 0,
     atk: 0,
+    grow: 0, // fire snakes: how much the Fire Sword has fed them
+    boom: 0, // fire snakes: frames of swelling before the pop
     cs: 0,
     ct: 0,
     rear: 0,
@@ -193,7 +200,7 @@ function setLevel(i) {
   li = i;
   boss = false;
   B = null;
-  const L = LEVELS[i];
+  const L = levelAt(i);
   load(L);
   document.body.dataset.lv = 'lvl';
   p = newPlayer();
@@ -216,8 +223,14 @@ function startLevel(i, { kit = true } = {}) {
   p.lt = 0;
   hk = '';
   go('play');
-  showBanner('Level ' + (i + 1), LEVELS[i].name, '', false);
+  showBanner(i === NEST_LI ? 'Secret level' : 'Level ' + (i + 1), levelAt(i).name, '', false);
   saveGame();
+}
+/** The secret buttons: starts The Snake Nest, if it's open. */
+function startNest() {
+  if (!champion()) return;
+  if (mode === 'title') p = null;
+  startLevel(NEST_LI);
 }
 function startBoss(n) {
   initAudio();
@@ -328,10 +341,13 @@ function respawnAt(x, y) {
   cam = clampCam(x + 17 - viewW * 0.4);
 }
 function go(m) {
+  if (m === 'champ') crown(); // only champ() goes there: the last boss is beaten
   mode = m;
   document.body.dataset.mode = m;
   for (const id of ['title', 'over', 'win', 'paused', 'champ']) $(id).hidden = id !== m;
   $('shop').hidden = true; // the shop is a panel on the title screen (openShop)
+  const secret = !champion();
+  for (const el of document.querySelectorAll('[data-secret]')) el.hidden = secret;
   if (m === 'title') {
     chips();
     showContinue();
@@ -356,6 +372,20 @@ function unlocked() {
 function unlock(n) {
   try {
     if (n > unlocked()) localStorage.setItem('redeye-unlock', String(n));
+  } catch (e) {}
+}
+/* Has the last boss ever been beaten? That opens the secret level. */
+const CHAMP_KEY = 'redeye-champion';
+function champion() {
+  try {
+    return localStorage.getItem(CHAMP_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+}
+function crown() {
+  try {
+    localStorage.setItem(CHAMP_KEY, '1');
   } catch (e) {}
 }
 const WORLD1 = 30; // levels in World 1; World 2 starts at Level 31

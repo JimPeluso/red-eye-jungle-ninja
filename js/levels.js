@@ -5,7 +5,7 @@
    segs:  [[fromX, toX], ...] solid ground; the space between two segs is a pit (water/lava if the palette has it)
    plats: [x, y, width, sideways swing, up-down swing, period, phase]  logs to stand on; swing > 0 makes it move
    sn:    [x, patrol from, patrol to, ground y, speed, kind]
-          kind 0 green snake, 1 sleeping snake (sneak up for a one-hit win), 2 orange spitter (stands still, spits venom),
+          kind 0 green snake, 1 sleeping snake (sneak up for a one-hit win), 2 orange spitter (walks its patrol slowly; stops, rears up and spits),
                3 blue cobra (rears up), 8 flying snake (swoops), 9 two-headed snake (bites both ways), 10 rock snake (hides as a boulder)
                4-6 were evil ninjas (now turned into snakes 3, 2, 0), 7 was the ice snake (now a plain green snake) */
 const L1 = {
@@ -1132,8 +1132,9 @@ const LEVELS = [
 LEVELS.forEach((L, i) => {
   if (L.boss == null) L.boss = i;
 });
-/* The newer snakes (kinds 11-15, js/snake-kinds.js), added November 2026. All in one list so they're easy to move
-   or take out: [level number, sn entry]. Each one patrols a single long piece of ground (the level model checks). */
+/* The newer snakes (kinds 11-15, js/snake-kinds.js), added November 2026: the first ones placed by hand. All in one
+   list so they're easy to move or take out: [level number, sn entry]. Each one patrols a single long piece of ground
+   (the level model checks). remixSnakes() below then swaps more green and blue snakes for these kinds. */
 const NEW_SNAKES = [
   [5, [4050, 3940, 4160, GY, 1.6, 11]], // Drop Snake: Snake Caves
   [11, [1741, 1741, 1851, GY, 1.6, 11]], // Drop Snake: Bamboo Forest
@@ -1176,6 +1177,212 @@ const NEW_SNAKES = [
   [35, [3650, 3650, 3760, GY, 1.6, 13]], // Fire Snake: Moon Tower
 ];
 for (const [n, sn] of NEW_SNAKES) LEVELS[n - 1].sn.push(sn);
+/* The snake mix (December 24, 2026). A pass over the finished levels, so no layout and no random pick changes:
+   - From Level 4, about a quarter (Levels 4-10), a third (11-30) or 40% (31-36) of each level's snakes are the newer
+     kinds (11-15), and green + blue are at most half. Only green (0) and blue (3) snakes on the ground are swapped, so
+     every level keeps its snake count. Levels 1-3 stay as they are.
+   - Nothing is swapped within 300px of the gate (the breather) or 200px of a lantern.
+   - Orange spitters (kind 2) get a patrol, since they walk now (never nearer the gate than they stood). */
+const MIX_CYCLE = [12, 15, 14, 13, 11]; // spring, ghost, shield, fire, drop
+const MIX_SPEED = { 11: 1.6, 12: 1.6, 13: 1.6, 14: 1.1, 15: 1.2 };
+const MIX_OLD = { 4: 3, 5: 2, 6: 0, 7: 0 }; // kinds that mkSnake turns into others
+function remixSnakes() {
+  const kindOf = sn => MIX_OLD[sn[5]] ?? sn[5];
+  LEVELS.forEach((L, li) => {
+    const n = li + 1;
+    // too close: the patrol reaches within 300px of the gate, or the snake stands (or its patrol reaches) near a lantern
+    const near = (lo, hi, x) =>
+      hi > L.gate - 300 ||
+      L.lant.some(([lx]) => Math.abs(lx + 25 - x) < 200 || (lo - 100 < lx + 25 && lx + 25 < hi + 100));
+    const segOf = x => L.segs.find(s => s[0] <= x && x <= s[1]);
+    // spitters walk
+    L.sn.forEach((sn, i) => {
+      if (kindOf(sn) !== 2) return;
+      const [x, , , y] = sn;
+      let lo, hi, w;
+      if (y === GY) {
+        const sg = segOf(x);
+        if (!sg) return;
+        w = 200 + ((i * 29) % 81);
+        [lo, hi] = [sg[0] + 10, sg[1] - 10];
+      } else {
+        const q = L.plats.find(q => q[1] === y && !q[3] && !q[4] && q[0] <= x && x <= q[0] + q[2]);
+        if (!q) return;
+        w = Math.max(60, q[2] - 40);
+        [lo, hi] = [q[0], q[0] + q[2]];
+      }
+      w = Math.min(w, hi - lo);
+      let a = Math.max(lo, Math.min(x - w / 2, hi - w)),
+        b = a + w;
+      if (Math.abs(L.gate - x) < 300) {
+        // never nearer the gate than it stands today
+        if (L.gate > x) [a, b] = [Math.max(lo, x - w), x];
+        else [a, b] = [x, Math.min(hi, x + w)];
+      }
+      sn[1] = Math.round(a);
+      sn[2] = Math.round(b);
+      sn[4] = n <= 5 ? 0.5 : 0.5 + 0.1 * (i % 2);
+    });
+    if (n <= 3) return;
+    const N = L.sn.length,
+      share = n <= 10 ? 0.25 : n <= 30 ? 1 / 3 : 0.4,
+      isNew = k => k >= 11 && k <= 15,
+      have = L.sn.filter(sn => isNew(kindOf(sn))).length,
+      gb = L.sn.filter(sn => kindOf(sn) === 0 || kindOf(sn) === 3).length,
+      need = Math.max(Math.round(N * share) - have, gb - Math.floor(N / 2), 0);
+    // the green and blue snakes that can be swapped
+    // A long patrol that passes a lantern or the gate is shortened to 300px around the snake, if that clears them.
+    const range = sn => {
+      const x = sn[0],
+        a = Math.min(sn[1], x),
+        b = Math.max(sn[2], x);
+      if (!near(a, b, x)) return [a, b];
+      const a2 = Math.max(a, x - 150),
+        b2 = Math.min(b, x + 150);
+      return near(a2, b2, x) ? null : [a2, b2];
+    };
+    const cands = L.sn
+      .filter(sn => (kindOf(sn) === 0 || kindOf(sn) === 3) && sn[3] === GY && segOf(sn[0]) && range(sn))
+      .sort((p, q) => p[0] - q[0]);
+    const pick = [];
+    if (cands.length <= need) pick.push(...cands);
+    else for (let k = 0; k < need; k++) pick.push(cands[Math.floor(((k + 0.5) * cands.length) / need)]);
+    let c = li % 5;
+    for (const sn of pick) {
+      const sg = segOf(sn[0]);
+      for (let t = 0; t < 5; t++) {
+        const kind = MIX_CYCLE[(c + t) % 5];
+        let [x, [a, b]] = [sn[0], range(sn)];
+        if (kind === 11) {
+          x = Math.max(sg[0] + 100, Math.min(sg[1] - 100, x));
+          if (sg[1] - sg[0] < 300) continue;
+          a = Math.max(sg[0], x - 110);
+          b = Math.min(sg[1], x + 110);
+          if (L.plats.some(q => q[1] <= 330 && q[0] < x + 120 && q[0] + q[2] > x - 120)) continue;
+          if (near(Math.min(a, x), Math.max(b, x), x)) continue;
+        } else if (b - a < 100) {
+          a = Math.max(sg[0], x - 55);
+          b = Math.min(sg[1], x + 55);
+        }
+        sn[0] = x;
+        sn[1] = a;
+        sn[2] = b;
+        sn[4] = MIX_SPEED[kind];
+        sn[5] = kind;
+        c = (c + t + 1) % 5;
+        break;
+      }
+    }
+  });
+}
+remixSnakes();
+/* A few extra newer snakes for the levels that had too little room to swap the full share (December 24, 2026):
+   [level number, sn entry]. They go on the END of each level's list and L.added counts them, so a saved game from
+   before still lines its beaten snakes up (js/save.js). Level 9 has very little ground, so its four sit on still
+   logs (only kinds that work up there: shield, ghost and spring). */
+const EXTRA_SNAKES = [
+  [8, [4380, 4260, 4480, GY, 1.2, 15]],
+  [9, [790, 760, 820, 340, 1.2, 15]],
+  [9, [1755, 1725, 1785, 360, 1.6, 12]],
+  [9, [3985, 3960, 4010, 420, 1.1, 14]],
+  [9, [4615, 4590, 4640, 400, 1.2, 15]],
+  [16, [4180, 4090, 4280, GY, 1.6, 12]],
+  [31, [1380, 1300, 1470, GY, 1.6, 13]],
+  [31, [2380, 2290, 2460, GY, 1.2, 15]],
+  [31, [6000, 5900, 6080, GY, 1.1, 14]],
+];
+for (const [n, sn] of EXTRA_SNAKES) {
+  const L = LEVELS[n - 1];
+  L.sn.push(sn);
+  L.added = (L.added || 0) + 1;
+}
+/* The Snake Nest, the secret level (December 24, 2026). NOT in LEVELS (see NEST_LI in js/state.js): a giant nest of
+   eggs and tunnels under Ninja City with about 100 snakes of every kind and no boss, so the gate wins it.
+   It's built from NEST_ROOMS, one row per room, so a snake is easy to change. Each room is 1000px of ground, then a
+   200px pit with a log in it, and has three logs over it as ledges (a high road past the snakes below).
+   A row is [ground, ground, ground, low ledge, high ledge, air], each a snake kind (air is always a flyer):
+   0 green, 1 sleeper (gets tall grass), 2 spitter, 3 blue cobra, 8 flyer, 9 two-headed, 10 rock, 11 drop,
+   12 spring, 13 fire, 14 shield, 15 ghost. Drop snakes (11) only go third (no high ledge near the vine). */
+const NEST_ROOMS = [
+  [1, 0, 0, 0, 3, 8],
+  [0, 3, 11, 2, 0, 8],
+  [9, 1, 0, 3, 2, 8],
+  [0, 12, 3, 2, 15, 8],
+  [10, 13, 11, 0, 2, 8],
+  [3, 14, 9, 12, 3, 8],
+  [15, 1, 10, 2, 0, 8],
+  [13, 9, 3, 3, 15, 8],
+  [1, 14, 11, 2, 12, 8],
+  [12, 10, 13, 15, 2, 8],
+  [9, 15, 14, 3, 2, 8],
+  [3, 13, 11, 12, 0, 8],
+  [14, 1, 9, 2, 15, 8],
+  [10, 12, 13, 2, 3, 8],
+  [15, 9, 11, 3, 12, 8],
+  [13, 14, 10, 2, 15, 8],
+  [9, 13, 14, 12, 2, 8],
+];
+const NEST_SPEED = { 0: 2.1, 1: 1.8, 3: 2.1, 8: 1.6, 9: 1.5, 10: 1.3, 11: 1.6, 12: 1.6, 13: 1.6, 14: 1.1, 15: 1.2 };
+function buildNest() {
+  const segs = [[-200, 500]],
+    plats = [],
+    grass = [],
+    pouch = [],
+    lant = [],
+    sn = [];
+  const gapLog = (from, i) => {
+    // every gap is 200px with something to land on: a still log, or a moving one in every other gap
+    plats.push(i % 2 ? [from + 60, 410, 80, 60, 0, 220, 0] : [from + 55, 420, 90]);
+  };
+  gapLog(500, 0);
+  const add = (kind, x, lo, hi, y, i) => {
+    const sp = kind === 2 ? 0.5 + 0.1 * (i % 2) : NEST_SPEED[kind];
+    sn.push([x, lo, hi, y, sp, kind]);
+  };
+  let g = 700;
+  NEST_ROOMS.forEach((room, r) => {
+    segs.push([g, g + 1000]);
+    // a checkpoint lantern (with its heart) every other room: every 2400px
+    if (r % 2 === 0) lant.push([g + 40, GY]);
+    plats.push([g + 240, 370, 180], [g + 500, 290, 170], [g + 760, 370, 160]);
+    if (r % 2) pouch.push([g + 585, 225]);
+    else pouch.push([g + 840, 305]);
+    // the ground: nothing within 270px of the room's start, so there's always room to land and look
+    room.slice(0, 3).forEach((k, j) => {
+      const x = g + 370 + j * 250;
+      add(k, x, x - 100, x + 100, GY, r);
+      if (k === 1) grass.push([x - 110, x + 110]);
+    });
+    add(room[3], g + 330, g + 285, g + 375, 370, r);
+    add(room[4], g + 585, g + 545, g + 625, 290, r + 1);
+    add(room[5], g + 600, g + 370, g + 900, GY, r);
+    gapLog(g + 1000, r + 1);
+    g += 1200;
+  });
+  // the way out: a lantern, a breather, and the gate
+  segs.push([g, g + 1200]);
+  lant.push([g + 40, GY]);
+  const gate = g + 600;
+  return {
+    name: 'The Snake Nest',
+    pal: 'nest',
+    segs,
+    plats,
+    grass,
+    signs: [
+      [260, 'The Snake', 'Nest!'],
+      [NEST_ROOMS.length * 600 + 780, 'Halfway!', 'Keep going!'],
+    ],
+    lant,
+    pouch,
+    sn,
+    end: gate + 200,
+    gate,
+    spit: 85,
+    boss: -1,
+  };
+}
+const NEST_LEVEL = buildNest();
 /* The logs in a boss fight. The designer asked for the mini-bosses' to go (December 11, 2026), so only Master Fang
    and the final boss have them now. */
 const ARENA_LOGS = [

@@ -135,12 +135,16 @@ function ground(s, a, b) {
   ctx.fillRect(s[0], GY + 4, w, WH - GY + 60);
   ctx.fillStyle = d[1];
   ctx.fillRect(s[0], GY + 58, w, WH);
-  ctx.fillStyle = d[2];
-  for (let x = Math.ceil(a / 56) * 56; x < b; x += 56) {
-    const r = hh(x);
-    ctx.beginPath();
-    ctx.ellipse(x + r * 26, GY + 32 + hh(x + 3) * 80, 6 + r * 5, 4 + r * 3, 0, 0, 6.2832);
-    ctx.fill();
+  if (PAL.world === 'nest')
+    nestGround(s, a, b); // eggs and tunnels in the earth (draw-worlds.js)
+  else {
+    ctx.fillStyle = d[2];
+    for (let x = Math.ceil(a / 56) * 56; x < b; x += 56) {
+      const r = hh(x);
+      ctx.beginPath();
+      ctx.ellipse(x + r * 26, GY + 32 + hh(x + 3) * 80, 6 + r * 5, 4 + r * 3, 0, 0, 6.2832);
+      ctx.fill();
+    }
   }
   ctx.fillStyle = l[0];
   rr(s[0] - 4, GY - 6, w + 8, 22, 10);

@@ -4,10 +4,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const chromiumOnly = ['levels.spec.mjs', 'playthrough.spec.mjs'];
+// Screenshots, logs and scratch copies of the game live here; any test files inside them aren't ours to run.
+const scratch = new RegExp(`^${import.meta.dirname}/tests/shots/`);
 
 export default defineConfig({
   testDir: 'tests',
   testMatch: '*.spec.mjs',
+  testIgnore: scratch,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 2 : undefined,
@@ -22,7 +25,8 @@ export default defineConfig({
     {
       name: 'webkit-ipad',
       use: { ...devices['iPad (gen 7) landscape'], viewport: { width: 1024, height: 768 } },
-      testIgnore: chromiumOnly,
+      // This replaces the testIgnore above, so it has to name both.
+      testIgnore: [scratch, ...chromiumOnly],
     },
   ],
 });

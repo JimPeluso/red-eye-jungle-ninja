@@ -47,6 +47,40 @@ function firework(x, y, cols, n, speed) {
     });
   }
 }
+/** A huge Fire Snake popping: a fire burst of radius r around (x, y). */
+function burstFx(x, y, r) {
+  const cols = ['#ff6a2a', '#ffd24a', '#e8481c'];
+  // two rings that stop at the hurt radius (a ring's growth adds up to 9.5 * gr over its 18 frames)
+  for (const [c, lw, k] of [
+    ['#ffd24a', 16, 1],
+    ['#e8481c', 26, 0.72],
+  ])
+    parts.push({ ring: true, x, y, vx: 0, vy: 0, g: 0, r: 4, gr: (r * k) / 9.5, lw, life: 18, max: 18, c });
+  // a fireball in the middle, then big blobs of flame rolling out to the edge
+  for (const [c, size, life] of [
+    ['#ff6a2a', 0.42, 20],
+    ['#ffd24a', 0.3, 16],
+    ['#fff6c8', 0.17, 12],
+  ])
+    parts.push({ x, y, vx: 0, vy: 0, g: 0, life, max: life, r: r * size, c });
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * 6.283 + rnd(-0.1, 0.1),
+      v = (r / 10) * rnd(0.5, 1);
+    parts.push({
+      x,
+      y,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      g: -0.02,
+      drag: 0.9,
+      life: rnd(24, 40),
+      max: 40,
+      r: rnd(12, 24),
+      c: cols[i % 3],
+    });
+  }
+  firework(x, y, ['#ffd24a', '#fff6c8'], 20, r / 20); // sparks
+}
 function pop(x, y, t, c) {
   pops.push({ x, y, t, c, life: 60 });
 }

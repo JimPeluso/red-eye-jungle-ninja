@@ -1,21 +1,12 @@
 # Code map
 
-Every file in `js/` is a **plain classic `<script>`**, not a module. They all share **one global scope** and are loaded **in order** by `index.html`. Classic scripts were chosen on purpose so the game still works when you double-click `index.html` (ES modules don't load over `file://`).
-
-Rules that follow from that:
-
-- **Top-level code in a file can only use things from files loaded before it.** Functions can call anything when they run.
-- **Never declare the same top-level name in two files.** That's a SyntaxError and the whole game goes blank. ESLint and the smoke test both catch it.
-- **Adding a file means adding a `<script>` tag** in the right place in `index.html`.
-- **Every file starts with its one-line header comment, then `'use strict';`.**
-- ESLint builds each file's allowed globals from the top-level names the other files declare (`eslint.config.mjs`), so a typo in a name fails `./dev npm run lint`. No list to keep up to date.
-- Formatting is Prettier (`.prettierrc.json`, 120 columns): one statement per line. Don't hand-compress code. `.git-blame-ignore-revs` hides the one big reformat from `git blame`.
+The rules for these files (one shared scope, load order, no build step) are in the [house rules](../house-rules/SKILL.md). ESLint builds each file's allowed globals from the top-level names the other files declare (`eslint.config.mjs`), so a typo in a name fails `./dev npm run lint`, with no list to keep up to date. `.git-blame-ignore-revs` hides the one big reformat from `git blame`.
 
 | File | What's in it |
 |---|---|
 | `js/core.js` | `$`, the canvas `cv`/`ctx`, world constants `WH=580` (world height), `GY=460` (top of the ground), `STEP` (60 fps tick), `ARENA=960` (boss arena width), `drawOn` (borrow the drawing code for another canvas) |
 | `js/palettes.js` | `PALS`: the colours of every world |
-| `js/levels.js` | Levels 1–10 (hand-made), `genLevel()` and Levels 11–30, `LEVELS`, the special snakes' places (`NEW_SNAKES`), `arena()` |
+| `js/levels.js` | Levels 1–10 (hand-made), `genLevel()` and the levels it builds (11 on), `LEVELS`, the special snakes' places (`NEW_SNAKES`), `arena()`, `EXTRA_SNAKES`, The Snake Nest (`NEST_ROOMS`, `NEST_LEVEL`) |
 | `js/bosses.js` | `BOSSES`: every giant cobra |
 | `js/scenery.js` | Coins (Level 1 hand-placed in `CO`, others via `autoCoins`), seeded background scenery, `load(level)` |
 | `js/state.js` | Game state variables, helpers (`hit`, `rnd`, `pp`), `mkSnake`, `newPlayer`, `startLevel`, `startBoss`, `go(mode)`, banners, unlocks |
@@ -27,7 +18,7 @@ Rules that follow from that:
 | `js/enemies.js` | `ebox` (hit boxes), `moveSnake` (behaviour per kind), `hitEnemy`, `kill`, `gain` (super meter) |
 | `js/player.js` | Shadow Clones, Thunder Strike, `hurt`, `fallen`, `over`, `levelClear`, `champ` |
 | `js/mad.js` | Mad moves: `MAD` (each boss's extra attack once it's mad: a part plus options), `PARTS` (spots, drops, wave, sweep, roller, runners, night), `getMad`, `startMad`, the dazed state (the burrow's), ground spots (`zones`: warn, then erupt; also the Fire Snake's flames), the movers (`stepMover`, `moverBox`: the big wave, the sweep, the roller, the runners), the night (`B.night`, `nightDark`) and the gold pot (`POT_MAX`, `potCoins`, `payPot`) |
-| `js/snake-kinds.js` | The newer snakes, kinds 11-15: `moveNewSnake`, `shieldFront`, `ghostFaded`, `clangOff` |
+| `js/snake-kinds.js` | The newer snakes, kinds 11-15: `moveNewSnake`, `shieldFront`, `ghostFaded`, `clangOff`, the Fire Snake's growth (`growFire`, `fireScale`, `FIRE_*`) |
 | `js/boss.js` | Giant cobra AI: `pickAttack`, `summon`, `bossHit`, `bossStep` state machine, the big finish when it's beaten (`startDefeat`, `defeatStep`, `popBody`), the egg scene (`eggStep`), and Shapeshifter's heads and tricks (`updateHeads`, `startTrick`) |
 | `js/duel.js` | Master Fang sword duel. **Not used** (he said "no duel"); kept switchable. |
 | `js/step.js` | `step()`, one game tick: input, physics, collisions, enemies, items, camera |
@@ -55,6 +46,7 @@ Rules that follow from that:
 
 **Modes and level flow**
 - `mode` is one of `'title' | 'play' | 'paused' | 'over' | 'win' | 'champ'`, and `go(m)` shows the matching screen.
+- **The Snake Nest** is `NEST_LEVEL` (levels.js), not in `LEVELS`: `li` is `NEST_LI` (-1), so look levels up with `levelAt(li)`, not `LEVELS[li]`. It has `boss: -1`; walking past its gate wins. `startNest()` opens it if `champion()` (`redeye-champion`, set by `crown()`). Every `[data-secret]` button is hidden until then (`go()`).
 - A normal level runs: `startLevel(i)` → walk past `L.gate` → `startBoss(L.boss)` in `arena(k)`.
 - When the boss is beaten, `levelClear()` shows the win screen and unlocks the next level. `final:true` means big boss (logs, the long finish). `ends` decides what follows: `'egg'` (Dragon Cobra) runs the egg scene inside the boss's `'defeat'` state (`B.egg`, `B.baby`, `drawEgg`) and then the "World 1 beaten" screen; `'game'` (Shapeshifter, last level) calls `champ()`, the "You beat the game!" screen.
 - `WORLD1 = 30`. The title has world tabs (`tab`, `.wtab`; `chips()` shows the `.chips` group with the matching `data-w`; chips past `LEVELS.length` show '?' and are inactive). World 2 is locked until Level 30 is beaten. render.js: `PAL.city` uses `cityGap` for pits.

@@ -14,7 +14,7 @@ export function loadGameData() {
     vm.runInContext(readFileSync(path.join(js, `${f}.js`), 'utf8'), ctx, { filename: `js/${f}.js` });
   return JSON.parse(
     vm.runInContext(
-      'JSON.stringify({ LEVELS, BOSSES, PALS, GY, WH, ARENA, arenas: BOSSES.map((b, k) => arena(k)) })',
+      'JSON.stringify({ LEVELS, NEST_LEVEL, BOSSES, PALS, GY, WH, ARENA, arenas: BOSSES.map((b, k) => arena(k)) })',
       ctx,
     ),
   );

@@ -44,12 +44,17 @@ const PLAN = shape({
   },
   jobs: {
     ...list(shape({ role: { enum: [...BUILDERS, NOTES] }, job: text, files: list(text) })),
-    description: 'At most one per role, and only the roles that have something to do',
+    description:
+      'At most one per role, and only the roles that have something to do. QA always runs after the build, so it gets no job here.',
   },
-  tests: { ...list(text), description: 'The test files that cover this change' },
+  tests: { ...list(text), description: 'The test files that cover this change, and anything special QA should check' },
 });
 const HANDOFF = shape({
-  done: { ...text, description: 'What you changed, with the names and numbers the next agent needs. Under 120 words.' },
+  done: {
+    ...text,
+    description:
+      'What you changed and decided, with every name and number the next agent needs. Full sentences: they see this and nothing else of your work.',
+  },
   files: list(text),
   forOthers: { ...text, description: "What someone else must do, and who. Empty if there's nothing." },
   worries: { ...text, description: "Anything unfinished, unsure or not checked. Empty if there's nothing." },

@@ -28,7 +28,7 @@ description: "How the Red Eye game's menus, shop, on-screen buttons, keyboard, c
 - **Enter and Space press the shop button you're on**, like any web page.
 - **Sound starts only after a tap** (`initAudio()` on Play). That's an iPad rule.
 - **Level buttons always call `startLevel(i)`.** No special cases. `data-i` counts from 0.
-- **The title text and the number of level buttons match `LEVELS.length`.** A test checks.
+- **The title text and the level buttons show the planned 40 levels**, not `LEVELS.length`. Buttons past the last built level show "?" and do nothing. A test checks.
 - Sounds are made in code (`sfx` in `js/sound.js`); there are no sound files.
 - Fonts are Lilita One and Nunito 700/800, Latin letters only, in `fonts/`.
 

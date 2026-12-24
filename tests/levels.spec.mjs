@@ -1,5 +1,6 @@
 // The level model: proves every level can be finished and everything in it can be reached.
 // See tests/model/reach.mjs for how it works. Each level is its own test, so the report says which level is wrong.
+import { readFileSync } from 'node:fs';
 import { test, expect, openGame } from './helpers.mjs';
 import { loadGameData } from './model/data.mjs';
 import { measureInPage, RUNUPS, HOLDS, COYOTE } from './model/measure.mjs';
@@ -19,8 +20,11 @@ test.beforeAll(async ({ browser }) => {
 test.describe('the model itself', () => {
   test('the browser has the same level data the model reads', async ({ page }) => {
     await openGame(page);
-    const inPage = await page.evaluate(() => JSON.parse(JSON.stringify({ LEVELS: __t.LEVELS, BOSSES: __t.BOSSES })));
+    const inPage = await page.evaluate(() =>
+      JSON.parse(JSON.stringify({ LEVELS: __t.LEVELS, BOSSES: __t.BOSSES, NEST_LEVEL: __t.NEST_LEVEL })),
+    );
     expect(inPage.LEVELS).toEqual(game.LEVELS);
+    expect(inPage.NEST_LEVEL).toEqual(game.NEST_LEVEL);
     expect(inPage.BOSSES).toEqual(game.BOSSES);
   });
 
@@ -74,6 +78,48 @@ test.describe('the model itself', () => {
   });
 });
 
+// The secret level (not in LEVELS): about 100 snakes of every kind, no boss, and it has to be fair.
+test.describe('The Snake Nest', () => {
+  const L = game.NEST_LEVEL;
+
+  test('about 100 snakes of every kind, no boss, lanterns, and nothing near the start or a lantern', () => {
+    expect(L.name).toBe('The Snake Nest');
+    expect(L.boss).toBe(-1);
+    expect(L.sn.length).toBeGreaterThanOrEqual(95);
+    expect(L.sn.length).toBeLessThanOrEqual(115);
+    expect([...new Set(L.sn.map(s => s[5]))].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 14, 15]);
+    expect(L.lant.length).toBeGreaterThanOrEqual(5);
+    expect(
+      game.LEVELS.some(l => l.name === L.name),
+      'not one of the numbered levels',
+    ).toBe(false);
+    expect(game.PALS[L.pal]).toBeTruthy();
+    for (const [x] of L.sn) expect(x, 'no snake at the spawn').toBeGreaterThan(450);
+    for (const [lx, ly] of L.lant)
+      for (const [x, , , y] of L.sn)
+        if (y === ly) expect(Math.abs(lx + 25 - x), `snake at ${x}, lantern at ${lx}`).toBeGreaterThanOrEqual(150);
+    for (let j = 0; j < L.segs.length - 1; j++) {
+      const a = L.segs[j][1],
+        b = L.segs[j + 1][0];
+      expect(b - a, `gap at x=${a}`).toBeLessThanOrEqual(260);
+      expect(
+        L.plats.some(q => q[0] + q[2] + (q[3] || 0) > a && q[0] - (q[3] || 0) < b),
+        `gap at x=${a} has something to land on`,
+      ).toBe(true);
+    }
+  });
+
+  test('the model: the gate can be reached, no dead ends, everything can be collected', () => {
+    const m = analyseLevel(L, prof, GY);
+    expect(m.completable).toBe(true);
+    expect(m.deadEnds).toEqual([]);
+    expect(m.unreachable).toEqual([]);
+    expect(m.items.missed).toEqual([]);
+    expect(m.lanterns.filter(l => !l.ok)).toEqual([]);
+    expect(m.snakeProblems).toEqual([]);
+  });
+});
+
 test.describe('every level', () => {
   for (const [i, L] of game.LEVELS.entries()) {
     test(`Level ${i + 1}: ${L.name}`, async ({}, testInfo) => {
@@ -117,6 +163,114 @@ test.describe('every level', () => {
     });
   }
 
+  // The snake mix (December 24, 2026): more of the newer kinds, fewer green and blue. Each level's snake count is what
+  // it was before the mix (swaps only), except Levels 8, 9, 16 and 31, which got a few extra newer ones so they reach
+  // their share. Levels 1-3 are as they were.
+  const SNAKES_BEFORE = [
+    14, 15, 18, 21, 25, 19, 23, 20, 24, 26, 17, 15, 18, 16, 20, 15, 15, 17, 16, 18, 15, 15, 18, 17, 21, 18, 18, 17, 22,
+    19, 20, 20, 19, 21, 22, 16,
+  ];
+  const OLD_KIND = { 4: 3, 5: 2, 6: 0, 7: 0 }; // what mkSnake turns these into
+  const kindOf = sn => OLD_KIND[sn[5]] ?? sn[5];
+  const isNew = sn => kindOf(sn) >= 11 && kindOf(sn) <= 15;
+  // the 40 placed by hand in NEW_SNAKES (they keep their own spots); the rule checks below are for the swapped ones
+  const HAND = new Set(
+    [
+      ...readFileSync('js/levels.js', 'utf8')
+        .split('const NEW_SNAKES')[1]
+        .split('for (const')[0]
+        .matchAll(/^\s*\[(\d+), \[(\d+),/gm),
+    ].map(m => `${m[1]}:${m[2]}`),
+  );
+  const EXTRA = { 8: 1, 9: 4, 16: 1, 31: 3 }; // extra snakes, at the end of the level's list (L.added)
+
+  test('the snake mix: counts, share of newer kinds, and at most half green and blue', () => {
+    const totals = {};
+    const rows = [];
+    game.LEVELS.forEach((L, i) => {
+      const n = i + 1;
+      const N = L.sn.length;
+      expect(N, `Level ${n} has ${SNAKES_BEFORE[i]} snakes`).toBe(SNAKES_BEFORE[i]);
+      expect(L.added || 0, `Level ${n}: extra snakes`).toBe(EXTRA[n] || 0);
+      if (EXTRA[n]) expect(L.sn.slice(-EXTRA[n]).every(isNew), `Level ${n}: the extras are newer kinds`).toBe(true);
+      const nw = L.sn.filter(isNew).length;
+      const gb = L.sn.filter(sn => kindOf(sn) === 0 || kindOf(sn) === 3).length;
+      rows.push(`L${n} ${N}/${gb}/${nw}`);
+      L.sn.forEach(sn => (totals[kindOf(sn)] = (totals[kindOf(sn)] || 0) + 1));
+      if (n <= 3) {
+        expect(nw, `Level ${n} has no newer kinds`).toBe(0);
+        return;
+      }
+      expect(gb, `Level ${n}: green + blue at most half`).toBeLessThanOrEqual(Math.floor(N / 2));
+      const share = n <= 10 ? 0.25 : n <= 30 ? 1 / 3 : 0.4;
+      const want = Math.round(N * share);
+      if (EXTRA[n]) expect(nw, `Level ${n}: reaches its share`).toBeGreaterThanOrEqual(want);
+      else expect(Math.abs(nw - want), `Level ${n}: ${nw} newer kinds, wanted about ${want}`).toBeLessThanOrEqual(1);
+    });
+    console.log(rows.join('; '), JSON.stringify(totals));
+    for (const k of [11, 12, 13, 14, 15]) {
+      const levels = game.LEVELS.filter(L => L.sn.some(sn => kindOf(sn) === k)).length;
+      expect(levels, `kind ${k} shows up in ${levels} levels`).toBeGreaterThanOrEqual(k === 11 ? 20 : 25);
+    }
+  });
+
+  test('the snake mix: newer kinds keep clear of the gate and lanterns, and drop snakes have room to hang', () => {
+    game.LEVELS.forEach((L, i) => {
+      for (const sn of L.sn.filter(isNew)) {
+        const [x, a, b] = sn;
+        const hi = Math.max(x, a, b);
+        if (HAND.has(`${i + 1}:${x}`)) continue;
+        const where = `Level ${i + 1} kind ${sn[5]} at ${x}`;
+        expect(hi, `${where}: 300px from the gate`).toBeLessThanOrEqual(L.gate - 300);
+        for (const [lx] of L.lant)
+          expect(
+            Math.abs(lx - x),
+            `${where}: 100px from a lantern (the pass keeps 200; a few hand-placed ones are 100)`,
+          ).toBeGreaterThanOrEqual(100);
+        if (sn[5] !== 11) continue;
+        const sg = L.segs.find(s => s[0] <= x && x <= s[1]);
+        expect(sg, `${where}: on solid ground`).toBeTruthy();
+        expect(x - sg[0], `${where}: 100px in from the left`).toBeGreaterThanOrEqual(100);
+        expect(sg[1] - x, `${where}: 100px in from the right`).toBeGreaterThanOrEqual(100);
+        expect(Math.min(a, x), `${where}: patrol on one piece of ground`).toBeGreaterThanOrEqual(sg[0]);
+        expect(Math.max(b, x), `${where}: patrol on one piece of ground`).toBeLessThanOrEqual(sg[1]);
+        const logs = L.plats.filter(q => q[1] <= 330 && q[0] < x + 120 && q[0] + q[2] > x - 120);
+        expect(logs, `${where}: no high log under the vine`).toEqual([]);
+      }
+    });
+  });
+
+  test('the snake mix: spitters walk a patrol inside one piece of ground or log, slowly', () => {
+    game.LEVELS.forEach((L, i) => {
+      for (const sn of L.sn.filter(s => kindOf(s) === 2)) {
+        const [x, a, b, , sp] = sn;
+        expect(sp, `Level ${i + 1} spitter at ${x}: a slow walk`).toBeGreaterThanOrEqual(0.5);
+        expect(sp).toBeLessThanOrEqual(0.6);
+        expect(a <= x && x <= b, `Level ${i + 1} spitter at ${x} starts in its patrol`).toBe(true);
+        if (L.gate - x < 300 && L.gate > x) expect(b, `Level ${i + 1}: no nearer the gate`).toBeLessThanOrEqual(x);
+      }
+    });
+  });
+
+  test('the extra snakes: patrol on one surface, clear of the spawn, lanterns and gate', () => {
+    for (const [n, count] of Object.entries(EXTRA)) {
+      const L = game.LEVELS[n - 1];
+      for (const [x, a, b, y] of L.sn.slice(-count)) {
+        const where = `Level ${n} extra snake at ${x}`;
+        expect(a <= x && x <= b, `${where}: starts in its patrol`).toBe(true);
+        const on =
+          y === GY
+            ? L.segs.some(s => s[0] <= a && b <= s[1])
+            : L.plats.some(q => q[1] === y && !q[3] && !q[4] && q[0] <= a && b <= q[0] + q[2]);
+        expect(on, `${where}: patrol on one piece of ground or still log`).toBe(true);
+        expect(a, `${where}: not at the spawn`).toBeGreaterThan(450);
+        expect(b, `${where}: not at the gate`).toBeLessThanOrEqual(L.gate - 300);
+        for (const [lx] of L.lant)
+          expect(Math.abs(lx + 25 - x), `${where}: clear of the lantern at ${lx}`).toBeGreaterThanOrEqual(100);
+      }
+    }
+  });
+
   // The designer asked for the logs in the mini-boss fights to go (December 11, 2026).
   test('boss arenas: no logs against a mini-boss, and both logs can be reached against the others', () => {
     for (const { boss, name } of game.LEVELS) {
@@ -134,7 +288,7 @@ test.describe('every level', () => {
       const c = document.createElement('canvas').getContext('2d');
       c.font = "17px 'Lilita One',system-ui,sans-serif";
       const out = [];
-      __t.LEVELS.forEach((L, i) =>
+      [...__t.LEVELS, __t.NEST_LEVEL].forEach((L, i) =>
         L.signs.forEach(([, a, b]) =>
           [a, b].forEach(t => {
             const w = c.measureText(t).width;

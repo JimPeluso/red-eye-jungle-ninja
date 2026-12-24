@@ -12,6 +12,17 @@
    All five take 2 sword hits (health 2.2: the designer's "special snakes have 10% more health" rule).
    s.off is how high above its ground line a snake is (hanging, hopping or floating); ebox and drawing use it. */
 const DROP_HEIGHT = 190;
+/* A Fire Snake fed by the Fire Sword (strike() in js/weapons.js). s.grow counts the hits: 0 normal, FIRE_HUGE is HUGE.
+   From FIRE_BIG it spits fireballs; at FIRE_HUGE it swells (s.boom counts down) and bursts. */
+const FIRE_HUGE = 5,
+  FIRE_BIG = 3,
+  FIRE_SPIT_WARN = 36, // frames it stands still before a fireball flies
+  FIRE_SPIT_GAP = 130, // frames from one warning to the next
+  FIRE_BOOM = 100, // frames of swelling before the pop
+  FIRE_BURST_R = 200,
+  FIRE_BURST_DMG = 2;
+/** How big a Fire Snake is drawn (1 = normal, 2.8 = HUGE, 213 x 73px). Its hit box is in ebox() (js/enemies.js). */
+const fireScale = s => 1 + 0.36 * (s.grow || 0);
 const GHOST_CYCLE = 200; // frames: solid 0-109, fading 110-129, faded 130-179, coming back 180-199
 const isNewSnake = s => s.drop || s.spring || s.fire || s.shield || s.ghost;
 const ghostPhase = s => (s.t + s.ph) % GHOST_CYCLE;
@@ -122,7 +133,33 @@ function moveNewSnake(s, play, dxp, same) {
   }
 
   if (s.fire) {
-    patrol(s, s.sp);
+    if (s.boom > 0) {
+      // swelling: it stands still, then bursts
+      if (--s.boom === 0) fireBurst(s, play);
+      return;
+    }
+    if (s.spit > 0) {
+      // the fireball's warning: it stands still and faces Red Eye
+      s.dir = dxp < 0 ? -1 : 1;
+      if (--s.spit === 0) {
+        // high enough to duck under, low enough to jump over
+        spits.push({ x: s.x + s.dir * (ebox(s).w / 2 + 6), y: s.y - 48, vx: s.dir * 4.6, life: 150, ball: true });
+        sfx.spit();
+      }
+      return;
+    }
+    if (s.grow >= FIRE_BIG) {
+      if (s.cd > 0) s.cd--;
+      else if (play && Math.abs(dxp) > 110 && Math.abs(dxp) < 440 && Math.abs(p.y + p.h - s.y) < 150) {
+        s.dir = dxp < 0 ? -1 : 1;
+        s.spit = FIRE_SPIT_WARN;
+        s.cd = FIRE_SPIT_GAP - FIRE_SPIT_WARN;
+        sfx.hiss();
+        return;
+      }
+    }
+    if (s.b - s.a > 4) patrol(s, s.sp);
+    else s.dir = dxp < 0 ? -1 : 1; // too big for its spot to walk: it watches Red Eye
     // a little flame behind it every 24 frames, at most 6 burning at once
     if (play && s.t % 24 === 0 && zones.filter(z => z.from === s.id).length < 6)
       zones.push({ kind: 'flame', x: s.x - s.dir * 34, w: 22, h: 26, t: 0, warn: 0, act: 120, from: s.id });
@@ -158,6 +195,64 @@ function moveNewSnake(s, play, dxp, same) {
     const k = ghostPhase(s);
     if (k > 180 && k % 4 === 0) sparkle(s.x + rnd(-30, 30), s.y - s.off - rnd(5, 30)); // shimmering back in
   }
+}
+
+/** The Fire Sword feeds a Fire Snake: one step bigger. */
+function growFire(s) {
+  if (s.grow >= FIRE_HUGE) return;
+  s.grow++;
+  fitFire(s);
+  puff(s.x, s.y - 20 * fireScale(s), '#ff8a3d', 12);
+  sfx.crackle();
+  // one pop-up at a time: the last hit's is still showing, and they'd be drawn over each other
+  pops = pops.filter(q => q.t !== 'Fire feeds it!' || Math.abs(q.x - s.x) > 200);
+  if (s.grow === FIRE_BIG) s.cd = 40; // its first fireball comes soon
+  if (s.grow === FIRE_HUGE) {
+    s.boom = FIRE_BOOM;
+    s.spit = 0;
+    pop(s.x, s.y - 150, 'It’ll pop! Run!', '#ffe14d');
+    sfx.rumble();
+  } else pop(s.x, s.y - 30 - 26 * fireScale(s), 'Fire feeds it!', '#ff9f43');
+}
+/** Keeps a grown Fire Snake's body on its ground or log, and out of the lanterns, the gate and the start. */
+function fitFire(s) {
+  const half = 38 * fireScale(s);
+  const under =
+    s.y === GY
+      ? SEGS.find(g => g[0] <= s.x && s.x <= g[1])
+      : PLATS.filter(q => q[1] === s.y && q[0] <= s.x && s.x <= q[0] + q[2]).map(q => [q[0], q[0] + q[2]])[0];
+  if (!under) return;
+  let lo = under[0] + half,
+    hi = under[1] - half;
+  if (lo > hi) lo = hi = (under[0] + under[1]) / 2; // a log shorter than it is: it sits in the middle
+  // cut out of lo..hi the spots too close to a lantern, the gate or the start
+  let free = [[lo, hi]];
+  const keepOut = [...LANT.map(([x]) => [x - half - 10, x + 60 + half]), [GATE - 60 - half, 1e9], [-1e9, 200 + half]];
+  for (const [a, b] of keepOut)
+    free = free.flatMap(([l, r]) =>
+      b < l || a > r
+        ? [[l, r]]
+        : [
+            [l, a],
+            [b, r],
+          ].filter(([u, v]) => u <= v),
+    );
+  const near = ([l, r]) => Math.abs(Math.max(l, Math.min(r, s.x)) - s.x);
+  const [l, r] = free.sort((u, v) => near(u) - near(v))[0] || [lo, hi];
+  s.a = Math.max(l, Math.min(r, s.a));
+  s.b = Math.max(l, Math.min(r, s.b));
+  s.x = Math.max(s.a, Math.min(s.b, s.x));
+}
+/** A HUGE Fire Snake pops: that beats it, and it hurts Red Eye if he's close. */
+function fireBurst(s, play) {
+  const x = s.x,
+    y = s.y - 40;
+  burstFx(x, y, FIRE_BURST_R);
+  sfx.boom();
+  if (play && p.inv <= 0 && Math.hypot(p.x + p.w / 2 - x, p.y + p.h / 2 - y) < FIRE_BURST_R)
+    hurt({ x, dmg: FIRE_BURST_DMG });
+  kill(s);
+  shake = 14;
 }
 
 /** Sword on a Shield Snake's front: clang, no damage. */

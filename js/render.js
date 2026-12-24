@@ -29,8 +29,8 @@ function bolt(b) {
   ctx.globalAlpha = 1;
 }
 function hpBar(s) {
-  const y = s.y - (s.type >= 4 ? 96 : (s.type === 3 ? 56 + 26 * s.rear : 48) * GS),
-    w = 46,
+  const y = s.y - (s.fire ? fireTop(s) + 6 : s.type >= 4 ? 96 : (s.type === 3 ? 56 + 26 * s.rear : 48) * GS),
+    w = s.grow ? 46 + 8 * s.grow : 46,
     f = s.hp / s.mhp;
   ctx.fillStyle = 'rgba(10,10,10,.65)';
   rr(s.x - w / 2 - 2, y - 2, w + 4, 9, 4);
@@ -129,13 +129,18 @@ function world() {
   for (const q of pouches) if (!q.got && q.x > v0 && q.x < v1) pouch(q);
   for (const it of items) if (!it.got) heartItem(it);
   for (const c of coins) if (!c.got && c.x > v0 && c.x < v1) coin(c);
-  for (const s of snakes)
-    if (s.alive && s.x > v0 - 60 && s.x < v1 + 60) {
+  // only snakes that can be seen: a grown Fire Snake is wider, and a swelling one's ring wider still
+  const left = cam - 40,
+    right = cam + viewW + 40;
+  for (const s of snakes) {
+    const reach = s.boom ? FIRE_BURST_R + 40 : s.grow ? 38 * fireScale(s) + 20 : 80;
+    if (s.alive && s.x > left - reach && s.x < right + reach) {
       if (s.type >= 4) evilNinja(s);
       else snake(s);
       if (s.burn) burnFlames(s.x, s.y - s.off, 1); // set on fire by the Fire Sword (js/draw-weapons.js)
       if (s.hp < s.mhp && !s.dy) hpBar(s);
     }
+  }
   if (boss && B && B.cfg.duel) duelFang();
   else if (boss && B) {
     if (B.st === 'defeat') {
@@ -163,6 +168,7 @@ function world() {
     if (v.star) shuriken(v.x, v.y, 9, T * 0.5);
     else if (v.spike) spikeShot(v);
     else if (v.ice) iceBall(v);
+    else if (v.ball) fireShot(v);
     else venom(v);
   }
   for (const w of waves) wave(w);

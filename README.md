@@ -4,7 +4,7 @@
 
 **▶ Play: <https://jimpeluso.github.io/red-eye-jungle-ninja/>**
 
-Red Eye is a jungle ninja with a red headband and a Thunder Blade. Run, jump, sneak and fight your way through **World 1 (30 levels)** of snakes, from the jungle floor to outer space, Candy Land and a dragon's lair. Every level ends with a giant cobra boss. **Master Fang** rides his spiked cobra on Level 10, the **Spike King** waits on Level 23, and the **Dragon Cobra** guards Level 30. But when he falls, an egg hatches, and a baby three-headed cobra scampers off to **World 2: Ninja City** (in progress), where rooftops, lanterns and neon wait. Four more giant cobras guard the city: **Glow** the Lantern Cobra (Level 32), **Slime** the Sewer Cobra (33), **Puff** the Smoke Cobra (34) and **Luna** the Moon Cobra (35). The baby is **Shapeshifter**. He grows into a giant three-headed cobra on Level 36 that turns into other snakes and hides as a lantern, and he is the last boss of the game.
+Red Eye is a jungle ninja with a red headband and a Thunder Blade. Run, jump, sneak and fight your way through **World 1 (30 levels)** of snakes, from the jungle floor to outer space, Candy Land and a dragon's lair. Every level ends with a giant cobra boss. **Master Fang** rides his spiked cobra on Level 10, the **Spike King** waits on Level 23, and the **Dragon Cobra** guards Level 30. But when he falls, an egg hatches, and a baby three-headed cobra scampers off to **World 2: Ninja City** (in progress), where rooftops, lanterns and neon wait. Four more giant cobras guard the city: **Glow** the Lantern Cobra (Level 32), **Slime** the Sewer Cobra (33), **Puff** the Smoke Cobra (34) and **Luna** the Moon Cobra (35). The baby is **Shapeshifter**. He grows into a giant three-headed cobra on Level 36 that turns into other snakes and hides as a lantern, and he is the last boss of the game. Beat him, and a secret level opens...
 
 Designed by a young game designer and built together with Claude.
 
@@ -54,7 +54,7 @@ On the iPad you can slide your thumb from one button to the next without lifting
 - **Rock Snake:** looks like a boulder (your sword just goes *clang*). Wait for it to pop out, then strike.
 - **Drop Snake:** hangs from a vine and drops on you. Watch for the shaking leaves.
 - **Spring Snake:** coils up and hops at you. Run under it or slash it when it lands.
-- **Fire Snake:** leaves little flames behind it. Come at it from the front.
+- **Fire Snake:** leaves little flames behind it. Come at it from the front. Fire feeds it, so every Fire Sword hit makes it bigger! A big one spits fireballs (jump or duck), and a HUGE one pops in a burst of fire, so run!
 - **Shield Snake:** its shield blocks your sword. Jump over it and hit its back.
 - **Ghost Snake:** fades in and out. Hit it while it's solid.
 

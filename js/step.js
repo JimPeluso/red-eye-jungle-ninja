@@ -309,7 +309,7 @@ function step() {
     if (v.vy) v.y += v.vy;
     if (v.y > GY - 4) {
       v.life = 0;
-      if (!v.star) puff(v.x, GY - 4, v.ice ? '#dff6ff' : v.spike ? '#d8cdb0' : '#c6ff3d', 6);
+      if (!v.star) puff(v.x, GY - 4, v.ball ? '#ff9f43' : v.ice ? '#dff6ff' : v.spike ? '#d8cdb0' : '#c6ff3d', 6);
       continue;
     }
     const vb = { x: v.x - 7, y: v.y - 7, w: 14, h: 14 };
@@ -471,7 +471,8 @@ function step() {
   cam += (clampCam(cx - viewW * (boss ? 0.45 : 0.4)) - cam) * 0.12;
   fx();
   if (!boss && cx > GATE + 20) {
-    if (LEVELS[li].boss < 0) levelClear();
-    else startBoss(LEVELS[li].boss);
+    const gateBoss = levelAt(li).boss; // -1: no boss (the secret level), so the gate wins it
+    if (gateBoss < 0) levelClear();
+    else startBoss(gateBoss);
   }
 }

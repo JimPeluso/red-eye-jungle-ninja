@@ -1,35 +1,19 @@
 # Red Eye: Jungle Ninja — project notes for Claude
 
-Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 36 levels so far, and each one ends with a giant cobra boss. Master Fang rides his cobra on Level 10, the Spike King waits on Level 23, and the Dragon Cobra guards Level 30, the end of World 1. His egg hatches Shapeshifter, a baby three-headed cobra who runs off to World 2 (Ninja City) and is its last boss.
+Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 36 levels so far, and each one ends with a giant cobra boss (plus one secret bonus level). Master Fang rides his cobra on Level 10, the Spike King waits on Level 23, and the Dragon Cobra guards Level 30, the end of World 1. His egg hatches Shapeshifter, a baby three-headed cobra who runs off to World 2 (Ninja City) and is its last boss.
 
 - **Who's who.** The **game designer is a 10-year-old boy**: the ideas, names and rules are his. His dad (the repo owner) runs the project, builds it with Claude and reviews the code.
 - **Where it's played.** Mostly on an **iPad in landscape** with the on-screen touch buttons, sometimes on a laptop with the keyboard.
 - **Play link.** <https://jimpeluso.github.io/red-eye-jungle-ninja/> (GitHub Pages, deployed by CI from `main` once the tests pass).
 - **The repo is public.** Never put the kid's name, photos, school or any other personal details into code, commits or docs.
 
-This file is what everyone needs, every time. Each role's details are in its skill (§2); what happened is in [docs/HISTORY.md](docs/HISTORY.md) and what's planned in [docs/PLAN.md](docs/PLAN.md).
+This file is for the main session, the one that talks to people. What every agent needs is in the house rules (§3), and each role's details are in its skill (§2). What happened is in [docs/HISTORY.md](docs/HISTORY.md) and what's planned in [docs/PLAN.md](docs/PLAN.md).
 
 ---
 
 ## 1. Working with the designer (read this first)
 
-**He types short, misspelled requests.** Read them generously. Real examples:
-
-| He typed | Meant |
-|---|---|
-| `relistek`, `relistec` | realistic (art style) |
-| `eser` | easier |
-| `ningas`, `nigas` | ninjas |
-| `snaks`, `snak` | snakes, snake |
-| `harts`, `haerts` | hearts |
-| `leves`, `levls` | levels |
-| `heath` | health |
-| `dol` | duel |
-| `spon` | spawn |
-| `sice` | size |
-| `miny boss` | mini-boss |
-| `brind back master fand` | bring back Master Fang |
-| `- enmes heath 40` | enemies have 40% less health |
+**He types fast, and his requests are short.** Read them generously and go by what he means, not the exact words. "Enemies health 40" meant 40% less health, not 40 health points.
 
 **He answers with numbers.** If a request is ambiguous, offer **2–4 short numbered options** in kid language and he'll reply "2". If it's clear, just do it; don't quiz him.
 
@@ -67,7 +51,7 @@ He also once mentioned his own snake idea (option "4") but never described it. A
 
 ## 2. The team
 
-Dad split the work into roles on December 12, 2026: **the team builds the changes to this game from now on.** Each role is an agent (`.claude/agents/`) with its own skill (`.claude/skills/`).
+Dad split the work into roles on December 12, 2026: **the team builds the changes to this game from now on.** Each role is an agent (`.claude/agents/`) that starts with the [house rules](.claude/skills/house-rules/SKILL.md) and its own skill (`.claude/skills/`).
 
 | Role | Agent | Skill | Owns |
 |---|---|---|---|
@@ -94,24 +78,17 @@ Each agent's file lists exactly which files it owns.
 
 ---
 
-## 3. The code
+## 3. House rules: the code and the canon
 
-Every file in `js/` is a **plain classic `<script>`**, not a module. They share **one global scope** and load **in order** from `index.html`, so the game still works when you double-click it. There's no build step.
+Every agent starts with these too. They live in one file, so change them there:
 
-- **Never declare the same top-level name in two files.** That's a SyntaxError and the whole game goes blank.
-- **Top-level code can only use things from files loaded before it.** Functions can call anything when they run.
-- **A new file needs a `<script>` tag** in the right place, a one-line header comment, then `'use strict';`.
-- **All timers count frames** (60 = 1 second).
-- **Nothing loads from another website.** The security policy in `index.html` blocks it, and inline code too.
-- Formatting is Prettier (120 columns). Don't hand-compress code.
-
-Every file and what's in it: [code-map.md](.claude/skills/game-architecture/code-map.md).
+@.claude/skills/house-rules/SKILL.md
 
 ---
 
 ## 4. Run, test, ship
 
-**Node is never installed on the Mac.** Dad wants the Mac kept clean, so every npm, Node, ESLint, Prettier and Playwright command runs in the dev container (`compose.yaml`, the official Playwright image) through the `./dev` script. Don't `brew install node` or run `npm` directly on the Mac. git and `gh` run on the Mac as usual.
+**Node is never installed on the Mac** (Dad keeps it clean): every npm, Node, ESLint, Prettier and Playwright command runs in the dev container (`compose.yaml`, the official Playwright image) through the `./dev` script. Don't `brew install node` or run `npm` directly on the Mac. git and `gh` run on the Mac.
 
 **One-time setup**
 - Docker Desktop must be running (`open -a Docker`).
@@ -120,47 +97,26 @@ Every file and what's in it: [code-map.md](.claude/skills/game-architecture/code
 - To remove it all: `docker compose down -v`, then delete the image in Docker Desktop.
 
 **Run it**
-- Double-click `index.html`, or `./dev npm run serve` and go to <http://localhost:8000>.
-- To try it on the iPad before pushing: serve it and open `http://<laptop-ip>:8000` on the same Wi-Fi.
+- Double-click `index.html`, or `./dev npm run serve`: <http://localhost:8000>.
+- On the iPad before pushing: serve and open `http://<laptop-ip>:8000` on the same Wi-Fi.
 - Helpers that only work from this computer's server (or a local file), never on the live site:
   - `?mad=15`: Play starts Level 15's boss fight with the boss one hit from getting mad, to try a mad move fast.
   - `?fps`: the frame rate at the top of the screen, and the lowest it got while a Nightfall was dark. Use it for
     the iPad frame-rate check: `http://<laptop-ip>:8000/?mad=15&fps`.
-  - `?coins=600`: fills the piggy bank with 600 coins, to try the shop and the weapons. It only changes that
-    server's piggy bank: the browser keeps the live game's separately, so the real one is untouched.
-  - `?unlock`: opens every level on the title screen, to try the last ones. Like `?coins`, it only changes that
-    server's saved data.
+  - `?coins=600`: fills the piggy bank with 600 coins, to try the shop and the weapons. The live game's piggy bank is untouched.
+  - `?unlock`: opens every level on the title screen, to try the last ones. The live game's saves are untouched.
 
 **Test it**
-- `./dev npm test` runs everything (3 to 8 minutes), as a laptop in Chromium and an iPad in WebKit (Safari's engine). One test file: `./dev npx playwright test tests/ui.spec.mjs`. Only one run at a time.
+- `./dev npm test` runs everything (10 to 20 minutes), as a laptop in Chromium and an iPad in WebKit (Safari's engine). One test file: `./dev npx playwright test tests/ui.spec.mjs`. Only one run at a time.
 - `./dev npm run lint` runs ESLint and checks the team's files. `./dev npm run format` runs Prettier.
 - `./dev node tests/look.mjs level:24 boss:24 mad:24` draws those into one picture, `tests/shots/look.png`.
 - What each test file covers: [test-suites.md](.claude/skills/game-testing/test-suites.md).
 
 **Ship it**
-- Push to `main` (or merge a pull request). CI (`.github/workflows/ci.yml`) runs lint, the format check and every test. If they pass, it deploys **only the game files** (`index.html`, `manifest.webmanifest`, `css/`, `js/`, `fonts/`, `icons/`) to GitHub Pages, about 5 minutes after the push.
+- Push to `main` (or merge a pull request). CI (`.github/workflows/ci.yml`) runs lint, the format check and every test. If they pass, it deploys **only the game files** (`index.html`, `manifest.webmanifest`, `css/`, `js/`, `fonts/`, `icons/`) to GitHub Pages, usually 10 to 15 minutes after the push.
 - If CI fails, nothing is deployed and the iPad keeps the last good version.
 - On the iPad, "Add to Home Screen" makes it a full-screen app (via `manifest.webmanifest` and the `icons/` folder).
 - **Dependabot** opens update pull requests on Mondays for the test tools, the GitHub Actions and the container image. Minor and patch updates to the npm tools merge themselves once CI passes. Everything else waits for Dad.
 - The `main` branch blocks force-pushes and deletion, and requires the `test` check on pull requests. Dad (admin) can still push straight to `main`.
 
 **Before every push:** `./dev npm test` passes, and you've looked at the screenshots for anything visual.
-
----
-
-## 5. Current design decisions (the canon right now)
-
-- **World 1 is 30 levels**, each with its own world and giant cobra boss. They get harder as you go; gaps always have something to land on.
-- **Level 10: Master Fang riding his giant spiked cobra.** No sword duel and no throwing stars for Master Fang. He was made easier once already.
-- **Level 23: the Spike King.** He has spikes and shoots spikes.
-- **Level 30: the Dragon Cobra** is the end of World 1, in a burning dragon lair. When he falls, an egg hatches Shapeshifter as a baby (designer, December 12, 2026). His super move is **Copycat** (he steals a different boss's mad move every time), and in between he does his own, **Venom Rain**.
-- **Levels 24–30** are worlds the designer picked: Outer Space, Candy Land, Under the Sea, Dinosaur Valley, Pirate Cove, the Honey Hive and the Dragon's Lair.
-- **World 2: Ninja City** (Levels 31-40, night rooftops, lanterns, neon signs with pictures only; the designer, December 12, 2026). Parts 1 and 2 are built (Levels 31-35; Shapeshifter is on 36). Part 3 adds 4 before him ([PLAN](docs/PLAN.md)).
-- **The last level is always Shapeshifter's**, the giant three-headed cobra. He turns into World 1's cobras and hides as a lantern or chimney (the designer's name and tricks).
-- **Levels 4 and 5: Ember and Shadow go underground** and burst up under Red Eye.
-- **Snakes are normal size** (`GS=1`).
-- **Cartoon art.** "Realistic" art was tried and fully reverted.
-- **No evil ninjas, no ice snakes or ice balls.** Removed by request; the code is dormant.
-- **6 hearts** (up to 8 for one level with the shop's extra hearts).
-- **The coin shop** is on the title screen and the "Level clear!" screen: a piggy bank that keeps coins between games, colours for Red Eye that are kept forever, and upgrades, weapons and super swords that last one level.
-- Title pill: "40 levels, ...". If the level count or villains change, update it, the champion text and the chips.

@@ -26,8 +26,8 @@ description: "How to build and change levels, snakes and Red Eye's moves in the 
 - Every lantern has ground or a log under it. The gate is on solid ground.
 - A walking snake never patrols over a pit.
 - Sign lines are about 12 characters (116px; a test measures them). The Story Narrator writes them; leave a plain placeholder.
-- **Don't touch `genLevel` or its `pool` of snakes** unless the job says so. It reshuffles every level from 11 up.
-- Place newer snakes (kinds 11–15) through `NEW_SNAKES`, so they're easy to move.
+- **Don't touch `genLevel` or its `pool` of snakes** unless the job says so. Changing them reshuffles every level from 11 up. To change which snakes appear, change the remix pass at the end of `js/levels.js`.
+- Newer snakes (kinds 11–15) come from `NEW_SNAKES` and the remix pass (`remixSnakes()`), so they're easy to move.
 - Boss and level numbers are positions in a list. Add at the end; never reorder.
 
 ## Check your work
