@@ -201,7 +201,58 @@ test('Shapeshifter: a head is picked and glows (take, 45+ frames), then attacks;
   expect([...new Set(r.problems)].slice(0, 6)).toEqual([]);
   for (let i = 2; i < r.picks.length; i++)
     expect(r.picks[i] === r.picks[i - 1] && r.picks[i] === r.picks[i - 2], 'never 3 the same in a row').toBe(false);
-  expect(r.stuck.sort(), 'the red, blue and gold heads each end an attack stuck low, where a sword can reach').toEqual([
-    0, 1, 2,
-  ]);
+  expect(
+    r.stuck.sort(),
+    'only the red head (its lunge) ends an attack stuck low; the blue and gold heads go back up',
+  ).toEqual([0]);
+});
+
+test('Shapeshifter: after a spit or a slam the head goes back up (recover), never stuck, and a sword does nothing', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.evaluate(() => {
+    __t.startLevel(__t.LEVELS.length - 1);
+    __t.startBoss(__t.LEVELS[__t.LEVELS.length - 1].boss);
+  });
+  await tick(page, 130);
+  const r = await page.evaluate(() => {
+    const t = __t,
+      problems = [],
+      ends = { spit: 0, slam: 0 };
+    let prev = '',
+      prevHead = 0,
+      swung = 0;
+    t.p.inv = 1e6;
+    for (let i = 0; i < 5000 && t.mode === 'play'; i++) {
+      t.p.inv = 1e6;
+      const B = t.B;
+      if (B.st === 'stuck' && B.head !== 0) problems.push(`head ${B.head} stuck`);
+      if ((prev === 'spit' || prev === 'slam') && B.st !== prev) {
+        ends[prev]++;
+        if (B.st !== 'recover') problems.push(`after ${prev}: ${B.st}`);
+        if (B.hy > 460 - 80) problems.push(`after ${prev} the head is low: ${Math.round(B.hy)}`);
+      }
+      // a sword on a blue or gold head that is recovering does nothing
+      if (B.st === 'recover' && B.head !== 0 && (prev === 'recover' || prev === 'spit' || prev === 'slam')) {
+        t.respawnAt(B.hx - 80, B.hy + 40);
+        Object.assign(t.p, { face: 1, sw: 8, inv: 1e6 });
+        B.inv = 0;
+        const hp = B.hp;
+        t.step();
+        swung++;
+        if (t.B.hp !== hp) problems.push(`a sword hurt head ${prevHead} in recover`);
+        prev = 'recover';
+        continue;
+      }
+      prev = B.st;
+      prevHead = B.head;
+      t.step();
+    }
+    return { problems, ends, swung };
+  });
+  expect([...new Set(r.problems)].slice(0, 6)).toEqual([]);
+  expect(r.ends.spit, 'saw spits end').toBeGreaterThan(0);
+  expect(r.ends.slam, 'saw slams end').toBeGreaterThan(0);
+  expect(r.swung, 'swung at recovering heads').toBeGreaterThan(10);
 });

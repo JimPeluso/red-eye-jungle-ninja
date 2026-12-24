@@ -2,8 +2,9 @@
 'use strict';
 /* ---------- boss AI: every giant cobra, including Master Fang's ---------- */
 /* Shapeshifter, the giant three-headed cobra (BOSSES[].heads), has three heads, but one acts at a time, so the state machine
-   and step.js's hit rules stay the same: B.head is the head that attacks, B.hx/B.hy are ITS position, and every attack
-   ends with that head low and hittable ('stuck'). The other two can't hurt or be hurt. All three always stay on an iPad
+   and step.js's hit rules stay the same: B.head is the head that attacks, B.hx/B.hy are ITS position. As for every other
+   boss, only the red head's lunge ends with the head low and hittable ('stuck'); the blue head's spit and the gold head's
+   slam end with it going back up to its spot ('recover', no free hit). The other two can't hurt or be hurt. All three always stay on an iPad
    screen (x 50..713 at camera 0), at least 90px apart and clear of the two logs (x 80-375): at rest they hover at
    HEAD_IDLE, while one head attacks the other two wait high up at HEAD_HOLD, and for Three-Head Rush all three go to
    HEAD_STAGE. The necks all join one body at HEAD_ROOT (draw-boss.js draws it there).
@@ -56,7 +57,8 @@ const HEAD_ROOT = { x: 715, y: GY - 50 }, // where the three necks join one body
   ],
   HEAD_UP = ['take', 'windup', 'lunge', 'spit', 'slam', 'summon', 'spikes', 'stuck', 'dazed'], // the other two wait up high (and in the first part of 'recover')
   HEAD_GAP = 95, // heads never come closer than this (centre to centre); the fair-play floor is 90
-  HEAD_TAKE = 46; // frames a head takes to glide to its place before it attacks: the first part of its warning
+  HEAD_TAKE = 46, // frames a head takes to glide to its place before it attacks: the first part of its warning
+  RED_ODDS = 0.6; // the red head's chance each attack (its lunge is the only attack that leaves a head to hit)
 function pickAttack() {
   const b = B,
     A = b.cfg.atk,
@@ -121,7 +123,7 @@ function pickHead(b) {
   const H = b.cfg.heads,
     small = snakes.filter(s => s.alive).length;
   if (!b.heads) initHeads(b);
-  let h = Math.random() < 0.6 ? (b.head + 1) % 3 : Math.floor(Math.random() * 3);
+  let h = Math.random() < RED_ODDS ? 0 : 1 + Math.floor(Math.random() * 2);
   if (h === b.head && b.run >= 2) h = (h + 1 + Math.floor(Math.random() * 2)) % 3;
   b.run = h === b.head ? b.run + 1 : 1;
   if (h !== b.head) {
@@ -628,10 +630,7 @@ function bossStep() {
       break;
     }
     case 'stuck':
-      if (b.cfg.heads) {
-        b.hx += (b.to - b.hx) * 0.1; // a head that spat or slammed sinks down and slides toward Red Eye
-        b.hy += (GY - 34 - b.hy) * 0.5;
-      } else b.hy = GY - 34;
+      b.hy = GY - 34; // (only a lunge ends here: the blue and gold heads go back up, see endAttack)
       if (--b.t <= 0) {
         b.st = 'recover';
         b.t = 40;
@@ -696,9 +695,7 @@ function bossStep() {
       b.t--;
       if (b.t > 14) b.hy += (GY - 195 - b.hy) * 0.12;
       else if (b.t > 8) b.hy += (GY - 48 - b.hy) * 0.55;
-      else if (b.cfg.heads)
-        b.hy += (GY - 34 - b.hy) * 0.3; // the gold head stays down: tired
-      else b.hy += (rest - b.hy) * 0.06;
+      else b.hy += (rest - b.hy) * 0.06; // (the gold head's 'recover' lifts it the rest of the way)
       if (b.t === 8) {
         waves.push({ x: b.hx - 46, vx: ph2 ? -7 : -6, life: 220, c: b.col.m });
         if (ph2) waves.push({ x: b.hx - 46, vx: -4, life: 280, c: b.col.m });
@@ -706,13 +703,7 @@ function bossStep() {
         dust(b.hx - 30, GY, 14);
         sfx.thud();
       }
-      if (b.cfg.heads ? b.t <= -2 : b.t <= -24) {
-        if (b.cfg.heads) tire(b);
-        else {
-          b.st = 'idle';
-          b.t = ph2 ? 45 : 75;
-        }
-      }
+      if (b.cfg.heads ? b.t <= -2 : b.t <= -24) endAttack(b);
       break;
     case 'spit':
       b.hy = rest;
@@ -728,13 +719,7 @@ function bossStep() {
         });
         sfx.spit();
       }
-      if (b.t <= -16) {
-        if (b.cfg.heads) tire(b);
-        else {
-          b.st = 'idle';
-          b.t = ph2 ? 45 : 75;
-        }
-      }
+      if (b.t <= -16) endAttack(b);
       break;
     case 'spikes':
       b.t--;
@@ -885,12 +870,16 @@ function bossStep() {
   }
   if (b.heads) updateHeads(b);
 }
-/** The blue and gold heads end their attack low and hittable, like the red head's lunge does: a shorter 'stuck'. */
-function tire(b) {
-  b.st = 'stuck';
-  b.t = b.phase === 2 ? 56 : 70;
-  b.to = Math.max(110, b.hx - 200);
-  dust(b.hx - 20, GY, 8);
+/** A spit or a slam is over. Every other boss goes back to fighting ('idle'); Shapeshifter's blue and gold heads go back
+    up to their own spot ('recover'), not hittable: no free hit. Only the red head's lunge leaves a head stuck low. */
+function endAttack(b) {
+  if (b.cfg.heads) {
+    b.st = 'recover';
+    b.t = 40;
+  } else {
+    b.st = 'idle';
+    b.t = b.phase === 2 ? 45 : 75;
+  }
 }
 
 /* ---------- Shapeshifter's tricks ---------- */
