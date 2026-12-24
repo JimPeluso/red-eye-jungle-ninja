@@ -6,6 +6,7 @@ omitClaudeMd: true
 skills:
   - house-rules
   - boss-design
+model: opus
 effort: high
 color: red
 ---

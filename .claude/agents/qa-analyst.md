@@ -6,6 +6,7 @@ omitClaudeMd: true
 skills:
   - house-rules
   - game-testing
+model: opus
 effort: medium
 color: orange
 ---
