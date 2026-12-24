@@ -176,6 +176,7 @@ export function botInstall() {
       key.R = err > 3 ? 1 : 0;
       key.L = err < -3 ? 1 : 0;
       frame();
+      if (mode === 'win') return { landed: -2 }; // a level with no boss: the gate wins it
       if (p.hearts < hearts || mode !== 'play') return { fail: 'fell' };
       if (boss) return { landed: -2 };
       if (p.on) return { landed: surface() };
@@ -183,13 +184,17 @@ export function botInstall() {
     return { fail: 'still in the air' };
   }
 
-  /** Plays the current level until the boss fight starts. model: { graph (planned witnesses), dist }. */
+  // through the gate: the boss fight has started, or (no boss) the level is won
+  const through = () => boss || mode === 'win';
+
+  /** Plays the current level until the boss fight starts, or the win screen on a level with no boss.
+      model: { graph (planned witnesses), dist }. */
   function playLevel(model, { maxHops = 120 } = {}) {
     const log = [],
       been = new Set();
     release();
     for (let hop = 0; hop < maxHops; hop++) {
-      if (boss) return { ok: true, log };
+      if (through()) return { ok: true, log };
       for (let i = 0; i < 120 && !p.on; i++) frame();
       const a = surface();
       if (a < 0) return { ok: false, why: 'not standing on anything', log };
@@ -197,12 +202,12 @@ export function botInstall() {
         // the gate is on this surface: run right to it (let go of everything first: Left + Right = stand still)
         release();
         key.R = 1;
-        for (let i = 0; i < 1200 && !boss; i++) {
+        for (let i = 0; i < 1200 && !through(); i++) {
           frame();
           if (!p.on && surface() < 0 && p.y > 700) break;
         }
         release();
-        if (boss) return { ok: true, log };
+        if (through()) return { ok: true, log };
       }
       been.add(a);
       const ways = ok => {

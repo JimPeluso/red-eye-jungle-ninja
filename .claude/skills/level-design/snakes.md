@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 0 | Green snake | 1 | Patrols back and forth |
 | 1 | Sleeping snake | 1 | Asleep. Sneak up and hit it for an instant **sneak attack** (counted on the win screen). |
-| 2 | Orange spitter | 2.2 | Stands still and spits venom (rate set by `L.spit`) |
+| 2 | Orange spitter | 2.2 | Walks its patrol slowly, then stops, rears up (24-frame warning), spits venom (rate set by `L.spit`), rests 20 frames and walks on. Never spits while walking. |
 | 3 | Blue cobra | 2.2 | Rears up taller when it's close |
 | 7 | (was the ice snake) | 1 | Now just a green snake; ice was removed |
 | 8 | Flying snake | 1 | Hovers about 110px up and swoops down at Red Eye |
@@ -19,9 +19,21 @@
 | 15 | Ghost Snake | 2.2 | Fades out and back in (a 200-frame cycle). While faded it can't hurt Red Eye and can't be hit. |
 | 4, 5, 6 | (were evil ninjas) | | `mkSnake` turns them into kinds 3, 2 and 0. Level 6 still lists them. |
 
-Kinds 11-15 were added in November 2026 and are placed through the `NEW_SNAKES` list at the end of `js/levels.js` (level number + `sn` entry), so they're easy to move or take out without touching the levels themselves or the generator.
+Kinds 11-15 were added in November 2026 and are placed through the `NEW_SNAKES` list at the end of `js/levels.js` (level number + `sn` entry). They are also swapped in by the remix pass below.
+
+**Snake mix (December 2026, `remixSnakes()` in `js/levels.js`, runs after `NEW_SNAKES`):** Levels 1-3 are untouched. From Level 4 about a quarter of each level's snakes are kinds 11-15, from Level 11 a third, in Ninja City (31-36) about 40%, and green + blue are at most half. Kinds are swapped, never added, and no layout changes. `EXTRA_SNAKES` (after the pass) adds newer snakes to L8, L9, L16 and L31, which had too few green or blue ones to swap, so every level reaches its share. They go on the end of `sn` and are counted in `L.added`, so old saves keep their beaten snakes; add any later ones the same way. Don't touch `genLevel`.
 
 Health 2.2 for the special kinds comes from his rule: "special snakes have 10% more health" than 2 sword hits. Basic snakes take one hit.
+
+**Fire Snake growth** (designer, December 24, 2026; numbers are `FIRE_*` in `js/snake-kinds.js`). A Fire Sword hit does no damage or burn; it adds one to `s.grow`. Other weapons, stars and stomps hurt it, and it keeps its size.
+
+| `s.grow` | What it does |
+|---|---|
+| 0-2 | Gets bigger (drawn `fireScale` = 1 + 0.36 a step; the hit box grows less than the drawing) |
+| 3-4 | Also spits fireballs: 36-frame warning, one every 130 frames; duck or jump |
+| 5 (HUGE) | Swells for 100 frames, then pops: that beats it, and takes 2 hearts within 200px |
+
+`fitFire` keeps a grown one on its ground or log and away from lanterns, the gate and the start.
 
 **Enemy health ×1.3.** On November 28, 2026 he asked for "30% more heath enmes", for snakes and bosses. One setting, `ENEMY_HP = 1.3` in `js/state.js`, multiplies the health in this table and the boss table below (set it to 1 to undo). In the game:
 - Basic snakes have 1.3 and special ones 2.86, so the sword (2 damage) still beats them in 1 and 2 hits.

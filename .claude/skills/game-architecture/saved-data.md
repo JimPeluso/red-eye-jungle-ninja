@@ -2,6 +2,7 @@
 
 **Saved data** (in `localStorage`, always wrapped in try/catch)
 - `redeye-unlock` is the highest unlocked level index; `redeye-mute` is the sound setting.
+- `redeye-champion` is `'1'` once the last boss has been beaten: it opens The Snake Nest. Saves of the Nest have `li: -1`. Beating the Nest clears the save. Wins from before December 24, 2026 weren't recorded.
 - `redeye-bank` is the **piggy bank** (`js/shop.js`): coins kept between games, spent in the shop.
   - Every coin goes into this game's count (`p.coins`, the score on the win and champion screens) and into the bank, through `earn(n)`: level coins, coins dropped by snakes, sneak attacks, and the gold pot when Goldscale is beaten.
   - The bank is written whenever the game saves (`saveGame` calls `saveBank`), so the bank and the save always agree. Coins grabbed after the last save come back in the level on Continue, and they aren't in the bank yet either: no double counting. `toTitle()` reads the bank back.
@@ -15,7 +16,7 @@
   - After a level is cleared, the save points at the next level's start with full hearts, no upgrades and the Thunder Blade, the same as pressing "Next level". (Before December 7, 2026, Continue there kept the hearts he finished the level with.)
   - **Continue** goes back to the last checkpoint, or the start of a boss fight. Beaten snakes stay beaten, like "Try again" after a Game Over.
   - **New game** starts over and keeps unlocked levels. **Beating the game** clears the save.
-  - If a level's snakes, coins or lanterns change, old saves skip the "beaten / taken" lists for that level but keep the rest. A breaking change to the format needs a new `v` number.
+  - If a level's snakes, coins or lanterns change, old saves skip the "beaten / taken" lists for that level but keep the rest (snakes added at the end and counted in `L.added` are padded instead). A breaking change to the format needs a new `v` number.
 - Saves are per web address. The game used to live at a claude.ai artifact link, so unlocks didn't carry over to GitHub Pages.
 - Saved values are untrusted (anyone can edit them in their browser): `unlocked()`, `readSave()`, `readBank()`, `readColours()` and `readKit()` check and clamp them, and `tests/ui.spec.mjs`, `tests/save.spec.mjs`, `tests/shop.spec.mjs` and `tests/weapons.spec.mjs` check tampered values.
 

@@ -213,7 +213,9 @@ const LOOKS = {
 
 function drawZones() {
   for (const z of zones)
-    if (z.sky) drawSkyDrop(z, LOOKS[z.kind]);
+    if (z.x < cam - 300 || z.x > cam + viewW + 300)
+      continue; // off screen: nothing to draw
+    else if (z.sky) drawSkyDrop(z, LOOKS[z.kind]);
     else if (!LOOKS[z.kind].night) LOOKS[z.kind].draw(z); // Nightfall's thorns are drawn over the dark (drawNight)
 }
 /* Moss's Vine Grab: a patch of leaves that rustles harder as the vines get closer, then four vines shoot up,

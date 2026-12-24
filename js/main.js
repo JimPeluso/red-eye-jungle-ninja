@@ -62,7 +62,9 @@ function hud() {
           : B && B.cfg.duel
             ? 'Boss duel'
             : 'Mini-boss'
-    : 'Level ' + (li + 1);
+    : li === NEST_LI
+      ? 'Secret level'
+      : 'Level ' + (li + 1);
   if (B) $('bossfill').style.width = Math.max(0, (B.hp / B.max) * 100) + '%';
   $('banner').hidden = !bn;
 }
@@ -127,6 +129,9 @@ function primary() {
   else if (mode === 'over') retry();
   else if (mode === 'paused') resume();
 }
+/** The secret level's button on the screen that's showing, if it has one. */
+const nestButton = () =>
+  shopOpen() ? null : [...document.querySelectorAll('[data-secret]')].find(el => el.getClientRects().length);
 const KM = {
   ArrowLeft: 'L',
   KeyA: 'L',
@@ -157,6 +162,7 @@ addEventListener('keydown', e => {
     return;
   }
   if ((e.code === 'Enter' || e.code === 'Space') && mode !== 'play') {
+    if (e.target === nestButton()) return; // on the secret button they press it, not the big button
     e.preventDefault();
     primary();
     return;
@@ -244,7 +250,8 @@ PADS.forEach((pad, i) => {
 
 /* ---------- game controllers: Bluetooth Xbox or PlayStation pads, read with the Gamepad API ----------
    A / Cross jump, X / Square sword, B / Circle star, Y / Triangle Thunder Strike, LB RB / L1 R1 Shadow Clones,
-   d-pad or left stick to run, down to sneak. Start / Options pauses; on a menu, A or Start picks. */
+   d-pad or left stick to run, down to sneak. Start / Options pauses; on a menu, A or Start picks, and the d-pad
+   hops on and off the secret level's button. */
 const GP = { 0: 'J', 1: 'T', 2: 'S', 3: 'U', 4: 'V', 5: 'V', 12: 'J', 13: 'D', 14: 'L', 15: 'R' };
 let gpBefore = [];
 function pollPad() {
@@ -265,13 +272,20 @@ function pollPad() {
   const before = gpBefore;
   gpBefore = now;
   const fresh = i => now[i] && !before[i]; // pressed since the last poll
-  if (fresh(9)) {
-    if (mode === 'play') pause();
-    else primary();
+  if (mode !== 'play') {
+    const nest = nestButton(),
+      onNest = !!nest && nest === document.activeElement;
+    if (nest && [12, 13, 14, 15].some(fresh)) {
+      if (onNest) nest.blur();
+      else nest.focus({ focusVisible: true });
+    } else if (fresh(0) || fresh(9)) {
+      if (onNest) nest.click();
+      else primary();
+    }
     return;
   }
-  if (mode !== 'play') {
-    if (fresh(0)) primary();
+  if (fresh(9)) {
+    pause();
     return;
   }
   for (const k of 'LRDJSTUV') {
@@ -326,6 +340,7 @@ $('goO').onclick = retry;
 $('goW').onclick = nextFromWin;
 $('goW2').onclick = () => startLevel(li);
 $('goC').onclick = toTitle;
+document.querySelectorAll('[data-secret]').forEach(el => (el.onclick = startNest)); // the secret level's buttons
 $('goP').onclick = resume;
 /** "Quit to title" on the pause and Game Over screens. It saves first, like leaving the app: Continue comes back to
     the last checkpoint (with full hearts after a Game Over), and the coins so far go in the piggy bank. */
@@ -426,6 +441,13 @@ if (local && /[?&]test\b/.test(location.search))
     gp,
     pollPad,
     LEVELS,
+    get NEST_LEVEL() {
+      return NEST_LEVEL;
+    },
+    NEST_LI,
+    levelAt,
+    champion,
+    startNest,
     BOSSES,
     PALS,
     MAD,
@@ -459,7 +481,7 @@ if (local && /[?&]test\b/.test(location.search))
 /* For trying things on the iPad from this computer's server (http://<laptop-ip>:8000), never on the live site:
    ?mad=15 makes Play start Level 15's boss fight with the boss one hit from getting mad, ?fps shows the frame
    rate at the top (and the lowest it got while a Nightfall was dark), ?coins=600 fills the piggy bank to try the
-   shop, and ?unlock opens every level on the title screen (both only change this server's saved data: the browser
+   shop, and ?unlock opens every level and the secret one on the title screen (both only change this server's saved data: the browser
    keeps the live game's separately). */
 const devHost = local || /^(10|192\.168)\./.test(location.hostname),
   madLevel = devHost ? +(/[?&]mad=(\d+)/.exec(location.search) || [])[1] : 0,
@@ -468,7 +490,10 @@ if (devCoins !== undefined)
   try {
     localStorage.setItem(BANK_KEY, String(Math.min(BANK_MAX, +devCoins))); // toTitle() below reads it
   } catch (e) {}
-if (devHost && /[?&]unlock\b/.test(location.search)) unlock(LEVELS.length - 1);
+if (devHost && /[?&]unlock\b/.test(location.search)) {
+  unlock(LEVELS.length - 1);
+  crown();
+}
 if (madLevel >= 1 && madLevel <= LEVELS.length)
   $('goT').onclick = () => {
     p = null;

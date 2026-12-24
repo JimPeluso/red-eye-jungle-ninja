@@ -63,6 +63,23 @@ test('the bot plays the whole game, Level 1 to "You beat the game!"', async ({ p
   }
 });
 
+test('the bot gets through The Snake Nest: the gate wins it, with no boss', async ({ page }, testInfo) => {
+  test.setTimeout(20 * 60_000);
+  const prof = await measured(page);
+  await openGame(page);
+  await page.evaluate(botInstall);
+  await page.evaluate(() => {
+    localStorage.setItem('redeye-champion', '1');
+    __t.startNest();
+  });
+  const L = game.NEST_LEVEL;
+  const run = await page.evaluate(m => __bot.playLevel(m, { maxHops: 300 }), plan(L, prof));
+  expect(run.ok, `got through (${run.why || ''}) after ${run.log.join(', ')}`).toBe(true);
+  expect(await page.evaluate(() => [__t.mode, __t.li, !!__t.B])).toEqual(['win', -1, false]);
+  await expect(page.locator('#wH')).toHaveText('The Snake Nest beaten!');
+  await shot(page, testInfo, 'nest-won');
+});
+
 test("the engine agrees with the model's widest gap", async ({ page }) => {
   const prof = await measured(page);
   const lvl = gap => ({

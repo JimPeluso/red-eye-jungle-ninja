@@ -1,6 +1,6 @@
 # Red Eye: Jungle Ninja — project notes for Claude
 
-Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 36 levels so far, and each one ends with a giant cobra boss. Master Fang rides his cobra on Level 10, the Spike King waits on Level 23, and the Dragon Cobra guards Level 30, the end of World 1. His egg hatches Shapeshifter, a baby three-headed cobra who runs off to World 2 (Ninja City) and is its last boss.
+Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 36 levels so far, and each one ends with a giant cobra boss (plus one secret bonus level). Master Fang rides his cobra on Level 10, the Spike King waits on Level 23, and the Dragon Cobra guards Level 30, the end of World 1. His egg hatches Shapeshifter, a baby three-headed cobra who runs off to World 2 (Ninja City) and is its last boss.
 
 - **Who's who.** The **game designer is a 10-year-old boy**: the ideas, names and rules are his. His dad (the repo owner) runs the project, builds it with Claude and reviews the code.
 - **Where it's played.** Mostly on an **iPad in landscape** with the on-screen touch buttons, sometimes on a laptop with the keyboard.
@@ -111,25 +111,22 @@ Every file and what's in it: [code-map.md](.claude/skills/game-architecture/code
 
 ## 4. Run, test, ship
 
-**Node is never installed on the Mac.** Dad wants the Mac kept clean, so every npm, Node, ESLint, Prettier and Playwright command runs in the dev container (`compose.yaml`, the official Playwright image) through the `./dev` script. Don't `brew install node` or run `npm` directly on the Mac. git and `gh` run on the Mac as usual.
+**Node is never installed on the Mac** (Dad keeps it clean): every npm, Node, ESLint, Prettier and Playwright command runs in the dev container (`compose.yaml`, the official Playwright image) through the `./dev` script. Don't `brew install node` or run `npm` directly on the Mac. git and `gh` run on the Mac.
 
 **One-time setup**
 - Docker Desktop must be running (`open -a Docker`).
 - `./dev npm run setup` installs the packages and the test browsers into Docker volumes, not the repo folder (`node_modules/` on the Mac stays an empty mount point).
-- VS Code can also "Reopen in Container" (`.devcontainer/`).
-- To remove it all: `docker compose down -v`, then delete the image in Docker Desktop.
+- Remove it all: `docker compose down -v`, then delete the image.
 
 **Run it**
-- Double-click `index.html`, or `./dev npm run serve` and go to <http://localhost:8000>.
-- To try it on the iPad before pushing: serve it and open `http://<laptop-ip>:8000` on the same Wi-Fi.
+- Double-click `index.html`, or `./dev npm run serve`: <http://localhost:8000>.
+- On the iPad before pushing: serve and open `http://<laptop-ip>:8000` on the same Wi-Fi.
 - Helpers that only work from this computer's server (or a local file), never on the live site:
   - `?mad=15`: Play starts Level 15's boss fight with the boss one hit from getting mad, to try a mad move fast.
   - `?fps`: the frame rate at the top of the screen, and the lowest it got while a Nightfall was dark. Use it for
     the iPad frame-rate check: `http://<laptop-ip>:8000/?mad=15&fps`.
-  - `?coins=600`: fills the piggy bank with 600 coins, to try the shop and the weapons. It only changes that
-    server's piggy bank: the browser keeps the live game's separately, so the real one is untouched.
-  - `?unlock`: opens every level on the title screen, to try the last ones. Like `?coins`, it only changes that
-    server's saved data.
+  - `?coins=600`: fills the piggy bank with 600 coins, to try the shop and the weapons. The live game's piggy bank is untouched.
+  - `?unlock`: opens every level on the title screen, to try the last ones. The live game's saves are untouched.
 
 **Test it**
 - `./dev npm test` runs everything (3 to 8 minutes), as a laptop in Chromium and an iPad in WebKit (Safari's engine). One test file: `./dev npx playwright test tests/ui.spec.mjs`. Only one run at a time.
@@ -141,7 +138,7 @@ Every file and what's in it: [code-map.md](.claude/skills/game-architecture/code
 - Push to `main` (or merge a pull request). CI (`.github/workflows/ci.yml`) runs lint, the format check and every test. If they pass, it deploys **only the game files** (`index.html`, `manifest.webmanifest`, `css/`, `js/`, `fonts/`, `icons/`) to GitHub Pages, about 5 minutes after the push.
 - If CI fails, nothing is deployed and the iPad keeps the last good version.
 - On the iPad, "Add to Home Screen" makes it a full-screen app (via `manifest.webmanifest` and the `icons/` folder).
-- **Dependabot** opens update pull requests on Mondays for the test tools, the GitHub Actions and the container image. Minor and patch updates to the npm tools merge themselves once CI passes. Everything else waits for Dad.
+- **Dependabot** pull requests come on Mondays. Minor and patch npm updates merge themselves once CI passes; the rest wait for Dad.
 - The `main` branch blocks force-pushes and deletion, and requires the `test` check on pull requests. Dad (admin) can still push straight to `main`.
 
 **Before every push:** `./dev npm test` passes, and you've looked at the screenshots for anything visual.
@@ -154,13 +151,15 @@ Every file and what's in it: [code-map.md](.claude/skills/game-architecture/code
 - **Level 10: Master Fang riding his giant spiked cobra.** No sword duel and no throwing stars for Master Fang. He was made easier once already.
 - **Level 23: the Spike King.** He has spikes and shoots spikes.
 - **Level 30: the Dragon Cobra** is the end of World 1, in a burning dragon lair. When he falls, an egg hatches Shapeshifter as a baby (designer, December 12, 2026). His super move is **Copycat** (he steals a different boss's mad move every time), and in between he does his own, **Venom Rain**.
-- **Levels 24–30** are worlds the designer picked: Outer Space, Candy Land, Under the Sea, Dinosaur Valley, Pirate Cove, the Honey Hive and the Dragon's Lair.
+- **Levels 24–30** are worlds the designer picked (space to the Dragon's Lair).
 - **World 2: Ninja City** (Levels 31-40, night rooftops, lanterns, neon signs with pictures only; the designer, December 12, 2026). Parts 1 and 2 are built (Levels 31-35; Shapeshifter is on 36). Part 3 adds 4 before him ([PLAN](docs/PLAN.md)).
 - **The last level is always Shapeshifter's**, the giant three-headed cobra. He turns into World 1's cobras and hides as a lantern or chimney (the designer's name and tricks).
+- **The Snake Nest** is a secret bonus level outside `LEVELS`, opened by beating the last level (whatever its number). About 100 snakes and **no boss**, the only level without one. It moves no level number, chip or save (designer, December 24, 2026).
+- **Fire Snakes:** the Fire Sword doesn't hurt them; each hit makes one grow, up to a fireball-spitting size and then a burst. Other weapons hurt it (designer, December 24, 2026).
 - **Levels 4 and 5: Ember and Shadow go underground** and burst up under Red Eye.
 - **Snakes are normal size** (`GS=1`).
 - **Cartoon art.** "Realistic" art was tried and fully reverted.
 - **No evil ninjas, no ice snakes or ice balls.** Removed by request; the code is dormant.
 - **6 hearts** (up to 8 for one level with the shop's extra hearts).
-- **The coin shop** is on the title screen and the "Level clear!" screen: a piggy bank that keeps coins between games, colours for Red Eye that are kept forever, and upgrades, weapons and super swords that last one level.
+- **The coin shop:** coins and colours are kept forever; upgrades, weapons and super swords last one level ([shop.md](.claude/skills/ui-ux-design/shop.md)).
 - Title pill: "40 levels, ...". If the level count or villains change, update it, the champion text and the chips.

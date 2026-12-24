@@ -190,11 +190,48 @@ test('enemies have 30% more health: the sword beats a snake in the same hits, a 
   expect(max, 'Moss, Master Fang, the Spike King and the Dragon Cobra').toEqual([39, 104, 182, 208]);
 });
 
+test('a spitter walks its patrol, stops to warn, spits only when the warning ends, then walks on', async ({ page }) => {
+  await arena(page, [[500, 500, 800, 460, 0.6, 2]], 20); // Red Eye far out of range
+  await page.evaluate(() => (__t.LEVELS[__t.li || 0].spit = __t.LEVELS[__t.li || 0].spit || 120));
+  const x0 = (await snake(page)).x;
+  await tick(page, 60);
+  const walked = await snake(page);
+  expect(walked.x, 'it walks when Red Eye is out of range').toBeGreaterThan(x0 + 20);
+  expect(walked.moving).toBe(true);
+  expect(await page.evaluate(() => __t.spits.length), 'no venom while walking').toBe(0);
+  // Red Eye comes in range, and its spit is ready
+  await page.evaluate(() => {
+    __t.respawnAt(440, 460);
+    __t.p.inv = 1e6;
+    __t.snakes[0].cd = 1;
+  });
+  const log = await page.evaluate(() => {
+    const s = __t.snakes[0],
+      rows = [];
+    for (let i = 0; i < 160; i++) {
+      __t.step();
+      rows.push({ x: s.x, spit: s.spit, dir: s.dir, spits: __t.spits.length, moving: s.moving });
+    }
+    return rows;
+  });
+  const first = log.findIndex(r => r.spit > 0);
+  expect(first, 'it rears up').toBeGreaterThanOrEqual(0);
+  const end = log.findIndex((r, i) => i > first && r.spit === 0);
+  expect(end - first, 'the warning is 24 frames').toBeGreaterThanOrEqual(23);
+  for (let i = first; i < end; i++) {
+    expect(log[i].x, `still on frame ${i}`).toBe(log[first].x);
+    expect(log[i].dir, 'faces Red Eye (he is behind it, to the left)').toBe(-1);
+    expect(log[i].spits, 'no venom until the warning ends').toBe(0);
+  }
+  expect(log[end].spits, 'venom appears when spit hits 0').toBeGreaterThan(0);
+  expect(log[log.length - 1].x, 'it walks on afterwards').not.toBe(log[end].x);
+});
+
 test('all five new snakes are placed in the levels', async ({ page }) => {
   await openGame(page);
   const kinds = await page.evaluate(() => __t.LEVELS.flatMap(L => L.sn.map(s => s[5])).filter(k => k >= 11));
   for (const k of [11, 12, 13, 14, 15])
-    expect(kinds.filter(x => x === k).length, `kind ${k}`).toBeGreaterThanOrEqual(2);
+    expect(kinds.filter(x => x === k).length, `kind ${k}`).toBeGreaterThanOrEqual(k === 11 ? 8 : 20);
 });
 
 test('snake zoo: all five side by side (screenshot)', async ({ page }, testInfo) => {

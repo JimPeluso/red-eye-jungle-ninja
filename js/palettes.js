@@ -193,6 +193,21 @@ const PALS = {
   },
 };
 
+// The Snake Nest: a warm, dim hole in the earth under Ninja City (WORLDS.nest), dull enough that every snake stands out
+PALS.nest = Object.assign({}, PALS.cave, {
+  world: 'nest',
+  sky: ['#120a10', '#2a1620', '#43252a', '#5a342c'],
+  sun: '255,190,110',
+  sunA: 0.3,
+  hA: '#3b2228',
+  tB: '#2c1920',
+  tC: ['#24141a', '#2e1a20', '#3c2428', '#180c10'],
+  hC: '#1d1014',
+  mist: '190,120,90',
+  lip: ['#6b4a26', '#9a7238', '#d6b06a'], // trodden straw
+  dirt: ['#4a2e24', '#36201a', '#5c3b2c'],
+  log: ['#8a7658', '#5e4c36', '#c8b48a'], // old pale roots
+});
 PALS.castle = Object.assign({}, PALS.fortress, {
   sky: ['#0a0814', '#1c1430', '#3a2450', '#5a3060'],
   sun: '200,180,255',

@@ -255,6 +255,26 @@
           </p>
           <p class="turn">Turn the iPad sideways for the best view</p>
         </div>
+        <!-- secret: shown only once the last boss is beaten (go() in js/state.js) -->
+        <button class="nestbtn" id="goNest" data-secret hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 2C7.5 2 4.5 9 4.5 14a7.5 7.5 0 0 0 15 0c0-5-3-12-7.5-12Z"
+              fill="#f3ecd2"
+              stroke="#14110f"
+              stroke-width="1.6"
+            />
+            <path
+              d="m5 13 3.5-2 3 3 3.5-3 4 2"
+              fill="none"
+              stroke="#14110f"
+              stroke-width="1.6"
+              stroke-linejoin="round"
+            />
+            <circle cx="9.5" cy="16.5" r="1.5" fill="#e8302a" />
+            <circle cx="14.5" cy="16.5" r="1.5" fill="#e8302a" /></svg
+          ><span><small>Secret level</small>The Snake Nest</span>
+        </button>
       </div>
       <div class="screen scrim" id="shop" hidden>
         <div class="card shop">
@@ -318,19 +338,51 @@
         </div>
       </div>
       <div class="screen scrim" id="champ" hidden>
-        <div class="card boss">
-          <h2>You beat the game!</h2>
-          <p>
-            Red Eye beat Master Fang, the Spike King and every giant cobra, took down the Dragon Cobra, then chased the
-            baby cobra over the rooftops of Ninja City and beat the giant three-headed cobra Shapeshifter. Red Eye is
-            the champion.
-          </p>
-          <div class="stats">
-            <span>Coins</span><b id="cC">0</b><span>Hearts left</span><b id="cH">3</b><span>Total time</span
-            ><b id="cT">0:00</b>
+        <div class="card boss champ">
+          <div>
+            <h2>You beat the game!</h2>
+            <p>
+              Red Eye beat Master Fang, the Spike King and every giant cobra, took down the Dragon Cobra, then chased
+              the baby cobra over the rooftops of Ninja City and beat the giant three-headed cobra Shapeshifter. Red Eye
+              is the champion.
+            </p>
+            <div class="stats">
+              <span>Coins</span><b id="cC">0</b><span>Hearts left</span><b id="cH">3</b><span>Total time</span
+              ><b id="cT">0:00</b>
+            </div>
           </div>
-          <button class="go" id="goC">Back to the start</button>
-          <p class="note">Play again and try to beat your coin total.</p>
+          <div>
+            <!-- the secret level's reveal: an egg in a nest, shaking, with something looking out -->
+            <div class="reveal">
+              <svg viewBox="0 0 160 84" aria-hidden="true">
+                <g fill="#f3ecd2" stroke="#14110f" stroke-width="3">
+                  <ellipse cx="38" cy="52" rx="17" ry="22" transform="rotate(-14 38 52)" />
+                  <ellipse cx="122" cy="52" rx="17" ry="22" transform="rotate(14 122 52)" />
+                </g>
+                <g class="hatch">
+                  <ellipse cx="80" cy="42" rx="25" ry="33" fill="#f3ecd2" stroke="#14110f" stroke-width="3" />
+                  <path d="m56 38 11-8 8 14 9-13 8 11 12-7-5 19H62Z" fill="#14110f" />
+                  <g fill="#ff3b30">
+                    <circle cx="72" cy="43" r="3.5" />
+                    <circle cx="89" cy="43" r="3.5" />
+                  </g>
+                </g>
+                <path
+                  d="M8 64q72 26 144 0M14 72q66 18 132 0M22 62q50 24 118 4"
+                  fill="none"
+                  stroke="#b98a4a"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <p>Hiss! A secret nest is under Ninja City!</p>
+            </div>
+            <div class="btns">
+              <button class="go nest" id="goNestC" data-secret hidden>The Snake Nest</button>
+              <button class="go quiet" id="goC">Back to the start</button>
+            </div>
+            <p class="note">Play again and try to beat your coin total.</p>
+          </div>
         </div>
       </div>
       <div class="screen scrim" id="paused" hidden>

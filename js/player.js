@@ -225,27 +225,32 @@ const fmt = f => {
 const finalBoss = () => BOSSES.find(b => b.ends === 'game');
 function levelClear() {
   sfx.win();
-  unlock(li + 1);
+  const nest = li === NEST_LI;
+  if (nest) earn(NEST_PRIZE);
+  else unlock(li + 1);
   const last = li === LEVELS.length - 1;
   const w1 = boss && B && B.cfg.ends === 'egg';
-  $('wH').textContent = w1 ? 'World 1 beaten!' : 'Level ' + (li + 1) + ' clear!';
+  $('wH').textContent = nest ? 'The Snake Nest beaten!' : w1 ? 'World 1 beaten!' : 'Level ' + (li + 1) + ' clear!';
   $('wC').textContent = p.coins;
   $('wK').textContent = p.kills;
   $('wS').textContent = p.sneaks;
   $('wT').textContent = fmt(p.lt);
-  $('wP').textContent = w1
-    ? 'He got away to Ninja City! World 2 is open!'
-    : last
-      ? finalBoss().name + ' is waiting. Final battle!'
-      : 'Next up: Level ' + (li + 2) + ', ' + LEVELS[li + 1].name + '.';
+  $('wP').textContent = nest
+    ? 'You made it past ALL those snakes! Prize: ' + NEST_PRIZE + ' coins.'
+    : w1
+      ? 'He got away to Ninja City! World 2 is open!'
+      : last
+        ? finalBoss().name + ' is waiting. Final battle!'
+        : 'Next up: Level ' + (li + 2) + ', ' + LEVELS[li + 1].name + '.';
   const g = $('goW');
-  g.textContent = w1 ? 'On to World 2' : last ? 'Face the final boss' : 'Next level';
+  g.textContent = nest ? 'Back to the start' : w1 ? 'On to World 2' : last ? 'Face the final boss' : 'Next level';
   g.classList.toggle('purple', last || w1);
   go('win');
   saveGame({ next: true });
 }
 function nextFromWin() {
-  if (li >= LEVELS.length - 1) startBoss(BOSSES.indexOf(finalBoss()));
+  if (li === NEST_LI) toTitle();
+  else if (li >= LEVELS.length - 1) startBoss(BOSSES.indexOf(finalBoss()));
   else startLevel(li + 1);
 }
 function champ() {

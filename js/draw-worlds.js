@@ -21,6 +21,8 @@ const WORLDS = {
   sewer: { sky: sewerSky, far: sewerArches, back: sewerPipe, front: sewerValve },
   smoke: { sky: smokeSky, far: smokeRoofs, back: smokeStack, front: chimneyPuffs },
   moon: { sky: moonSky, far: moonSpires, back: cityTower, front: moonBanner },
+  // The Snake Nest, the secret level
+  nest: { sky: nestSky, far: nestTunnels, back: nestPillar, front: nestHeap, top: nestRoof, hang: nestRoot },
 };
 
 /** Where thing number i of a row that repeats every `gap` px is on the screen, scrolling at speed f. */
@@ -1057,4 +1059,150 @@ function skyGap(a, b) {
   ctx.fillStyle = '#6a86c8';
   for (let x = Math.floor(a / 120) * 120; x < b + 120; x += 120) ell(x + 40, WH - 30 - hh(x) * 30, 50, 10);
   ctx.globalAlpha = 1;
+}
+
+/* The Snake Nest: under the city, a huge burrow. Holes in the roof let the city's light down, tunnels with eyes in
+   them run off into the earth, and there are eggs everywhere. Background eggs are dim so they don't look like things
+   to pick up. */
+function nestEgg(x, y, r, tilt, c) {
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 0.74, r, tilt, 0, 6.2832);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,245,220,.22)';
+  ell(x - r * 0.22, y - r * 0.38, r * 0.2, r * 0.32);
+  ctx.fillStyle = 'rgba(60,20,30,.35)';
+  ell(x + r * 0.2, y + r * 0.25, r * 0.13, r * 0.1);
+  ell(x - r * 0.25, y + r * 0.4, r * 0.09, r * 0.07);
+}
+function nestSky() {
+  // two ragged holes far up, with a shaft of light and the city's neon colours
+  for (let i = 0; i < 2; i++) {
+    const x = drift(i, 520, 0.04),
+      y = TOP + 40 + i * 24;
+    ctx.fillStyle = 'rgba(150,190,255,.07)';
+    ctx.beginPath();
+    ctx.moveTo(x - 30, y);
+    ctx.lineTo(x + 30, y);
+    ctx.lineTo(x + 110, 380);
+    ctx.lineTo(x - 70, 380);
+    ctx.fill();
+    ctx.fillStyle = '#0c0608';
+    ell(x, y, 52, 22);
+    ctx.fillStyle = '#31406e';
+    ell(x, y, 36, 14);
+    ctx.fillStyle = NEON[i];
+    circle(x - 14 + i * 20, y - 2, 3);
+    circle(x + 12, y + 4, 2);
+  }
+}
+/** Round tunnel mouths in the far wall, with a ring of packed earth, and now and then eyes looking out. */
+function nestTunnels() {
+  for (let i = 0; i < 6; i++) {
+    const x = drift(i, 230, 0.1),
+      r = 38 + hh(i + 3) * 26,
+      y = 250 + hh(i + 11) * 80;
+    ctx.fillStyle = '#5a3830';
+    ell(x, y, r + 12, r + 8);
+    ctx.fillStyle = '#44282a';
+    ell(x, y + 2, r + 3, r);
+    ctx.fillStyle = '#140a0e';
+    ell(x + 3, y + 6, r - 9, r - 11);
+    if (i % 2 === 0 && (T + i * 97) % 260 > 40) {
+      ctx.fillStyle = '#c9b23a';
+      ell(x - 6, y + 2, 4, 2.6);
+      ell(x + 12, y + 2, 4, 2.6);
+    }
+  }
+}
+/** A pillar of earth with a burrow in it and eggs tucked into hollows. */
+function nestPillar(it, x) {
+  const w = it.w * 2.4,
+    top = it.top - 10;
+  ctx.fillStyle = PAL.tB;
+  ctx.beginPath();
+  ctx.moveTo(x - w * 1.3, 420);
+  ctx.quadraticCurveTo(x - w * 0.3, 300, x - w * 0.6, top);
+  ctx.quadraticCurveTo(x, top - 26, x + w * 0.6, top);
+  ctx.quadraticCurveTo(x + w * 0.3, 300, x + w * 1.3, 420);
+  ctx.fill();
+  const hy = top + 50 + hh(it.x) * 60;
+  ctx.fillStyle = '#12090c';
+  ell(x, hy, w * 0.42, w * 0.34);
+  nestEgg(x - 6, hy + 2, 9, -0.25, '#8d7a66');
+  nestEgg(x + 7, hy + 3, 8, 0.3, '#9a8670');
+}
+/** A big nest of sticks on the near ledge, heaped with eggs; some rock as if something is moving inside. */
+function nestHeap(it, x) {
+  const y = 408 + hh(it.x) * 16,
+    rock = hh(it.x + 2) > 0.5 && (T + it.x * 3) % 200 < 40 ? Math.sin(T * 0.6) * 0.18 : 0;
+  ctx.fillStyle = PAL.tC[0];
+  ell(x, y + 40, 92, 36);
+  nestEgg(x - 34, y - 16, 24, -0.3, '#76665a');
+  nestEgg(x + 34, y - 18, 26, 0.25 + rock, '#857361');
+  nestEgg(x + 2, y - 28, 34, rock * 0.5, '#93816c');
+  nestEgg(x - 56, y - 2, 16, -0.6, '#6a5a4e');
+  nestEgg(x + 60, y, 15, 0.6, '#6a5a4e');
+  ctx.fillStyle = '#4a2e1c';
+  ell(x, y + 6, 70, 17);
+  ctx.strokeStyle = '#6e4a2a';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < 9; i++) {
+    const sx = x - 68 + i * 15;
+    ctx.moveTo(sx, y + 2 + hh(i + it.x) * 14);
+    ctx.lineTo(sx + 22, y + 16 - hh(i + it.x + 5) * 20);
+  }
+  ctx.stroke();
+}
+/** The burrow's roof: lumps of earth with root tips. */
+function nestRoof(it, x) {
+  ctx.fillStyle = '#1a0d12';
+  circle(x + 18, TOP + it.r * 0.1, it.r * 0.7);
+  ctx.fillStyle = '#2b171c';
+  circle(x, TOP - 14, it.r * 0.9);
+  ctx.beginPath();
+  ctx.moveTo(x - 8, TOP);
+  ctx.lineTo(x + 2, TOP + it.r * 1.25);
+  ctx.lineTo(x + 10, TOP);
+  ctx.fill();
+}
+/** A root hanging from the roof; every other one carries a shed snake skin. */
+function nestRoot(it, x) {
+  const sw = Math.sin(T * 0.015 + it.ph) * 4,
+    y0 = TOP - 4,
+    L = it.len * 0.8;
+  ctx.strokeStyle = '#5a3f2a';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x, y0);
+  ctx.quadraticCurveTo(x - 14, y0 + L * 0.5, x + sw, y0 + L);
+  ctx.moveTo(x - 7, y0 + L * 0.45);
+  ctx.lineTo(x + 8, y0 + L * 0.65);
+  ctx.stroke();
+  if (it.n % 2) {
+    ctx.strokeStyle = 'rgba(220,210,180,.45)';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(x + sw, y0 + L);
+    ctx.bezierCurveTo(x + sw + 16, y0 + L + 16, x + sw - 14, y0 + L + 30, x + sw + 4, y0 + L + 46);
+    ctx.stroke();
+  }
+}
+/** The ground under your feet, cut open: tunnels, with clutches of eggs in them. */
+function nestGround(s, a, b) {
+  for (let x = Math.floor((a - 80) / 150) * 150; x < b + 80; x += 150) {
+    const cx = x + 40 + hh(x) * 60,
+      cy = GY + 52 + hh(x + 3) * 34;
+    if (cx - 46 < s[0] || cx + 46 > s[1]) continue;
+    ctx.fillStyle = '#5c3b2c';
+    ell(cx, cy, 46, 23);
+    ctx.fillStyle = '#160b0c';
+    ell(cx, cy + 2, 39, 18);
+    nestEgg(cx - 16, cy + 6, 11, -0.35, '#cdb996');
+    nestEgg(cx + 15, cy + 7, 10, 0.3, '#bfa886');
+    nestEgg(cx, cy + 3, 13, 0.05, '#e0cfa8');
+  }
 }

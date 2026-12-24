@@ -195,6 +195,11 @@ function snake(s) {
     ctx.restore();
     return;
   }
+  if (s.fire) {
+    drawFireSnake(s, C);
+    ctx.restore();
+    return;
+  }
   if (s.ghost) {
     ctx.globalAlpha *= ghostAlpha(s);
     ctx.translate(0, -s.off);

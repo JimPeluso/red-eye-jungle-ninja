@@ -14,7 +14,7 @@
 | Axe | a heavy chop | 3 damage, a swing every 30 frames |
 | Sai | two quick stabs, and blocks venom, spikes and shock waves **all round him** while swinging (the others only block in front) | 1 damage a stab, so 2 a swing; a swing every 18 frames; reaches 58. The first stab doesn't knock the snake back, so the second reaches it. |
 | Kamas | a spin that hits snakes on both sides | reaches 64 each way |
-| Fire Sword | what it hits catches fire and takes 1 more damage | `BURN` = 40 frames later |
+| Fire Sword | what it hits catches fire and takes 1 more damage | `BURN` = 40 frames later; every hit's fire lands 40 frames after that hit, even if he hits again first (`x.fires`) |
 | Lightning Sword | every hit also zaps the closest other snake | 2 damage (`ZAP_DMG`) to the closest awake snake within 400 pixels (`ZAP_RANGE`); never the boss |
 | Long Sword | reaches farther | reaches 100 |
 | Giant Sword | hits twice as hard, bosses too | 4 damage |

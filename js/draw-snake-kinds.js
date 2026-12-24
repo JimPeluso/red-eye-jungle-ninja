@@ -3,7 +3,7 @@
 const NEW_SKIN = {
   drop: { o: '#2f4a12', a: '#a8c23a', b: '#c8d84a', s: '#5c7a1c', j: '#f0f5b0' },
   spring: { o: '#0e4a4a', a: '#ff9f43', b: '#2ec4b6', s: '#ffd166', j: '#ffe8c2' },
-  fire: { o: '#5a1408', a: '#e8481c', b: '#ff6a2a', s: '#ffd24a', j: '#ffe0a0' },
+  fire: { o: '#4a0d06', a: '#b82a14', b: '#d63a18', s: '#ffd24a', j: '#ffd89a' },
   shield: { o: '#3a2410', a: '#8a6a3a', b: '#a07a4a', s: '#5c3e1c', j: '#e8d2a8' },
   ghost: { o: '#5a4a8a', a: '#d7c8ff', b: '#efe6ff', s: '#b8a6f0', j: '#ffffff' },
 };
@@ -121,19 +121,8 @@ function drawSpring(s, C) {
   }
 }
 
-/** Extra bits drawn on top of a newer snake's body: the Fire Snake's flame crest, the shield, the ghost's glow. */
+/** Extra bits drawn on top of a newer snake's body: the shield, the ghost's glow. */
 function decorateNewSnake(s, hx, hy, d) {
-  if (s.fire) {
-    for (let i = 0; i < 3; i++) {
-      const x = s.x - d * (4 + i * 16),
-        y = s.y - 20,
-        h = 9 + Math.sin(T * 0.5 + i * 2) * 3;
-      ctx.fillStyle = '#ff6a2a';
-      flameShape(x, y, 6, h + 4);
-      ctx.fillStyle = '#ffd24a';
-      flameShape(x, y, 3.5, h);
-    }
-  }
   if (s.shield) {
     const near = p && Math.abs(p.x + 17 - s.x) < 220,
       x = hx + d * 10,
@@ -179,6 +168,251 @@ function flameShape(x, y, w, h) {
   ctx.quadraticCurveTo(x + w, y - h * 0.6, x + w, y);
   ctx.quadraticCurveTo(x, y + w * 0.6, x - w, y);
   ctx.fill();
+}
+/* The Fire Snake, at every size. The Fire Sword feeds it (s.grow 0 to FIRE_HUGE, js/snake-kinds.js), and each size
+   looks different: 0 small with a flame crest; 1 fatter, more flames; 2 yellow cracks glow in its sides; 3 it rears
+   up with horns (now it spits fireballs); 4 longer horns, burning tail; 5 HUGE, swelling until it pops. Its thick body
+   stays about as big as its hit box (ebox); the thin tail sticks out past it, to 38 * fireScale each way. */
+const FIRE_HEAD_Y = [13, 19, 26, 48, 52, 54]; // how high the head's middle is, by s.grow
+/** How high above the ground a Fire Snake's drawing reaches, so its health bar sits above it (render.js). */
+const fireTop = s => {
+  const g = s.grow || 0;
+  return FIRE_HEAD_Y[g] + 13 + 2.6 * g + (g >= 3 ? 18 + 2 * g : 10 + 2 * g);
+};
+
+/** A dashed circle made of short arcs: much cheaper to draw than a filled disc or a dashed line (for the iPad). */
+function dashRing(x, y, r, col, lw, turn) {
+  ctx.strokeStyle = col;
+  ctx.lineWidth = lw;
+  for (let i = 0; i < 20; i++) {
+    const a = turn + i * 0.31416;
+    ctx.beginPath();
+    ctx.arc(x, y, r, a, a + 0.2);
+    ctx.stroke();
+  }
+}
+/** The burst's reach, shown while it swells: a dashed ring, an orange one growing out from the snake to meet it, and a
+    red flag on the ground at each end. When the two meet, it pops. */
+function drawBurstWarning(s) {
+  const k = 1 - s.boom / FIRE_BOOM,
+    x = s.x,
+    y = s.y - 40,
+    R = FIRE_BURST_R;
+  dashRing(x, y, R, 'rgba(20,8,4,.8)', 8, T * 0.008);
+  dashRing(x, y, R, '#ffd24a', 4, T * 0.008);
+  dashRing(x, y, R * k, '#ff6a2a', 6, -T * 0.02);
+  for (const side of [-1, 1]) {
+    const fx = x + side * R;
+    ctx.fillStyle = '#14110f';
+    ctx.fillRect(fx - 3, s.y - 40, 6, 40);
+    ctx.beginPath();
+    ctx.moveTo(fx, s.y - 44);
+    ctx.lineTo(fx + side * 26, s.y - 34);
+    ctx.lineTo(fx, s.y - 22);
+    ctx.fill();
+    ctx.fillStyle = '#ff3b30';
+    ctx.beginPath();
+    ctx.moveTo(fx, s.y - 41);
+    ctx.lineTo(fx + side * 21, s.y - 34);
+    ctx.lineTo(fx, s.y - 25);
+    ctx.fill();
+  }
+}
+
+function drawFireSnake(s, C) {
+  const g = s.grow || 0,
+    k = fireScale(s),
+    d = s.dir,
+    swell = s.boom > 0 ? 1 - s.boom / FIRE_BOOM : 0, // 0 to 1
+    boom = s.boom > 0,
+    puffed = 1 + swell * 0.3,
+    shakeX = boom ? Math.sin(T * 2.3) * (1.5 + swell * 6) : 0,
+    half = ebox(s).w / 2,
+    hr = (15 + 3.4 * g) * (1 + swell * 0.12), // head size, sideways
+    hv = (11 + 2.7 * g) * (1 + swell * 0.12),
+    x0 = s.x + shakeX,
+    hx = x0 + d * (g ? half - hr * 0.55 : 30),
+    hy = s.y - FIRE_HEAD_Y[g],
+    tailX = x0 - d * (g ? 38 * k - 5 : 40),
+    neckX = hx - d * hr * (g >= 3 ? 0.95 : 0.55),
+    n = 10 + g,
+    R = 10 + 2.9 * g,
+    wig = 2 + g * 0.3,
+    pts = [];
+  if (boom) drawBurstWarning(s);
+  if (g >= 3) {
+    // embers and a warm patch on the ground under a BIG one
+    ctx.fillStyle = 'rgba(255,120,30,.22)';
+    ell(x0, s.y, half + 14, 7);
+  }
+  for (let i = 0; i <= n; i++) {
+    const t = i / n,
+      rise = Math.pow(Math.max(0, (t - 0.68) / 0.32), 1.5), // the neck lifts to the head
+      r = (t < 0.45 ? 4 + (R - 4) * (t / 0.45) : R - Math.max(0, t - 0.75) * R * 1.1) * (t > 0.3 ? puffed : 1),
+      x = tailX + (neckX - tailX) * t,
+      wave = Math.sin(s.t * 0.18 - (n - i) * 0.75) * wig * (1 - t * 0.6),
+      y = s.y - r + Math.min(0, wave) - rise * Math.max(0, FIRE_HEAD_Y[g] - r - 2);
+    pts.push([x, y, r]);
+  }
+  ctx.fillStyle = C.o;
+  for (const [x, y, r] of pts) circle(x, y, r + 2.4);
+  // flames along its back, more and taller at each size (their feet are hidden by the body)
+  const flames = 3 + Math.ceil(g / 2);
+  for (let i = 0; i < flames; i++) {
+    const [x, y, r] = pts[Math.round(n * (0.2 + (0.56 * i) / (flames - 1)))],
+      h = (9 + 3 * g) * (1 + swell * 0.5) + Math.sin(T * 0.5 + i * 2) * (3 + g);
+    ctx.fillStyle = '#ff8a2a';
+    flameShape(x, y - r * 0.75, 4.5 + g * 0.7, h + 4);
+    ctx.fillStyle = '#ffd24a';
+    flameShape(x, y - r * 0.75, 2.5 + g * 0.4, h * 0.6);
+  }
+  if (g >= 4) {
+    // its tail tip is on fire too
+    ctx.fillStyle = '#ff9f43';
+    flameShape(tailX, s.y - 4, 8, 20 + Math.sin(T * 0.7) * 5);
+    ctx.fillStyle = '#ffe14d';
+    flameShape(tailX, s.y - 4, 4, 11);
+  }
+  // back to front, each with its own outline edge and pale belly, so it reads as a snake's rings
+  pts.forEach(([x, y, r], j) => {
+    ctx.fillStyle = j % 2 ? C.a : C.b;
+    circle(x, y, r);
+    if (j % 2) return;
+    ctx.fillStyle = C.j;
+    ell(x, y + r * 0.68, r * 0.42, r * 0.2);
+  });
+  // a diamond on every third ring while small; from size 2 it's a glowing crack
+  ctx.fillStyle = g >= 2 ? '#ffd24a' : '#ff9f43';
+  pts.forEach(([x, y, r], j) => {
+    if (j % 3 !== 1 || r < 6) return;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r * 0.65);
+    ctx.lineTo(x + r * 0.32, y - r * 0.18);
+    ctx.lineTo(x, y + r * 0.25);
+    ctx.lineTo(x - r * 0.32, y - r * 0.18);
+    ctx.fill();
+  });
+  // swelling: white-hot spots pulse faster and faster
+  if (boom) {
+    ctx.fillStyle = `rgba(255,245,160,${(0.15 + 0.5 * swell * (0.5 + 0.5 * Math.sin(swell * swell * 70))).toFixed(2)})`;
+    pts.forEach(([x, y, r], j) => j > 2 && j % 2 && circle(x, y, r * 0.8));
+  }
+  // horns, from size 3
+  if (g >= 3) {
+    const len = 6 + 3.5 * (g - 2);
+    for (const o of [-0.15, -0.65]) {
+      const bx = hx + d * hr * o,
+        by = hy - hv * 0.75;
+      ctx.fillStyle = C.o;
+      ctx.beginPath();
+      ctx.moveTo(bx - d * 9, by + 4);
+      ctx.quadraticCurveTo(bx - d * 9, by - len * 0.9, bx - d * (len + 3), by - len - 3);
+      ctx.quadraticCurveTo(bx + d * 6, by - len * 0.6, bx + d * 8, by + 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffe0a0';
+      ctx.beginPath();
+      ctx.moveTo(bx - d * 5, by + 1);
+      ctx.quadraticCurveTo(bx - d * 6, by - len * 0.7, bx - d * len, by - len);
+      ctx.quadraticCurveTo(bx + d * 3, by - len * 0.5, bx + d * 4, by);
+      ctx.fill();
+    }
+  }
+  const open = s.spit > 0 || boom;
+  ctx.fillStyle = C.o;
+  ell(hx, hy, hr + 2.4, hv + 2.4);
+  ctx.fillStyle = boom && Math.sin(swell * swell * 70) > 0 ? '#ffc04a' : C.b;
+  ell(hx, hy, hr, hv);
+  ctx.fillStyle = C.j;
+  ell(hx + d * hr * 0.2, hy + hv * 0.45, hr * 0.65, hv * 0.4);
+  // eyes: big and yellow; from size 3 a fierce brow
+  const ex = hx + d * hr * 0.3,
+    ey = hy - hv * 0.33,
+    er = 3.6 + g * 0.8;
+  ctx.fillStyle = C.o;
+  circle(ex, ey, er + 1.6);
+  ctx.fillStyle = boom ? '#ffffff' : '#ffe14d';
+  circle(ex, ey, er);
+  ctx.fillStyle = '#14110f';
+  ell(ex + d, ey, er * 0.3, er * (boom ? 0.3 : 0.8));
+  ctx.strokeStyle = C.o;
+  ctx.lineWidth = 2.5 + g * 0.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(ex - d * (er + 3), ey - er - (g >= 3 ? 5 : 3));
+  ctx.lineTo(ex + d * (er + 1), ey - er + (g >= 3 ? 2 : 0));
+  ctx.stroke();
+  if (open) {
+    // mouth wide open and glowing: the fireball grows in it before it flies
+    const mx = hx + d * hr * 0.95,
+      my = hy + hv * 0.35;
+    ctx.fillStyle = '#3a0d12';
+    ctx.beginPath();
+    ctx.moveTo(mx + d * 3, my - hv * 0.4);
+    ctx.lineTo(mx - d * hr * 0.6, my + 1);
+    ctx.lineTo(mx + d * 2, my + hv * 0.55);
+    ctx.fill();
+    if (s.spit > 0) {
+      const w = 1 - s.spit / FIRE_SPIT_WARN,
+        r = 5 + w * 10;
+      ctx.fillStyle = 'rgba(255,170,40,.35)';
+      circle(mx + d * 4, my, r * 1.9);
+      ctx.fillStyle = '#e8481c';
+      circle(mx + d * 4, my, r);
+      ctx.fillStyle = '#ffd24a';
+      circle(mx + d * 4, my, r * 0.65);
+      ctx.fillStyle = '#fffbe0';
+      circle(mx + d * 4, my, r * 0.3);
+      // sparks sucked in
+      ctx.fillStyle = '#ffd24a';
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.047 + T * 0.1,
+          q = 34 * (1 - ((T / 14 + i / 6) % 1));
+        circle(mx + d * 4 + Math.cos(a) * q, my + Math.sin(a) * q, 2.4);
+      }
+    }
+  } else if (s.t % 80 < 14) {
+    const tx = hx + d * hr;
+    ctx.strokeStyle = '#ffb02a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(tx, hy + 3);
+    ctx.lineTo(tx + d * 9, hy + 3);
+    ctx.lineTo(tx + d * 13, hy);
+    ctx.moveTo(tx + d * 9, hy + 3);
+    ctx.lineTo(tx + d * 13, hy + 6);
+    ctx.stroke();
+  }
+  // the warning mark, over a fireball coming or a burst coming
+  if (s.spit > 0 || boom) {
+    const y = s.y - fireTop(s) - (s.hp < s.mhp ? 14 : 2) - (boom ? swell * 8 : 0);
+    ctx.font = `${boom ? 40 : 30}px 'Lilita One',system-ui,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#14110f';
+    ctx.strokeText('!', hx, y);
+    ctx.fillStyle = boom ? '#ff3b30' : '#ffe14d';
+    ctx.fillText('!', hx, y);
+  }
+}
+
+/** A Fire Snake's fireball, flying (spits with v.ball). Its flames trail behind. */
+function fireShot(v) {
+  const back = v.vx > 0 ? -1 : 1;
+  ctx.fillStyle = 'rgba(255,120,30,.3)';
+  circle(v.x, v.y, 17);
+  for (let i = 3; i >= 1; i--) {
+    ctx.fillStyle = i > 1 ? '#e8481c' : '#ff9f43';
+    circle(v.x + back * i * 9, v.y + Math.sin(T * 0.8 + i * 2) * 3, 10 - i * 2);
+  }
+  ctx.fillStyle = '#5a1408';
+  circle(v.x, v.y, 12);
+  ctx.fillStyle = '#ff6a2a';
+  circle(v.x, v.y, 10);
+  ctx.fillStyle = '#ffd24a';
+  circle(v.x - back * 2, v.y, 6.5);
+  ctx.fillStyle = '#fffbe0';
+  circle(v.x - back * 3, v.y - 1, 3);
 }
 /* The Fire Snake's flames on the ground: flicker, then shrink away. */
 function drawFlame(z) {

@@ -11,6 +11,12 @@ function ebox(s) {
   const r = s.type === 3 ? 24 * s.rear : 0;
   if (s.drop && s.off > 0) return { x: s.x - 13, y: s.y - s.off - 62, w: 26, h: 74 }; // hanging from its vine
   if (s.spring) return { x: s.x - 22, y: s.y - s.off - 64, w: 44, h: 64 };
+  if (s.fire && s.grow) {
+    // fed by the Fire Sword: taller and longer at each step, but still low enough to jump over (the drawing is bigger)
+    const w = 76 + 6 * s.grow,
+      h = 26 + 6 * s.grow;
+    return { x: s.x - w / 2, y: s.y - h - s.off, w, h };
+  }
   if (s.shield) return { x: s.x - 40, y: s.y - 36, w: 80, h: 36 };
   return { x: s.x - 38 * GS, y: s.y - (26 + r) * GS - s.off, w: 76 * GS, h: (26 + r) * GS };
 }
@@ -37,18 +43,39 @@ function moveSnake(s) {
     return;
   }
   if (s.type === 2) {
-    s.dir = dxp < 0 ? -1 : 1;
-    if (!play) return;
+    // Walks its patrol slowly. To spit it stops, turns to Red Eye and rears up (s.spit, the warning), fires, rests a
+    // moment (s.rest), then walks on. It never spits while walking.
+    s.moving = false;
     if (s.spit > 0) {
+      s.dir = dxp < 0 ? -1 : 1;
       if (--s.spit === 0) {
         spits.push({ x: s.x + s.dir * 46 * GS, y: s.y - 15 * GS, vx: s.dir * 4.6, life: 150 });
         sfx.spit();
+        s.rest = 20;
       }
       return;
     }
-    if (Math.abs(dxp) < 440 && Math.abs(p.y + p.h - s.y) < 150 && --s.cd <= 0) {
+    if (s.cd > 0) s.cd--;
+    if (s.rest > 0) {
+      s.rest--;
+      return;
+    }
+    if (play && s.cd <= 0 && Math.abs(dxp) < 440 && Math.abs(p.y + p.h - s.y) < 150) {
+      s.dir = dxp < 0 ? -1 : 1;
       s.spit = 24;
-      s.cd = (LEVELS[li] || L5).spit;
+      s.cd = levelAt(li).spit;
+      return;
+    }
+    if (s.b > s.a) {
+      s.x += s.dir * s.sp;
+      s.moving = true;
+      if (s.x < s.a) {
+        s.x = s.a;
+        s.dir = 1;
+      } else if (s.x > s.b) {
+        s.x = s.b;
+        s.dir = -1;
+      }
     }
     return;
   }
