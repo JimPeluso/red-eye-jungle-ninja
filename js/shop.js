@@ -18,7 +18,7 @@
    ---------- weapons ----------
    The weapons and super swords (js/weapons.js) work like the upgrades: one is bought for the next level
    (kit.weapon), and Red Eye carries it for that level and its boss fight (p.weapon). One at a time: buying another
-   swaps it for the difference in price (a weapon for a super sword is 60 more; the other way gives 60 back).
+   swaps it for the difference in price (a weapon for a super sword is 60 more; the other way gives 60 back; double that once World 2 is open, see costNow).
    Anyone can edit saved values, so all three are checked when read.
    The shop opens from the title screen and the "Level clear!" screen. It has two tabs: "Next level" (upgrades,
    weapons, super swords) and "Colours" (outfit, sword trail). */
@@ -204,9 +204,14 @@ function pick(kind, id) {
   } else picked = { kind, id };
   showShop();
 }
+/** What an upgrade, weapon or super sword costs now: its price, doubled once World 2 is open (the Dragon Cobra, Level
+    30, is beaten; Dad, December 24, 2026: the longer levels doubled the coins). Colours never change. Every price
+    tag, button and message uses this, never the raw `price`. */
+const worldTwo = () => unlocked() >= WORLD1;
+const costNow = item => item.price * (worldTwo() ? 2 : 1);
 /** What buying weapon w costs now: its price, or (to swap the one that's ready for another) the difference, which is
     less than nothing for a cheaper one: those coins come back. */
-const weaponCost = w => w.price - (kit.weapon ? weaponOf(kit.weapon).price : 0);
+const weaponCost = w => costNow(w) - (kit.weapon ? costNow(weaponOf(kit.weapon)) : 0);
 /** Buys what's picked, if there are enough coins in the bank. */
 function buyPicked() {
   if (!picked) return false;
@@ -223,8 +228,8 @@ function buyPicked() {
   }
   if (picked.kind === 'upgrade') {
     const u = UPGRADES.find(x => x.id === picked.id);
-    if (kit[u.id] >= u.most || bank < u.price) return false;
-    bank -= u.price;
+    if (kit[u.id] >= u.most || bank < costNow(u)) return false;
+    bank -= costNow(u);
     kit[u.id]++;
     saveBank();
     sfx.win();
@@ -308,7 +313,7 @@ function showShop(msg) {
           'weapon',
           w.id,
           w.name,
-          kit.weapon === w.id ? 'Ready' : w.price + ' coins',
+          kit.weapon === w.id ? 'Ready' : costNow(w) + ' coins',
           picked?.kind === 'weapon' && picked.id === w.id,
           weaponIcon(w.id),
         ),
@@ -316,7 +321,7 @@ function showShop(msg) {
     );
   $('shopUp').replaceChildren(
     ...UPGRADES.map(u => {
-      const tag = !kit[u.id] ? u.price + ' coins' : u.most > 1 ? kit[u.id] + ' ready' : 'Ready';
+      const tag = !kit[u.id] ? costNow(u) + ' coins' : u.most > 1 ? kit[u.id] + ' ready' : 'Ready';
       return shopButton(
         'upgrade',
         u.id,
@@ -342,18 +347,20 @@ function showShop(msg) {
     swap = arm && kit.weapon && kit.weapon !== arm.id && weaponOf(kit.weapon),
     item = up || arm || (picked && colour(picked.kind, picked.id)),
     full = (up && kit[up.id] >= up.most) || (arm && kit.weapon === arm.id),
-    cost = arm ? weaponCost(arm) : item?.price,
+    cost = arm ? weaponCost(arm) : up ? costNow(up) : item?.price,
     short = item ? cost - bank : 0;
   $('shopBuy').hidden = !item || full || short > 0;
   if (item)
     $('shopBuy').textContent = swap
       ? 'Swap for the ' + arm.name + (cost > 0 ? ' for ' + cost : '')
-      : 'Buy ' + item.name + ' for ' + item.price;
+      : 'Buy ' + item.name + ' for ' + cost;
   $('shopMsg').textContent =
     msg ||
     (!item
       ? shopTab === 'next'
-        ? 'Tap an upgrade or a weapon for your next level.'
+        ? worldTwo()
+          ? 'Ninja City prices! Tap one for your next level.'
+          : 'Tap an upgrade or a weapon for your next level.'
         : 'Tap a colour to try it on.'
       : full
         ? arm

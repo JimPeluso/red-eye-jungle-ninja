@@ -62,7 +62,7 @@ The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`EN
 | 35 | Slime, the sewer cobra | 33 | 175 |
 | 36 | Puff, the smoke cobra | 34 | 180 |
 | 37 | Luna, the moon cobra | 35 | 185 |
-| **33** | **Shapeshifter** (`final`, `ends: 'game'`, `heads`) | **36 for now, always the last** | **140** |
+| **33** | **Shapeshifter** (`final`, `ends: 'game'`, `heads`) | **36 for now, always the last** | **115** |
 | 6 | Master Fang sword duel (`duel`) | unused | 100 |
 | 12 | Thorn, the castle cobra | unused (Master Fang took Level 10) | 68 |
 

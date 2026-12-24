@@ -103,16 +103,16 @@ const LOOKS = {
     sound: 'crack',
   }, // Glow
   smokebomb: {
-    ring: '190, 186, 208', // grey ring
+    ring: '150, 146, 180', // darker ring so it shows on the grey sky
     draw: drawSmokeBomb,
     shake: 2,
     dust: 14,
-    bits: ['#8a86a0', '#b8b4cc', '#4a4660'],
+    bits: ['#ffffff', '#e8e6f4', '#8a86a0'],
     sound: 'pop',
   }, // Puff
-  // slime: a green gooey geyser (drawGeyser)
+  // slime: a gooey geyser (drawSlimeGeyser): a wobbly column with blobs, drips, a splat on top and puddles
   slime: {
-    draw: drawGeyser,
+    draw: drawSlimeGeyser,
     glow: '120, 220, 60',
     cols: ['#0e2e0a', '#3f9a2a', '#7ad048', '#d4ff8a'],
     bubbles: true,
@@ -419,6 +419,131 @@ function drawGeyser(z) {
         s = i % 2 ? 1 : -1;
       ctx.fillStyle = i % 3 ? body : mid;
       circle(z.x + s * (half * 0.8 + f * 24), Math.min(GY, top + f * f * h), 4 - f * 2);
+    }
+}
+
+/** Slime's Geysers: the spot bubbles with slime and bulges, then a wobbly, lumpy column of goo shoots up (the same
+    width and height as any geyser), with blobs bulging off its sides, drips falling off it, a splat on top, and
+    puddles round its foot. Flat shapes only. */
+function drawSlimeGeyser(z) {
+  const [edge, body, mid, core] = LOOKS[z.kind].cols,
+    up = z.t - z.warn,
+    half = z.w / 2,
+    blob = (x, y, r) => {
+      ctx.fillStyle = edge;
+      circle(x, y, r + 2.5);
+      ctx.fillStyle = body;
+      circle(x, y, r);
+    };
+  if (up < 0) {
+    const k = z.t / z.warn;
+    groundGlow(z, LOOKS[z.kind].glow, k);
+    // a gooey puddle that spreads, with fat bubbles rising and popping
+    ctx.fillStyle = edge;
+    ell(z.x, GY + 3, half * (0.5 + 0.4 * k) + 3, 8);
+    ctx.fillStyle = body;
+    ell(z.x, GY + 3, half * (0.5 + 0.4 * k), 6);
+    for (let i = 0; i < 6; i++) {
+      const f = ((z.t + i * 5) % 20) / 20,
+        r = 2 + f * (3 + 5 * k),
+        x = z.x + (i - 2.5) * half * 0.3;
+      blob(x, GY - f * 10, r);
+      ctx.fillStyle = core;
+      circle(x - r * 0.3, GY - f * 10 - r * 0.3, Math.max(1, r * 0.28));
+    }
+    if (-up <= 12) {
+      // it swells into a wobbling lump just before it gushes
+      const d = ((12 + up) / 12) * 16,
+        w = Math.sin(T * 0.5) * 2;
+      blob(z.x, GY - d * 0.4, half * 0.4 + w);
+      blob(z.x - half * 0.3, GY - d * 0.2, half * 0.25);
+      blob(z.x + half * 0.3 + w, GY - d * 0.25, half * 0.22);
+      ctx.fillStyle = core;
+      circle(z.x - 5, GY - d * 0.6, 3);
+    }
+    return;
+  }
+  const h = z.h * spotUp(z),
+    top = GY + 4 - h,
+    sp = Math.min(1, (up + 6) / 10); // the puddles spread as it gushes
+  // gooey puddles where it lands, with a few blobs in them
+  ctx.fillStyle = edge;
+  ell(z.x, GY + 4, half + 26 * sp + 3, 10);
+  ell(z.x - half - 22 * sp, GY + 6, 15 * sp + 1, 6);
+  ell(z.x + half + 26 * sp, GY + 6, 12 * sp + 1, 5);
+  ctx.fillStyle = body;
+  ell(z.x, GY + 4, half + 26 * sp, 7.5);
+  ell(z.x - half - 22 * sp, GY + 6, 13 * sp, 4);
+  ell(z.x + half + 26 * sp, GY + 6, 10 * sp, 3);
+  ctx.fillStyle = mid;
+  ell(z.x - half * 0.5, GY + 2, half * 0.4, 2.5);
+  if (h < 4) return;
+  // the column: lumpy and wobbling, thinner in places
+  const lump = (s, i) => {
+    const y = (h * i) / 8,
+      w = half * (1 - 0.1 * (y / z.h)) * (1 + 0.16 * Math.sin(T * 0.3 + i * 1.3 + s * 1.7));
+    return [z.x + s * w + Math.sin(T * 0.4 + i * 0.8) * 3, GY + 4 - y];
+  };
+  const column = (k, c) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    for (let i = 0; i <= 8; i++) {
+      const [x, y] = lump(-1, i);
+      ctx.lineTo(z.x + (x - z.x) * k, y);
+    }
+    for (let i = 8; i >= 0; i--) {
+      const [x, y] = lump(1, i);
+      ctx.lineTo(z.x + (x - z.x) * k, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
+  column(1.12, edge);
+  column(1, body);
+  column(0.55, mid);
+  // blobs bulging off the sides, wobbling in and out
+  for (let i = 0; i < 6; i++) {
+    const s = i % 2 ? 1 : -1,
+      y = GY - h * (0.1 + i * 0.14),
+      [x] = lump(s, 8 * (0.1 + i * 0.14)),
+      r = half * (0.3 + 0.05 * ((i * 3) % 4)) + Math.sin(T * 0.35 + i * 2) * 1.5;
+    blob(x + s * r * 0.5, y, r);
+    ctx.fillStyle = mid;
+    circle(x + s * r * 0.3 - r * 0.2, y - r * 0.25, r * 0.4);
+  }
+  // shine streaks down the column
+  ctx.fillStyle = core;
+  for (let i = 0; i < 3; i++) {
+    const y = top + h * (0.2 + i * 0.28);
+    ell(z.x - half * 0.3, y, 3, Math.min(12, h * 0.1) + 2);
+  }
+  // a big splat on top: a fat blob with lobes
+  const ty = top + Math.sin(T * 0.4) * 2;
+  [
+    [0, -6, 0.62],
+    [-0.62, 2, 0.38],
+    [0.62, 0, 0.42],
+    [-0.25, -14, 0.38],
+    [0.3, -12, 0.34],
+  ].forEach(([dx, dy, r], i) => blob(z.x + dx * half + Math.sin(T * 0.3 + i) * 2, ty + dy, r * half));
+  ctx.fillStyle = mid;
+  circle(z.x - half * 0.15, ty - 10, half * 0.28);
+  ctx.fillStyle = core;
+  circle(z.x - half * 0.28, ty - 15, half * 0.12);
+  // drips sliding off the sides and falling, each a round drop with a tail
+  if (h > 30)
+    for (let i = 0; i < 7; i++) {
+      const f = ((up + i * 5) % 26) / 26,
+        s = i % 2 ? 1 : -1,
+        x = z.x + s * (half * (0.75 + 0.12 * (i % 3)) + f * 5),
+        y = Math.min(GY, top + 10 + f * f * (h - 10)),
+        r = 5 - f * 2;
+      ctx.fillStyle = edge;
+      circle(x, y, r + 1.5);
+      ctx.fillRect(x - 1.5, y - r * 2.2, 3, r * 2);
+      ctx.fillStyle = body;
+      circle(x, y, r);
+      ctx.fillRect(x - 0.5, y - r * 2, 1.5, r * 1.8);
     }
 }
 
@@ -1450,24 +1575,26 @@ function drawLanternDrop(x, y) {
   ctx.fillRect(x - 1, y - 33, 2, 8);
   ctx.fillRect(x - 17, y - 1, 34, 2); // a rib round the middle
 }
-/** Puff's Smoke Bombs: a round black bomb with a fuse and a spark; when it lands, a grey poof cloud. */
+/** Puff's Smoke Bombs: a round black bomb with a fuse and a spark; when it lands, a white poof cloud. */
 function drawSmokeBomb(x, y) {
   if (y >= GY - 17) {
-    const wob = Math.sin(T * 0.2) * 2;
-    ctx.fillStyle = '#4a4660';
-    circle(x, y - 4 + wob, 22);
-    circle(x - 24, y + 4, 16);
-    circle(x + 24, y + 4, 16);
-    circle(x - 10, y - 20 - wob, 15);
-    circle(x + 12, y - 18, 14);
-    ctx.fillStyle = '#8a86a0';
-    circle(x, y - 6 + wob, 18);
-    circle(x - 22, y + 2, 12);
-    circle(x + 22, y + 2, 12);
-    circle(x - 9, y - 20 - wob, 11);
-    circle(x + 11, y - 18, 10);
-    ctx.fillStyle = '#c8c4dc';
-    circle(x - 6, y - 14, 7);
+    const wob = Math.sin(T * 0.2) * 2,
+      puffs = [
+        [x, y - 4 + wob, 25],
+        [x - 27, y + 4, 18],
+        [x + 27, y + 4, 18],
+        [x - 11, y - 22 - wob, 17],
+        [x + 13, y - 20, 16],
+      ];
+    // a darker edge, then clear white, so the cloud stands out from a grey sky
+    ctx.fillStyle = '#6a6688';
+    for (const [px, py, r] of puffs) circle(px, py, r + 2.5);
+    ctx.fillStyle = '#ffffff';
+    for (const [px, py, r] of puffs) circle(px, py - 2, r - 1);
+    ctx.fillStyle = '#dcdaf0';
+    circle(x + 6, y + 4, 11);
+    circle(x - 24, y + 8, 7);
+    circle(x + 26, y + 8, 7);
     return;
   }
   ctx.fillStyle = '#0a0a12';

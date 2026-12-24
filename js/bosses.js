@@ -368,7 +368,7 @@ const BOSSES = [
     mad: 'trio',
     sub: 'the giant three-headed cobra',
     pal: 'city',
-    hp: 140, // (200 made the fight 4.5 minutes with his tricks; about 3 minutes is the aim)
+    hp: 115, // (200 was 4.5 minutes; 140 was about 3 while all three heads could be hit; only the red lunge can be now: 115)
     minion: 3,
     final: true,
     ends: 'game',

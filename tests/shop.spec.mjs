@@ -481,3 +481,93 @@ test.describe('tampered upgrades', () => {
     expect(await kitOn(page).then(k => [k[0], k[1], k[3]])).toEqual([8, 8, 3]);
   });
 });
+
+// World 2 (Ninja City) prices: once the Dragon Cobra (Level 30) is beaten, "Next level" items cost double. Colours don't.
+/** Opens the shop from the title screen with these coins and this many levels unlocked. */
+async function shopWith(page, site, coins, unlock) {
+  await saved(page, { 'redeye-bank': String(coins), 'redeye-unlock': String(unlock) });
+  await openGame(page, { url: site });
+  await page.locator('#goS').click();
+  await expect(page.locator('#shop')).toBeVisible();
+}
+const tag = (page, kind, id) => swatch(page, kind, id).locator('small');
+
+test('World 1 shop prices are unchanged: heart 30, stars 20, weapon 60, super sword 120, and the old message', async ({
+  page,
+  site,
+}) => {
+  await shopWith(page, site, 500, 29);
+  await expect(tag(page, 'upgrade', 'heart')).toHaveText('30 coins');
+  await expect(tag(page, 'upgrade', 'stars')).toHaveText('20 coins');
+  await expect(tag(page, 'weapon', 'katana')).toHaveText('60 coins');
+  await expect(tag(page, 'weapon', 'long')).toHaveText('120 coins');
+  await expect(page.locator('#shopMsg')).toHaveText('Tap an upgrade or a weapon for your next level.');
+  await swatch(page, 'upgrade', 'heart').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Buy Extra heart for 30');
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#bankN')).toHaveText('470');
+});
+
+test('World 2 shop: tags and charges are doubled (heart 60, stars 40, weapon 120, super sword 240), colours are not', async ({
+  page,
+  site,
+}) => {
+  await shopWith(page, site, 1000, 30);
+  await expect(page.locator('#shopMsg')).toHaveText('Ninja City prices! Tap one for your next level.');
+  await expect(tag(page, 'upgrade', 'heart')).toHaveText('60 coins');
+  await expect(tag(page, 'upgrade', 'stars')).toHaveText('40 coins');
+  await expect(tag(page, 'weapon', 'katana')).toHaveText('120 coins');
+  await expect(tag(page, 'weapon', 'long')).toHaveText('240 coins');
+
+  await swatch(page, 'upgrade', 'heart').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Buy Extra heart for 60');
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#bankN')).toHaveText('940');
+  await swatch(page, 'upgrade', 'stars').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Buy Star pack for 40');
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#bankN')).toHaveText('900');
+  await swatch(page, 'weapon', 'katana').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Buy Katana for 120');
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#bankN')).toHaveText('780');
+  // swapping to a super sword: 240 - 120 = 120 more
+  await swatch(page, 'weapon', 'long').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Swap for the Long Sword for 120');
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#bankN')).toHaveText('660');
+  // and back to the weapon: 120 coins come back
+  await swatch(page, 'weapon', 'katana').click();
+  await expect(page.locator('#shopMsg')).toContainText('you get 120 coins back');
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#bankN')).toHaveText('780');
+  expect(await bank(page)).toBe(780);
+
+  // colours stay 80 and 200
+  await page.locator('#tabLook').click();
+  await expect(tag(page, 'outfit', 'blue')).toHaveText('80 coins');
+  await expect(tag(page, 'outfit', 'gold')).toHaveText('200 coins');
+  await swatch(page, 'outfit', 'blue').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Buy Blue for 80');
+  await page.locator('#shopBuy').click();
+  await expect(page.locator('#bankN')).toHaveText('700');
+  await swatch(page, 'outfit', 'gold').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Buy Gold for 200');
+});
+
+test('World 2 shop: "You need N more coins" uses the doubled price, and the message is only in World 2', async ({
+  page,
+  site,
+}) => {
+  await shopWith(page, site, 100, 30);
+  await swatch(page, 'weapon', 'katana').click();
+  await expect(page.locator('#shopMsg')).toHaveText('You need 20 more coins for that one. Keep playing!');
+  await expect(page.locator('#shopBuy')).toBeHidden();
+  await swatch(page, 'weapon', 'long').click();
+  await expect(page.locator('#shopMsg')).toHaveText('You need 140 more coins for that one. Keep playing!');
+  await swatch(page, 'upgrade', 'heart').click();
+  await expect(page.locator('#shopBuy')).toHaveText('Buy Extra heart for 60');
+  // the Colours tab keeps its own message
+  await page.locator('#tabLook').click();
+  await expect(page.locator('#shopMsg')).not.toContainText('Ninja City');
+});
