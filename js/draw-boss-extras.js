@@ -631,14 +631,18 @@ function headDrips(b, x, y) {
   ell(x + 2, y - 62, 6, 2.5);
   for (let i = 0; i < 3; i++) slimeDrip(b, x - 6 + i * 16, y - 48, i + 1);
 }
-/** A puff of grey smoke in a few round blobs. */
+/** A puff of white smoke in a few round blobs, with a soft grey edge. */
 function smokePuff(x, y, r, a) {
-  ctx.fillStyle = `rgba(120, 116, 138, ${a.toFixed(3)})`;
+  ctx.fillStyle = `rgba(110, 106, 140, ${(a * 0.85).toFixed(3)})`;
+  circle(x, y, r + 2);
+  circle(x - r * 0.8, y + r * 0.3, r * 0.7 + 2);
+  circle(x + r * 0.8, y + r * 0.3, r * 0.7 + 2);
+  ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, a * 1.15).toFixed(3)})`;
   circle(x, y, r);
   circle(x - r * 0.8, y + r * 0.3, r * 0.7);
   circle(x + r * 0.8, y + r * 0.3, r * 0.7);
-  ctx.fillStyle = `rgba(190, 186, 208, ${(a * 0.7).toFixed(3)})`;
-  circle(x - r * 0.2, y - r * 0.3, r * 0.5);
+  ctx.fillStyle = `rgba(214, 212, 236, ${(a * 0.7).toFixed(3)})`;
+  circle(x + r * 0.2, y + r * 0.35, r * 0.45);
 }
 /** Puff: puffs of smoke bobbing round its body. */
 function bodyPuffs(b, pts) {
@@ -653,7 +657,7 @@ function puffHeadSmoke(b, x, y) {
   if (b.st === 'defeat') return;
   for (let i = 0; i < 4; i++) {
     const f = (b.tick / 60 + i / 4) % 1;
-    smokePuff(x + 4 + (i - 1.5) * 14 + Math.sin(f * 5 + i) * 5, y - 52 - f * 36, 8 + f * 8, 0.85 * (1 - f));
+    smokePuff(x + 4 + (i - 1.5) * 14 + Math.sin(f * 5 + i) * 5, y - 52 - f * 36, 10 + f * 9, 0.95 * (1 - f * f));
   }
 }
 /** Luna: a soft silver glow round the head, behind the hood. */
