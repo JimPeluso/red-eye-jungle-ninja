@@ -1,5 +1,5 @@
 // ESLint setup.
-// The game files in js/ are classic scripts that share ONE global scope and load in order (CLAUDE.md, "The code").
+// The game files in js/ are classic scripts that share ONE global scope and load in order (the house-rules skill, "The code").
 // So each game file's allowed globals are generated from the top-level names declared by the *other* game files:
 //  - no-undef catches typos and names that don't exist anywhere,
 //  - no-redeclare catches the same top-level name declared in two files (a SyntaxError that blanks the game),

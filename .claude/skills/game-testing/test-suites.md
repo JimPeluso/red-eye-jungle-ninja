@@ -1,7 +1,7 @@
 # Tests
 
 **Test it**
-- `./dev npm test` runs everything (3 to 8 minutes, depending on how busy the Mac is): Chromium as a laptop with a keyboard, and WebKit (Safari's engine) as an iPad in landscape.
+- `./dev npm test` runs everything (10 to 20 minutes, depending on how busy the Mac is): Chromium as a laptop with a keyboard, and WebKit (Safari's engine) as an iPad in landscape.
 - `./dev npm run lint` runs ESLint. `./dev npm run format` runs Prettier (CI runs `format:check` and fails on unformatted code).
 
 | Test file | What it checks |

@@ -13,17 +13,16 @@ description: "How to test the Red Eye game: which checks to run and when, how to
 2. `./dev npm run lint` and `./dev npm run format:check`. If only the formatting is off, run `./dev npm run format`.
 3. **The test files for this change**: `./dev npx playwright test tests/mad.spec.mjs`.
 4. **Look at it**: `./dev node tests/look.mjs level:24 boss:24 mad:24`, then open `tests/shots/look.png`. Open a picture of **every** new thing, menus too. If something new is off the screen, cut off, floating or hard to read, that's a problem, not a footnote.
-5. **Everything, once, at the end**, in two halves, because the whole run can take longer than one command is allowed (10 minutes). Give each the longest time limit (600000 ms), and start the second when the first is done:
+5. **Everything, once, at the end**, in three parts, because one command may take 10 minutes at most and the iPad half alone often takes longer. Give each the longest time limit (600000 ms), and start the next when the last is done:
    - `./dev npm test -- --project=chromium-laptop > tests/shots/full-chromium.log 2>&1; tail -20 tests/shots/full-chromium.log`
-   - `./dev npm test -- --project=webkit-ipad > tests/shots/full-webkit.log 2>&1; tail -20 tests/shots/full-webkit.log`
+   - `./dev npm test -- --project=webkit-ipad --shard=1/2 > tests/shots/full-webkit-1.log 2>&1; tail -20 tests/shots/full-webkit-1.log`
+   - the same with `--shard=2/2` and `full-webkit-2.log`
 
-If step 3 fails, report it now. Don't spend 8 minutes on the full run first.
+If step 3 fails, report it now. Don't spend 10 minutes or more on the full run first.
 
 ## Rules
 
-- **One Playwright run at a time.** Two share `test-results/` and break each other.
-- Docker must be running. If `./dev` can't reach it, run `open -a Docker` and wait for it.
-- Save long output to a file in `tests/shots/` and read only the failures. Keep your own scratch files there too: Playwright empties `test-results/`.
+- Save long output to a file in `tests/shots/` and read only the failures. Keep scratch files there too: Playwright empties `test-results/`.
 - **Never make a test pass by weakening it.** If the change is meant to alter what a test checks, update the test and say so. If not, the game is wrong.
 - A new feature needs a test that fails without it.
 - Ask "what would a ten-year-old do?": stand still, mash every button, run backwards, leave the app halfway through.

@@ -23,7 +23,7 @@ That's all that's settled. The designer makes the rest up, so don't invent histo
 
 | Words | Where | Room |
 |---|---|---|
-| Signs in a level | `signs` in `js/levels.js` (`s1`, `s2` for Levels 11–30) | two lines, about 12 characters each (116px; a test measures them) |
+| Signs in a level | `signs` in `js/levels.js` (`s1`, `s2` from Level 11 on) | two lines, about 12 characters each (116px; a test measures them) |
 | Level names | `name` in `js/levels.js` | about 20 characters |
 | Boss names and titles | `name`, `sub` in `js/bosses.js` | `sub` starts "the giant …" |
 | Mad moves and how to dodge them | `name`, `tip` in `js/mad.js` | name 1–2 words and "!"; tip up to about 40 characters |

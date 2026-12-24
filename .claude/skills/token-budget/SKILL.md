@@ -11,7 +11,8 @@ description: "Keeps the Red Eye team's notes short, correct and in one place, an
 
 | Notes | Limit | Loaded |
 |---|---|---|
-| `CLAUDE.md` | 12 KB | by every agent, every time |
+| `CLAUDE.md` | 10 KB | by the main session; by an agent only if it works from a folder above the game's |
+| The `house-rules` skill | 6 KB | by every agent and the main session, every time |
 | An agent in `.claude/agents/` | 3 KB | each time that agent starts |
 | A `SKILL.md` | 6 KB | each time its agent starts |
 | Any other file in a skill folder | none | only when someone opens it |
@@ -23,7 +24,10 @@ Write it once, in the first of these that fits:
 1. **The code**, as a comment, if it explains one function.
 2. **A skill's extra file** (`mad-moves.md`, `shop.md`), if one role needs it some of the time. Most facts go here.
 3. **That role's `SKILL.md`**, if the role needs it every time.
-4. **`CLAUDE.md`**, only if every role needs it every time.
+4. **The `house-rules` skill**, only if every role needs it every time: a code rule, a team rule, a design decision in force.
+5. **`CLAUDE.md`**, if only the main session needs it: talking to the designer, running the team, shipping.
+
+Everywhere else, link to it. Two copies drift apart, and nobody can tell which one is right.
 
 What happened goes in `docs/HISTORY.md`, one entry per date. What's planned goes in `docs/PLAN.md`. Nobody loads those by default.
 

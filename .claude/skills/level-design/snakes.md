@@ -35,7 +35,7 @@ Health 2.2 for the special kinds comes from his rule: "special snakes have 10% m
 
 `fitFire` keeps a grown one on its ground or log and away from lanterns, the gate and the start.
 
-**Enemy health ×1.3.** On November 28, 2026 he asked for "30% more heath enmes", for snakes and bosses. One setting, `ENEMY_HP = 1.3` in `js/state.js`, multiplies the health in this table and the boss table below (set it to 1 to undo). In the game:
+**Enemy health ×1.3.** On November 28, 2026 he asked for 30% more health for enemies, both snakes and bosses. One setting, `ENEMY_HP = 1.3` in `js/state.js`, multiplies the health in this table and the boss table below (set it to 1 to undo). In the game:
 - Basic snakes have 1.3 and special ones 2.86, so the sword (2 damage) still beats them in 1 and 2 hits.
 - A basic snake now takes **2 stars or 2 stomps**; special ones still take 3.
 - Sleeping snakes still die in one sneak attack.
