@@ -46,4 +46,6 @@ What happened goes in `docs/HISTORY.md`, one entry per date. What's planned goes
 - **Long output.** Test logs go to a file; read the failures. One contact sheet (`tests/look.mjs`) replaces twenty screenshots.
 - **The full test run**: once per change, at the end.
 
-Which model the team runs on is Dad's setting, so agents don't name one. Each agent's `effort` is in its own file: high for planning and boss fights, low for words and notes.
+The team runs on the model in Dad's settings. Three agents name `model: opus` in their own file, because their mistakes cost the most to fix: `software-architect`, `dragon-boss-designer` and `qa-analyst`. Opus costs more per token, so don't add it to another agent without Dad's OK. If `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL` is set, it overrides those lines whenever the `game-team` workflow runs.
+
+Each agent's `effort` is in its own file: high for planning and boss fights, low for words and notes.

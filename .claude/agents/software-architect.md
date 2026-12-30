@@ -6,6 +6,7 @@ omitClaudeMd: true
 skills:
   - house-rules
   - game-architecture
+model: opus
 effort: high
 color: blue
 ---
