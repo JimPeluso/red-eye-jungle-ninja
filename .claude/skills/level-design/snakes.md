@@ -21,19 +21,22 @@
 
 Kinds 11-15 were added in November 2026 and are placed through the `NEW_SNAKES` list at the end of `js/levels.js` (level number + `sn` entry). They are also swapped in by the remix pass below.
 
-**Snake mix (December 2026, `remixSnakes()` in `js/levels.js`, runs after `NEW_SNAKES`):** Levels 1-3 are untouched. From Level 4 about a quarter of each level's snakes are kinds 11-15, from Level 11 a third, in Ninja City (31-36) about 40%, and green + blue are at most half. Kinds are swapped, never added, and no layout changes. `EXTRA_SNAKES` (after the pass) adds newer snakes to L8, L9, L16 and L31, which had too few green or blue ones to swap, so every level reaches its share. They go on the end of `sn` and are counted in `L.added`, so old saves keep their beaten snakes; add any later ones the same way. Don't touch `genLevel`.
+**Snake mix (December 2026, `remixSnakes()` in `js/levels.js`, runs after `NEW_SNAKES`):** Levels 1-3 are untouched. From Level 4 about a quarter of each level's snakes are kinds 11-15, from Level 11 a third, in Ninja City (31-36) about 40%, and green + blue are at most half. Kinds are swapped, never added, and no layout changes. `EXTRA_SNAKES` (after the pass) adds newer snakes to L8, L9, L16 and L31, which had too few green or blue ones to swap, so every level but L9 reaches its share (the designer kept two of L9's four, the ones next to solid ground; the other two are commented out in the list). They go on the end of `sn` and are counted in `L.added`, so old saves keep their beaten snakes; add any later ones the same way. Don't touch `genLevel`.
 
 Health 2.2 for the special kinds comes from his rule: "special snakes have 10% more health" than 2 sword hits. Basic snakes take one hit.
 
-**Fire Snake growth** (designer, December 24, 2026; numbers are `FIRE_*` in `js/snake-kinds.js`). A Fire Sword hit does no damage or burn; it adds one to `s.grow`. Other weapons, stars and stomps hurt it, and it keeps its size.
+**Fire Snake growth** (designer, December 24, 2026; numbers are `FIRE_*` in `js/snake-kinds.js`). A Fire Sword hit does no damage or burn; it adds one to `s.fed`, which sets its size, `s.grow`. It holds 8 hits (`FIRE_HOLD`; 5 at first, then the designer asked for more the same day). Other weapons, stars and stomps hurt it, and it keeps its size.
 
-| `s.grow` | What it does |
-|---|---|
-| 0-2 | Gets bigger (drawn `fireScale` = 1 + 0.36 a step; the hit box grows less than the drawing) |
-| 3-4 | Also spits fireballs: 36-frame warning, one every 130 frames; duck or jump |
-| 5 (HUGE) | Swells for 100 frames, then pops: that beats it, and takes 2 hearts within 200px |
+| Hits | `s.grow` | What it does |
+|---|---|---|
+| 0-2 | 0-2 | Gets bigger (drawn `fireScale` = 1 + 0.36 a step; the hit box grows less than the drawing) |
+| 3-4 | 3-4 | Flies (below), and spits a fireball after each landing: 36-frame warning; duck or jump |
+| 5-7 | 4 | Same size, still flying, and glows hotter with each hit |
+| 8 | 5 (HUGE) | Comes down, swells for 100 frames, then pops: that beats it, and takes 2 hearts within 200px |
 
-`fitFire` keeps a grown one on its ground or log and away from lanterns, the gate and the start.
+**Big ones fly** (the designer, December 24, 2026: only the big ones; `fireFly`). It hovers 120px up on fire wings, so Red Eye can run under it and a jump and slash reach it. Within 300px it warns for 45 frames, then swoops in 26 at the spot where he was when it set off: keep moving. Then it rests on the ground for 130 frames, where the sword reaches it, and takes off again.
+
+`fitFire` keeps a grown one's patrol on its ground or log and away from lanterns, the gate and the start, and it never flies out of its patrol.
 
 **Enemy health ×1.3.** On November 28, 2026 he asked for 30% more health for enemies, both snakes and bosses. One setting, `ENEMY_HP = 1.3` in `js/state.js`, multiplies the health in this table and the boss table below (set it to 1 to undo). In the game:
 - Basic snakes have 1.3 and special ones 2.86, so the sword (2 damage) still beats them in 1 and 2 hits.

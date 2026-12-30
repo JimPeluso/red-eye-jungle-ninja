@@ -143,7 +143,7 @@ test('a Nest save without having beaten the last boss is thrown away', async ({ 
 });
 
 test('a save from before the extra snakes keeps its beaten snakes and coins', async ({ page }) => {
-  // Level 9 had 20 snakes and has 24 now
+  // Level 9 had 20 snakes and has 22 now
   const beaten = Array.from({ length: 20 }, (_, i) => (i === 0 || i === 19 ? 1 : 0));
   await saved(page, {
     'redeye-unlock': '8',
@@ -152,9 +152,29 @@ test('a save from before the extra snakes keeps its beaten snakes and coins', as
   await openGame(page);
   await page.locator('#goCont').click();
   const alive = await page.evaluate(() => __t.snakes.map(s => s.alive));
-  expect(alive.length).toBe(24);
+  expect(alive.length).toBe(22);
   expect(alive.flatMap((a, i) => (a ? [] : [i]))).toEqual([0, 19]);
   expect(await page.evaluate(() => __t.p.coins)).toBe(33);
+});
+
+for (const key of ['Enter', 'Space'])
+  test(`keyboard: ${key} on the champion screen with nothing picked starts the Nest`, async ({ page }) => {
+    await openGame(page);
+    await beatLast(page);
+    await page.keyboard.press(key);
+    expect(await page.evaluate(() => [__t.mode, __t.li])).toEqual(['play', -1]);
+  });
+
+test('keyboard: Enter on "Back to the start" goes to the title, not the Nest', async ({ page }) => {
+  await openGame(page);
+  await beatLast(page);
+  await page.locator('#goC').focus();
+  await page.keyboard.press('Enter');
+  expect(await mode(page)).toBe('title');
+  // Safari kept the hidden button selected, so the next win's Enter went to the title too
+  await beatLast(page);
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => [__t.mode, __t.li]), 'beating him again, nothing picked').toEqual(['play', -1]);
 });
 
 test('keyboard: Enter on the focused secret button starts the Nest, not a new game', async ({ page }) => {
@@ -172,9 +192,9 @@ test('keyboard: Space on the focused secret button on the title starts the Nest'
   expect(await page.evaluate(() => [__t.mode, __t.li])).toEqual(['play', -1]);
 });
 
-test('controller: the d-pad reaches the secret button on the champion screen and title, A presses it', async ({
+test('controller: A starts the Nest from the champion screen, and the d-pad reaches the other button there and on the title', async ({
   page,
-}) => {
+}, testInfo) => {
   await page.addInitScript(() => {
     const pad = {
       connected: true,
@@ -195,10 +215,14 @@ test('controller: the d-pad reaches the secret button on the champion screen and
   await openGame(page);
   await beatLast(page);
   await tap(14);
-  await expect(page.locator('#goNestC')).toBeFocused();
+  await expect(page.locator('#goC')).toBeFocused();
+  await shot(page, testInfo, 'nest-other-button');
+  await tap(0);
+  expect(await mode(page), 'A on "Back to the start"').toBe('title');
+  await beatLast(page);
   await tap(14);
-  await expect(page.locator('#goNestC'), 'a second press hops off').not.toBeFocused();
   await tap(14);
+  await expect(page.locator('#goC'), 'a second press hops off').not.toBeFocused();
   await tap(0);
   expect(await page.evaluate(() => [__t.mode, __t.li])).toEqual(['play', -1]);
   await tap(9); // pause, then quit to the title

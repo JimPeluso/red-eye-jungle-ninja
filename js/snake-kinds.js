@@ -12,12 +12,19 @@
    All five take 2 sword hits (health 2.2: the designer's "special snakes have 10% more health" rule).
    s.off is how high above its ground line a snake is (hanging, hopping or floating); ebox and drawing use it. */
 const DROP_HEIGHT = 190;
-/* A Fire Snake fed by the Fire Sword (strike() in js/weapons.js). s.grow counts the hits: 0 normal, FIRE_HUGE is HUGE.
-   From FIRE_BIG it spits fireballs; at FIRE_HUGE it swells (s.boom counts down) and bursts. */
-const FIRE_HUGE = 5,
+/* A Fire Snake fed by the Fire Sword (strike() in js/weapons.js). s.fed counts the hits and s.grow is its size: 0
+   normal, FIRE_HUGE is HUGE. It grows a size a hit up to the one before HUGE, then holds more fire at that size, glowing
+   hotter, until FIRE_HOLD hits. From FIRE_BIG it flies (fireFly) and spits fireballs; at FIRE_HUGE it comes down, swells (s.boom counts down) and
+   bursts. */
+const FIRE_HOLD = 8, // hits it can hold (5 at first; the designer: "can hold more fire")
+  FIRE_HUGE = 5,
   FIRE_BIG = 3,
   FIRE_SPIT_WARN = 36, // frames it stands still before a fireball flies
   FIRE_SPIT_GAP = 130, // frames from one warning to the next
+  FIRE_FLY = 120, // how high a BIG one hovers: Red Eye (56 tall) runs under it, and a jump reaches it
+  FIRE_DIVE_WARN = 45, // frames of warning before it swoops
+  FIRE_DIVE = 26, // frames the swoop takes
+  FIRE_REST = 130, // frames it stays on the ground afterwards, where the sword reaches it
   FIRE_BOOM = 100, // frames of swelling before the pop
   FIRE_BURST_R = 200,
   FIRE_BURST_DMG = 2;
@@ -134,10 +141,12 @@ function moveNewSnake(s, play, dxp, same) {
 
   if (s.fire) {
     if (s.boom > 0) {
-      // swelling: it stands still, then bursts
+      // swelling: it comes down if it was flying, stands still, then bursts
+      s.off = Math.max(0, s.off - 10);
       if (--s.boom === 0) fireBurst(s, play);
       return;
     }
+    if (s.grow >= FIRE_BIG && fireFly(s, play, dxp)) return;
     if (s.spit > 0) {
       // the fireball's warning: it stands still and faces Red Eye
       s.dir = dxp < 0 ? -1 : 1;
@@ -197,22 +206,71 @@ function moveNewSnake(s, play, dxp, same) {
   }
 }
 
-/** The Fire Sword feeds a Fire Snake: one step bigger. */
+/** A BIG Fire Snake flies (the designer: "can fly", December 24, 2026). True while it's in the air. s.ns: 0 on the
+    ground for s.nt frames (it walks and spits there), 1 hovering, 2 the swoop's warning, 3 swooping at the spot where
+    Red Eye was when it set off (s.tx). It never leaves its patrol, so it keeps clear of lanterns and the gate. */
+function fireFly(s, play, dxp) {
+  const face = dxp < 0 ? -1 : 1;
+  if (s.ns === 0) {
+    if (--s.nt > 0 || s.spit > 0) return false;
+    s.ns = 1;
+    s.nt = 60; // it gets up there before it can swoop
+    dust(s.x, s.y, 10);
+    sfx.whoosh();
+  }
+  s.moving = true;
+  if (s.ns === 1) {
+    s.off += (FIRE_FLY + Math.sin(s.t * 0.06) * 8 - s.off) * 0.08;
+    if (s.b - s.a > 4) patrol(s, s.sp);
+    else s.dir = face;
+    if (s.nt > 0) s.nt--;
+    else if (play && Math.abs(dxp) < 300 && Math.abs(p.y + p.h - s.y) < 150) {
+      s.ns = 2;
+      s.nt = FIRE_DIVE_WARN;
+      sfx.hiss();
+    }
+  } else if (s.ns === 2) {
+    s.dir = face;
+    if (--s.nt <= 0) {
+      s.ns = 3;
+      s.nt = FIRE_DIVE;
+      s.tx = s.x + dxp;
+      sfx.lunge();
+    }
+  } else {
+    s.x += (Math.max(s.a, Math.min(s.b, s.tx)) - s.x) / s.nt;
+    s.off -= s.off / s.nt;
+    if (--s.nt <= 0) {
+      s.off = 0;
+      s.ns = 0;
+      s.nt = FIRE_REST;
+      s.cd = 20; // a fireball soon after it lands
+      dust(s.x, s.y, 14);
+      sfx.thud();
+    }
+  }
+  return true;
+}
+/** How many hits a Fire Snake holds past the last size before HUGE. */
+const fireHeld = s => (s.boom ? 0 : Math.max(0, s.fed - (FIRE_HUGE - 1)));
+/** The Fire Sword feeds a Fire Snake: one step bigger, or hotter once it's as big as it gets before HUGE. */
 function growFire(s) {
   if (s.grow >= FIRE_HUGE) return;
-  s.grow++;
+  s.fed++;
+  s.grow = s.fed >= FIRE_HOLD ? FIRE_HUGE : Math.min(s.fed, FIRE_HUGE - 1);
   fitFire(s);
-  puff(s.x, s.y - 20 * fireScale(s), '#ff8a3d', 12);
+  puff(s.x, s.y - s.off - 20 * fireScale(s), '#ff8a3d', 12);
   sfx.crackle();
   // one pop-up at a time: the last hit's is still showing, and they'd be drawn over each other
-  pops = pops.filter(q => q.t !== 'Fire feeds it!' || Math.abs(q.x - s.x) > 200);
-  if (s.grow === FIRE_BIG) s.cd = 40; // its first fireball comes soon
+  pops = pops.filter(q => !['Fire feeds it!', 'It can fly!'].includes(q.t) || Math.abs(q.x - s.x) > 200);
+  const wings = s.fed === FIRE_BIG;
+  if (wings) s.nt = 15; // then it takes off
   if (s.grow === FIRE_HUGE) {
     s.boom = FIRE_BOOM;
     s.spit = 0;
     pop(s.x, s.y - 150, 'It’ll pop! Run!', '#ffe14d');
     sfx.rumble();
-  } else pop(s.x, s.y - 30 - 26 * fireScale(s), 'Fire feeds it!', '#ff9f43');
+  } else pop(s.x, s.y - s.off - 30 - 26 * fireScale(s), wings ? 'It can fly!' : 'Fire feeds it!', '#ff9f43');
 }
 /** Keeps a grown Fire Snake's body on its ground or log, and out of the lanterns, the gate and the start. */
 function fitFire(s) {

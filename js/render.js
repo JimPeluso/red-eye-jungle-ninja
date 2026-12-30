@@ -29,7 +29,7 @@ function bolt(b) {
   ctx.globalAlpha = 1;
 }
 function hpBar(s) {
-  const y = s.y - (s.fire ? fireTop(s) + 6 : s.type >= 4 ? 96 : (s.type === 3 ? 56 + 26 * s.rear : 48) * GS),
+  const y = s.y - (s.fire ? fireTop(s) + 6 + s.off : s.type >= 4 ? 96 : (s.type === 3 ? 56 + 26 * s.rear : 48) * GS),
     w = s.grow ? 46 + 8 * s.grow : 46,
     f = s.hp / s.mhp;
   ctx.fillStyle = 'rgba(10,10,10,.65)';

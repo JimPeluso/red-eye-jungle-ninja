@@ -1278,13 +1278,14 @@ function remixSnakes() {
 remixSnakes();
 /* A few extra newer snakes for the levels that had too little room to swap the full share (December 24, 2026):
    [level number, sn entry]. They go on the END of each level's list and L.added counts them, so a saved game from
-   before still lines its beaten snakes up (js/save.js). Level 9 has very little ground, so its four sit on still
-   logs (only kinds that work up there: shield, ghost and spring). */
+   before still lines its beaten snakes up (js/save.js). Level 9 has very little ground, so its two sit on still logs
+   next to solid ground (only kinds that work up there: shield, ghost and spring). It had four at first; the designer
+   picked two, so the ones in the middle of the jumps are switched off. */
 const EXTRA_SNAKES = [
   [8, [4380, 4260, 4480, GY, 1.2, 15]],
-  [9, [790, 760, 820, 340, 1.2, 15]],
+  // [9, [790, 760, 820, 340, 1.2, 15]],
   [9, [1755, 1725, 1785, 360, 1.6, 12]],
-  [9, [3985, 3960, 4010, 420, 1.1, 14]],
+  // [9, [3985, 3960, 4010, 420, 1.1, 14]],
   [9, [4615, 4590, 4640, 400, 1.2, 15]],
   [16, [4180, 4090, 4280, GY, 1.6, 12]],
   [31, [1380, 1300, 1470, GY, 1.6, 13]],
@@ -1383,8 +1384,9 @@ function buildNest() {
   };
 }
 const NEST_LEVEL = buildNest();
-/* The logs in a boss fight. The designer asked for the mini-bosses' to go (December 11, 2026), so only Master Fang
-   and the final boss have them now. */
+/* The logs in a boss fight: off. The designer asked for the mini-bosses' to go (December 11, 2026), then for all of
+   them (December 24, 2026). BOSS_LOGS = true brings back Master Fang's and the big bosses'. */
+const BOSS_LOGS = false;
 const ARENA_LOGS = [
   [80, 352, 130],
   [255, 292, 120],
@@ -1393,7 +1395,7 @@ const arena = k => ({
   name: '',
   pal: BOSSES[k].pal,
   segs: [[-700, 1700]],
-  plats: BOSSES[k].rider || BOSSES[k].final ? ARENA_LOGS : [],
+  plats: BOSS_LOGS && (BOSSES[k].rider || BOSSES[k].final) ? ARENA_LOGS : [],
   grass: [],
   signs: [],
   lant: [],

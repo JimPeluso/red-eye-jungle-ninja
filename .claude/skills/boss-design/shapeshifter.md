@@ -11,7 +11,7 @@ The Dragon Cobra's finish goes on into the egg scene (`EGG` has the timings, `eg
 - `B.head` is the head that's attacking, and `B.hx`/`B.hy` are its position, so `step.js`'s hit rules work as for any boss. The other two can't hurt or be hurt.
 - Red lunges, blue spits, gold slams (`heads` in `js/bosses.js`). A head glows in its own colour for at least 45 frames before it attacks.
 - **Only the red head's lunge leaves a head to hit** (wind-up, strike, `stuck`), like the lunge of every other boss. After the blue head's spit or the gold head's slam the head goes back up to its spot (`endAttack` in `js/boss.js`: `recover`, not hittable, no free hit), as every other boss goes back to fighting. (Until December 18, 2026 all three ended 'stuck'; Dad saw the blue head spit and then drop injured at once, and called it a glitch.) The red head comes up 60% of the time (`RED_ODDS`), like a lunge for other bosses, and never three times in a row.
-- All three must stay on an iPad's screen (x 50 to 713), 90px apart or more, clear of the two logs, with their necks joined to the one body at `HEAD_ROOT`. The first version had two heads off the screen and necks floating like balloons, and the tests didn't notice: **look at the picture** after any change here.
+- All three must stay on an iPad's screen (x 50 to 713), 90px apart or more, with their necks joined to the one body at `HEAD_ROOT`. The first version had two heads off the screen and necks floating like balloons, and the tests didn't notice: **look at the picture** after any change here.
 - His mad move is Three-Head Rush ([mad-moves.md](mad-moves.md)).
 
 ## His two tricks

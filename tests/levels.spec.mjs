@@ -167,7 +167,7 @@ test.describe('every level', () => {
   // it was before the mix (swaps only), except Levels 8, 9, 16 and 31, which got a few extra newer ones so they reach
   // their share. Levels 1-3 are as they were.
   const SNAKES_BEFORE = [
-    14, 15, 18, 21, 25, 19, 23, 20, 24, 26, 17, 15, 18, 16, 20, 15, 15, 17, 16, 18, 15, 15, 18, 17, 21, 18, 18, 17, 22,
+    14, 15, 18, 21, 25, 19, 23, 20, 22, 26, 17, 15, 18, 16, 20, 15, 15, 17, 16, 18, 15, 15, 18, 17, 21, 18, 18, 17, 22,
     19, 20, 20, 19, 21, 22, 16,
   ];
   const OLD_KIND = { 4: 3, 5: 2, 6: 0, 7: 0 }; // what mkSnake turns these into
@@ -182,7 +182,8 @@ test.describe('every level', () => {
         .matchAll(/^\s*\[(\d+), \[(\d+),/gm),
     ].map(m => `${m[1]}:${m[2]}`),
   );
-  const EXTRA = { 8: 1, 9: 4, 16: 1, 31: 3 }; // extra snakes, at the end of the level's list (L.added)
+  const EXTRA = { 8: 1, 9: 2, 16: 1, 31: 3 }; // extra snakes, at the end of the level's list (L.added)
+  const FEWER = { 9: 4 }; // below its share on purpose: the designer kept only two of Level 9's four extras
 
   test('the snake mix: counts, share of newer kinds, and at most half green and blue', () => {
     const totals = {};
@@ -204,7 +205,7 @@ test.describe('every level', () => {
       expect(gb, `Level ${n}: green + blue at most half`).toBeLessThanOrEqual(Math.floor(N / 2));
       const share = n <= 10 ? 0.25 : n <= 30 ? 1 / 3 : 0.4;
       const want = Math.round(N * share);
-      if (EXTRA[n]) expect(nw, `Level ${n}: reaches its share`).toBeGreaterThanOrEqual(want);
+      if (EXTRA[n]) expect(nw, `Level ${n}: reaches its share`).toBeGreaterThanOrEqual(FEWER[n] ?? want);
       else expect(Math.abs(nw - want), `Level ${n}: ${nw} newer kinds, wanted about ${want}`).toBeLessThanOrEqual(1);
     });
     console.log(rows.join('; '), JSON.stringify(totals));
@@ -271,14 +272,9 @@ test.describe('every level', () => {
     }
   });
 
-  // The designer asked for the logs in the mini-boss fights to go (December 11, 2026).
-  test('boss arenas: no logs against a mini-boss, and both logs can be reached against the others', () => {
-    for (const { boss, name } of game.LEVELS) {
-      const { rider, final } = game.BOSSES[boss],
-        arena = game.arenas[boss];
-      expect(arena.plats.length, name).toBe(rider || final ? 2 : 0);
-      expect(analyseLevel(arena, prof, GY).unreachable, name).toEqual([]);
-    }
+  // The designer asked for the logs in the boss fights to go: the mini-bosses' on December 11, 2026, all of them on the 24th.
+  test('boss arenas: no logs in any boss fight', () => {
+    for (const { boss, name } of game.LEVELS) expect(game.arenas[boss].plats, name).toEqual([]);
   });
 
   test('sign text fits on the sign boards', async ({ page }) => {

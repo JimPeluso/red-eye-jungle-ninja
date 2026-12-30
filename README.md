@@ -54,7 +54,7 @@ On the iPad you can slide your thumb from one button to the next without lifting
 - **Rock Snake:** looks like a boulder (your sword just goes *clang*). Wait for it to pop out, then strike.
 - **Drop Snake:** hangs from a vine and drops on you. Watch for the shaking leaves.
 - **Spring Snake:** coils up and hops at you. Run under it or slash it when it lands.
-- **Fire Snake:** leaves little flames behind it. Come at it from the front. Fire feeds it, so every Fire Sword hit makes it bigger! A big one spits fireballs (jump or duck), and a HUGE one pops in a burst of fire, so run!
+- **Fire Snake:** leaves little flames behind it. Come at it from the front. Fire feeds it, so every Fire Sword hit makes it bigger! A big one grows fire wings, flies and swoops down at you (run!), then spits a fireball when it lands (jump or duck). A HUGE one pops in a burst of fire, so run!
 - **Shield Snake:** its shield blocks your sword. Jump over it and hit its back.
 - **Ghost Snake:** fades in and out. Hit it while it's solid.
 

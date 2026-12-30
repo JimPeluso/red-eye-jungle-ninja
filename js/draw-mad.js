@@ -643,7 +643,7 @@ function drawStormCloud(z) {
     k = Math.min(1, z.t / z.warn),
     fade = up < 0 ? Math.min(1, z.t / 12) : Math.min(1, (z.warn + z.act + 14 - z.t) / 14),
     s = up < 0 ? 0.3 + 0.7 * Math.min(1, z.t / 20) : fade, // the cloud grows as it gathers, then shrinks away
-    cy = GY - 290, // well above the high log (its top is 168px up)
+    cy = GY - 290, // well above a jump
     puffs = [
       [0, 0, 30],
       [-30, 8, 22],
