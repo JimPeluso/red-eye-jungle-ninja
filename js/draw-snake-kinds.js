@@ -171,7 +171,8 @@ function flameShape(x, y, w, h) {
 }
 /* The Fire Snake, at every size. The Fire Sword feeds it (s.grow 0 to FIRE_HUGE, js/snake-kinds.js), and each size
    looks different: 0 small with a flame crest; 1 fatter, more flames; 2 yellow cracks glow in its sides; 3 it rears
-   up with horns (now it spits fireballs); 4 longer horns, burning tail; 5 HUGE, swelling until it pops. Its thick body
+   up with horns and fire wings (now it flies and spits fireballs); 4 longer horns, burning tail (and hotter with each hit it
+   holds, fireHeld); 5 HUGE, swelling until it pops. Its thick body
    stays about as big as its hit box (ebox); the thin tail sticks out past it, to 38 * fireScale each way. */
 const FIRE_HEAD_Y = [13, 19, 26, 48, 52, 54]; // how high the head's middle is, by s.grow
 /** How high above the ground a Fire Snake's drawing reaches, so its health bar sits above it (render.js). */
@@ -219,12 +220,41 @@ function drawBurstWarning(s) {
   }
 }
 
+/** One of its fire wings: from (x, y) it spreads back towards the tail, `lift` radians up, with a ragged flame edge. */
+function fireWing(x, y, d, span, lift, line, outer, inner) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(-d, 1);
+  ctx.rotate(-lift);
+  const wing = q => {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(q * 0.3, -q * 0.5, q, -q * 0.42);
+    ctx.quadraticCurveTo(q * 0.8, -q * 0.22, q * 0.9, 0);
+    ctx.quadraticCurveTo(q * 0.66, -q * 0.1, q * 0.62, q * 0.2);
+    ctx.quadraticCurveTo(q * 0.42, 0, q * 0.3, q * 0.22);
+    ctx.quadraticCurveTo(q * 0.12, q * 0.12, 0, 0);
+  };
+  wing(span);
+  ctx.strokeStyle = line;
+  ctx.lineWidth = 5;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.fillStyle = outer;
+  ctx.fill();
+  ctx.translate(span * 0.1, -span * 0.04);
+  wing(span * 0.62);
+  ctx.fillStyle = inner;
+  ctx.fill();
+  ctx.restore();
+}
 function drawFireSnake(s, C) {
   const g = s.grow || 0,
     k = fireScale(s),
     d = s.dir,
     swell = s.boom > 0 ? 1 - s.boom / FIRE_BOOM : 0, // 0 to 1
     boom = s.boom > 0,
+    held = fireHeld(s), // 0 to 3
     puffed = 1 + swell * 0.3,
     shakeX = boom ? Math.sin(T * 2.3) * (1.5 + swell * 6) : 0,
     half = ebox(s).w / 2,
@@ -241,10 +271,12 @@ function drawFireSnake(s, C) {
     pts = [];
   if (boom) drawBurstWarning(s);
   if (g >= 3) {
-    // embers and a warm patch on the ground under a BIG one
+    // a warm patch on the ground under a BIG one, smaller the higher it flies
     ctx.fillStyle = 'rgba(255,120,30,.22)';
-    ell(x0, s.y, half + 14, 7);
+    ell(x0, s.y, (half + 14) * (1 - s.off / 300), 7);
   }
+  ctx.save();
+  ctx.translate(0, -s.off);
   for (let i = 0; i <= n; i++) {
     const t = i / n,
       rise = Math.pow(Math.max(0, (t - 0.68) / 0.32), 1.5), // the neck lifts to the head
@@ -254,13 +286,20 @@ function drawFireSnake(s, C) {
       y = s.y - r + Math.min(0, wave) - rise * Math.max(0, FIRE_HEAD_Y[g] - r - 2);
     pts.push([x, y, r]);
   }
+  const wings = g >= 3 && !boom,
+    [wx, wy] = pts[Math.round(n * 0.6)],
+    span = 50 + 8 * (g - 3) + 4 * held,
+    // how far up the wings are: beating in the air, swept up in a swoop, folded on the ground
+    lift = s.ns === 3 ? 1 : s.off > 4 ? 0.35 + 0.65 * Math.sin(s.t * 0.3) : 0.3 + 0.06 * Math.sin(s.t * 0.08);
+  if (wings)
+    fireWing(wx + d * 9, wy - R * 0.5, d, span * (s.off > 4 ? 0.9 : 0.6), lift + 0.3, C.o, '#d9541a', '#ff9f43');
   ctx.fillStyle = C.o;
   for (const [x, y, r] of pts) circle(x, y, r + 2.4);
   // flames along its back, more and taller at each size (their feet are hidden by the body)
   const flames = 3 + Math.ceil(g / 2);
   for (let i = 0; i < flames; i++) {
     const [x, y, r] = pts[Math.round(n * (0.2 + (0.56 * i) / (flames - 1)))],
-      h = (9 + 3 * g) * (1 + swell * 0.5) + Math.sin(T * 0.5 + i * 2) * (3 + g);
+      h = (9 + 3 * g) * (1 + swell * 0.5 + held * 0.15) + Math.sin(T * 0.5 + i * 2) * (3 + g);
     ctx.fillStyle = '#ff8a2a';
     flameShape(x, y - r * 0.75, 4.5 + g * 0.7, h + 4);
     ctx.fillStyle = '#ffd24a';
@@ -296,7 +335,12 @@ function drawFireSnake(s, C) {
   if (boom) {
     ctx.fillStyle = `rgba(255,245,160,${(0.15 + 0.5 * swell * (0.5 + 0.5 * Math.sin(swell * swell * 70))).toFixed(2)})`;
     pts.forEach(([x, y, r], j) => j > 2 && j % 2 && circle(x, y, r * 0.8));
+  } else if (held) {
+    // full of fire: the same spots glow, steadily, brighter with each hit
+    ctx.fillStyle = `rgba(255,200,50,${(0.2 * held).toFixed(2)})`;
+    pts.forEach(([x, y, r], j) => j > 2 && j % 2 && circle(x, y, r * 0.8));
   }
+  if (wings) fireWing(wx, wy - R * 0.3, d, span * (s.off > 4 ? 1 : 0.7), lift, C.o, '#ff8a2a', '#ffd24a');
   // horns, from size 3
   if (g >= 3) {
     const len = 6 + 3.5 * (g - 2);
@@ -317,7 +361,7 @@ function drawFireSnake(s, C) {
       ctx.fill();
     }
   }
-  const open = s.spit > 0 || boom;
+  const open = s.spit > 0 || boom || s.ns >= 2;
   ctx.fillStyle = C.o;
   ell(hx, hy, hr + 2.4, hv + 2.4);
   ctx.fillStyle = boom && Math.sin(swell * swell * 70) > 0 ? '#ffc04a' : C.b;
@@ -382,8 +426,8 @@ function drawFireSnake(s, C) {
     ctx.lineTo(tx + d * 13, hy + 6);
     ctx.stroke();
   }
-  // the warning mark, over a fireball coming or a burst coming
-  if (s.spit > 0 || boom) {
+  // the warning mark, over a fireball, a swoop or a burst coming
+  if (s.spit > 0 || boom || s.ns === 2) {
     const y = s.y - fireTop(s) - (s.hp < s.mhp ? 14 : 2) - (boom ? swell * 8 : 0);
     ctx.font = `${boom ? 40 : 30}px 'Lilita One',system-ui,sans-serif`;
     ctx.textAlign = 'center';
@@ -394,6 +438,7 @@ function drawFireSnake(s, C) {
     ctx.fillStyle = boom ? '#ff3b30' : '#ffe14d';
     ctx.fillText('!', hx, y);
   }
+  ctx.restore();
 }
 
 /** A Fire Snake's fireball, flying (spits with v.ball). Its flames trail behind. */

@@ -20,8 +20,8 @@
      n how many, gap px between them, coins how many little coins each one bursts into when it lands (Coin Storm:
      they go into the gold pot, below). Dodge: stay out of the shadows.
    - wave: a big wave rises behind the boss during the warning, then rolls across the arena (a `waves` entry with
-     big: true). It can't be blocked. h how tall, speed px per frame. Dodge: jump it. (Only Master Fang's and the
-     final boss's fights have logs, so every move here has to be dodgeable from the ground.)
+     big: true). It can't be blocked. h how tall, speed px per frame. Dodge: jump it. (No boss
+     fight has logs, so every move here has to be dodgeable from the ground.)
    - sweep: something forms in front of the boss, then flies across the arena (`waves`, sweep: true).
      y height of its middle above the ground (70 is head height), speed, sword (Master Fang raises his sword
      during the warning and swings it). Dodge at head height: duck.
@@ -145,7 +145,7 @@ const MAD = {
     sound: 'thunder',
   },
   // Dusk (15): night falls, fireflies fly from Red Eye to two safe spots, then shadow thorns shoot up everywhere
-  // else. They're taller than a jump and reach past both logs in the Dragon Cobra's fight, so the fireflies' light is the way to dodge
+  // else. They're taller than a jump, so the fireflies' light is the way to dodge
   nightfall: { name: 'Nightfall!', tip: 'Follow the fireflies!', part: 'night', look: 'thorns' },
   // Nightshade (18): three shadow snakes slither out of a dark pool
   shadows: {
@@ -400,7 +400,7 @@ function bigWave(b, m) {
 
 /* Part: the sweep. Master Fang's Fang Slash: he raises his sword while a purple sword wave forms in front of the
    cobra and a faint line shows how high it will fly, then it flies across the arena at head height. Ducking puts
-   Red Eye 8px under it; a log works too. */
+   Red Eye 8px under it. */
 function sweep(b, m) {
   waves.push({
     sweep: true,

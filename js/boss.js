@@ -5,7 +5,7 @@
    and step.js's hit rules stay the same: B.head is the head that attacks, B.hx/B.hy are ITS position. As for every other
    boss, only the red head's lunge ends with the head low and hittable ('stuck'); the blue head's spit and the gold head's
    slam end with it going back up to its spot ('recover', no free hit). The other two can't hurt or be hurt. All three always stay on an iPad
-   screen (x 50..713 at camera 0), at least 90px apart and clear of the two logs (x 80-375): at rest they hover at
+   screen (x 50..713 at camera 0), at least 90px apart and well to the right of Red Eye: at rest they hover at
    HEAD_IDLE, while one head attacks the other two wait high up at HEAD_HOLD, and for Three-Head Rush all three go to
    HEAD_STAGE. The necks all join one body at HEAD_ROOT (draw-boss.js draws it there).
    B.heads = [{x, y, warn, max, gone}, ...] is all three heads for drawing (updateHeads): `warn` counts down the frames
@@ -217,7 +217,7 @@ function updateHeads(b) {
   }
 }
 /** Pushes the two heads that aren't acting out of the way of the acting head and of each other, so every pair of heads
-    is at least HEAD_GAP apart, whatever the timing, and keeps them in x 440-710 (right of the logs, on screen). */
+    is at least HEAD_GAP apart, whatever the timing, and keeps them in x 440-710 (room for Red Eye on the left, and on screen). */
 function spreadHeads(b) {
   const H = b.heads,
     at = i => (i === b.head ? { x: b.hx, y: b.hy } : H[i]);

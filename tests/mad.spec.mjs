@@ -469,11 +469,6 @@ test('Nightfall: the dark falls and lifts gently, the fireflies lead away from R
   const jumps = dark.slice(1).map((d, i) => Math.abs(d - dark[i]));
   expect(Math.max(...jumps), 'no flash: at most 1/30 darker or lighter a frame').toBeLessThanOrEqual(1 / 30 + 1e-9);
   expect(dark.at(-1), 'and it lifts again').toBeLessThan(0.05);
-
-  // the thorns reach the high log (168px up; only the Dragon Cobra's fight has logs), so the light is the way to dodge
-  await madDragon(page);
-  const [onLog] = await nightAt(page, { x: 300, y: 292 });
-  expect(onLog, 'the high log is not safe').toBe(1);
 });
 
 // The canvas throws on a negative radius. Mushroom Pop drew one on a single frame and froze the game, and the tests

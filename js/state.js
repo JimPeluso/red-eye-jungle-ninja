@@ -106,6 +106,7 @@ const mkSnake = ([x, a, b, y, sp, k0], i) => {
     bdir: 1,
     home: y,
     ty: y,
+    tx: x,
     ice: false,
     frost: false,
     sleep: k === 1,
@@ -121,7 +122,8 @@ const mkSnake = ([x, a, b, y, sp, k0], i) => {
     cd: 40 + i * 17,
     spit: 0,
     atk: 0,
-    grow: 0, // fire snakes: how much the Fire Sword has fed them
+    fed: 0, // fire snakes: how many Fire Sword hits have fed them
+    grow: 0, // and how big that makes them
     boom: 0, // fire snakes: frames of swelling before the pop
     cs: 0,
     ct: 0,
@@ -344,6 +346,8 @@ function go(m) {
   if (m === 'champ') crown(); // only champ() goes there: the last boss is beaten
   mode = m;
   document.body.dataset.mode = m;
+  // Safari keeps a hidden button selected, so Enter would still press it the next time its screen shows
+  document.activeElement?.blur();
   for (const id of ['title', 'over', 'win', 'paused', 'champ']) $(id).hidden = id !== m;
   $('shop').hidden = true; // the shop is a panel on the title screen (openShop)
   const secret = !champion();

@@ -124,14 +124,20 @@ function resume() {
 function primary() {
   if (shopOpen()) closeShop();
   else if (mode === 'title' && readSave()) continueGame();
+  else if (mode === 'champ' && champion())
+    startNest(); // the designer's pick: on to the secret level
   else if (mode === 'title' || mode === 'champ') newGame();
   else if (mode === 'win') nextFromWin();
   else if (mode === 'over') retry();
   else if (mode === 'paused') resume();
 }
-/** The secret level's button on the screen that's showing, if it has one. */
-const nestButton = () =>
-  shopOpen() ? null : [...document.querySelectorAll('[data-secret]')].find(el => el.getClientRects().length);
+/** The button on the screen that's showing that primary() doesn't press, if it has one: "Back to the start" on the
+    champion screen, the secret level's button on the title. Enter and A press it only when you're on it. */
+function otherButton() {
+  if (shopOpen()) return null;
+  if (mode === 'champ') return $('goC');
+  return [...document.querySelectorAll('[data-secret]')].find(el => el.getClientRects().length);
+}
 const KM = {
   ArrowLeft: 'L',
   KeyA: 'L',
@@ -162,7 +168,7 @@ addEventListener('keydown', e => {
     return;
   }
   if ((e.code === 'Enter' || e.code === 'Space') && mode !== 'play') {
-    if (e.target === nestButton()) return; // on the secret button they press it, not the big button
+    if (e.target === otherButton()) return; // on the other button they press it, not the big one
     e.preventDefault();
     primary();
     return;
@@ -273,13 +279,13 @@ function pollPad() {
   gpBefore = now;
   const fresh = i => now[i] && !before[i]; // pressed since the last poll
   if (mode !== 'play') {
-    const nest = nestButton(),
-      onNest = !!nest && nest === document.activeElement;
-    if (nest && [12, 13, 14, 15].some(fresh)) {
-      if (onNest) nest.blur();
-      else nest.focus({ focusVisible: true });
+    const other = otherButton(),
+      onOther = !!other && other === document.activeElement;
+    if (other && [12, 13, 14, 15].some(fresh)) {
+      if (onOther) other.blur();
+      else other.focus({ focusVisible: true });
     } else if (fresh(0) || fresh(9)) {
-      if (onNest) nest.click();
+      if (onOther) other.click();
       else primary();
     }
     return;

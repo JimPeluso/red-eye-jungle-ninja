@@ -20,7 +20,7 @@ These are Dad's and the designer's rules, and the tests check most of them.
 3. **One heart** of damage, at most once per move.
 4. **No free hit afterwards.** The boss goes straight back to fighting.
 5. **No flashing.** A soft glow is fine.
-6. **Dodgeable from the ground.** Only Master Fang and the big bosses (`final: true`: Dragon Cobra, Shapeshifter) have logs.
+6. **Dodgeable from the ground.** No boss fight has logs (designer, December 24, 2026).
 7. **About 10 frames of slack** on a jump. A move that needs the exact frame isn't hard, it's unfair.
 
 ## Adding a mad move

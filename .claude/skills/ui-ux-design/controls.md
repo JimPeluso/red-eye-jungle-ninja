@@ -32,6 +32,6 @@
 | Shadow Clones | LB or RB | L1 or R1 |
 | Pause; pick on menus | Start (A also picks) | Options (Cross also picks) |
 
-On the title and champion screens the d-pad (not the stick) hops to the secret level's button, once it's open.
+On the title screen the d-pad (not the stick) hops to the secret level's button, once it's open. On the champion screen A, Enter and Space start The Snake Nest (designer, December 24, 2026), and the d-pad hops to "Back to the start" (`otherButton()`).
 
 Using a controller hides the touch buttons; touching the screen brings them back. `tests/ui.spec.mjs` tests the controller with a pretend one.

@@ -5,7 +5,7 @@
    after him: Neon (32), then Shapeshifter (33, ends: 'game', the boss of the last level), then Glow (34), Slime (35),
    Puff (36) and Luna (37), whose levels come before Shapeshifter's. Levels carry the index, so add new bosses at the
    end of the list like every other boss and point the level at them (never reorder).
-   `final` keeps the two logs in the arena (arena() in levels.js).
+   `final` is a big boss: the long finish, with fireworks in the sky.
    deco: what it wears or grows (horns, a hat, wings...), js/draw-boss-extras.js.
    ends: 'egg' (the Dragon Cobra) leaves an egg, then the World 1 beaten screen; 'game' (Shapeshifter) shows
    the champion screen; no `ends` is a normal win. heads (Shapeshifter): three heads, each with its own
