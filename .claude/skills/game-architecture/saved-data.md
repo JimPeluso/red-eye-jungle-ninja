@@ -18,7 +18,7 @@
   - After a level is cleared, the save points at the next level's start with full hearts, no upgrades and the Thunder Blade, the same as pressing "Next level". (Before December 7, 2026, Continue there kept the hearts he finished the level with.)
   - **Continue** goes back to the last checkpoint, or the start of a boss fight. Beaten snakes stay beaten, like "Try again" after a Game Over.
   - **New game** starts over and keeps unlocked levels. **Beating the game** clears the save.
-  - If a level's snakes, coins or lanterns change, old saves skip the "beaten / taken" lists for that level but keep the rest (snakes added at the end and counted in `L.added` are padded instead). A breaking change to the format needs a new `v` number.
+  - If the number of snakes doesn't fit (snakes added at the end and counted in `L.added` are padded first), the save is from another level that had this number, so all five "beaten / taken" lists are skipped (beaten, lit, coins, pouches, hearts). If only another list's length differs, just that list is skipped. A breaking change to the format needs a new `v` number.
 - Saves are per web address. The game used to live at a claude.ai artifact link, so unlocks didn't carry over to GitHub Pages.
 - Saved values are untrusted (anyone can edit them in their browser): `unlocked()`, `readSave()`, `readBank()`, `readColours()` and `readKit()` check and clamp them, and `tests/ui.spec.mjs`, `tests/save.spec.mjs`, `tests/shop.spec.mjs` and `tests/weapons.spec.mjs` check tampered values.
 

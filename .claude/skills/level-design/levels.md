@@ -21,12 +21,12 @@
 | `boss` | index | Index into `BOSSES`. |
 | `coins` | optional | Level 1 uses hand-placed `CO`. Every other level gets `autoCoins(L)` from the level shape. |
 
-**Levels 1–10** are hand-made. **Levels 11–30** (World 1) come from `genLevel({seed, diff, pal, name, s1, s2, boss})`.
+**Levels 1–10** are hand-made. **Levels 11 on** come from `genLevel({seed, diff, pal, name, s1, s2, boss})`.
 
 How the generator works:
 - It's seeded, so the same seed gives the same layout every time.
 - Every generated level has its gate at `GEN_GATE` (6750). Levels 1–10 have theirs between 6150 and 6750. All 30 were made about 1.5 times longer on December 11, 2026 (the designer: "more longer"), by adding to the end, so the first part of each one is as it was.
-- `diff` (3–7 so far) controls gap width, snake speed, how many snakes there are, and how often spitters fire.
+- `diff` (3–7.5 so far) controls gap width, snake speed, how many snakes there are, and how often spitters fire.
 - It always keeps gaps at 260px or less, and any gap over 150px gets a stepping log or a moving log.
 - **Changing the generator or its `pool` of snake kinds reshuffles every generated level** (the remix pass swaps kinds afterwards without moving layouts). That happened when the Rock Snake was added to `pool`. Run the tests and add a "For Dad:" note.
 

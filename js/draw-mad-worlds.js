@@ -1,5 +1,5 @@
-/* Drawing the mad moves of the bosses of Levels 24 to 30: meteors, sharks, bone spikes, cannonballs, bees and venom
-   rain. LOOKS (draw-mad.js) uses them, so this file loads before it. (Sugar's Chocolate Wave is Tide's curling wave in
+/* Drawing the mad moves of the bosses of Levels 24 to 30 (meteors, sharks, bone spikes, cannonballs, bees and venom
+   rain) and 36 to 39 (the laser, the gong's sound wave, the clock hands and the ghost snakes). LOOKS (draw-mad.js) uses them, so this file loads before it. (Sugar's Chocolate Wave is Tide's curling wave in
    brown.) */
 'use strict';
 /** Nova's Meteor Shower: a burning purple space rock with craters. */
@@ -219,4 +219,259 @@ function beeSwarm(w, y, r, L) {
     ctx.fillStyle = white;
     circle(x - 5.4 * s, by - 1.4 * s, 0.6 * s);
   }
+}
+
+/* ---------- Ninja City, Levels 36 to 39 ----------
+   The three sweeps are ducks: nothing of theirs is drawn lower than 40 px above the ground. */
+/** Gizmo's Laser Sweep: a long thin red beam with a white core. While it warns, a red ball of light charges up at
+    Gizmo's eye and the beam grows out of it at the height it will fly. */
+function drawLaser(w, y, r, L) {
+  const [edge, red, core] = L.cols,
+    s = Math.max(0, Math.min(1, r / 30)),
+    x = w.x - 3,
+    len = w.w * s;
+  if (w.warn > 0 && B) {
+    const k = 1 - w.warn / MAD_WARN,
+      ex = B.hx - 24,
+      ey = B.hy + 1;
+    ctx.fillStyle = `rgba(${L.glow}, 0.3)`;
+    circle(ex, ey, 10 + 14 * k);
+    ctx.fillStyle = red;
+    circle(ex, ey, 3 + 8 * k);
+    ctx.fillStyle = core;
+    circle(ex, ey, 1 + 4 * k);
+    ctx.strokeStyle = red;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      // sparks drawn in towards the eye
+      const a = i * 1.047 + T * 0.05,
+        d = 14 + ((1 - ((T * 0.04 + i * 0.17) % 1)) * 22 + 4);
+      ctx.moveTo(ex + Math.cos(a) * d, ey + Math.sin(a) * d);
+      ctx.lineTo(ex + Math.cos(a) * (d + 7), ey + Math.sin(a) * (d + 7));
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = `rgba(${L.glow}, 0.3)`;
+  rr(x - len / 2 - 5, y - 11 * s, len + 10, 22 * s, 11 * s);
+  for (const [c, h] of [
+    [edge, 16],
+    [red, 12],
+    [core, 5],
+  ]) {
+    ctx.fillStyle = c;
+    rr(x - len / 2, y - (h * s) / 2, len, h * s, (h * s) / 2);
+  }
+  ctx.fillStyle = core; // the bright front end
+  circle(x - len / 2 + 6 * s, y, 5 * s);
+}
+/** Gong's Gong Blast: three big gold rings like a ((( of sound, filling the tall box that hurts. */
+function drawGongWave(w, y, r, L) {
+  const [edge, gold, shine] = L.cols,
+    s = Math.max(0, Math.min(1, r / 30)),
+    x = w.x - 3;
+  ctx.fillStyle = `rgba(${L.glow}, 0.2)`;
+  ell(x, y, 32 * s, 54 * s);
+  ctx.lineCap = 'round';
+  // [how far its middle is from x, half width, half height]: the biggest leads
+  for (const [dx, rx, ry] of [
+    [-1, 25, 47],
+    [17, 20, 37],
+    [31, 14, 26],
+  ]) {
+    const wob = 1 + 0.03 * Math.sin(T * 0.4 + dx);
+    for (const [c, lw] of [
+      [edge, 14],
+      [gold, 9],
+      [shine, 3],
+    ]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = lw * s;
+      ctx.beginPath();
+      ctx.ellipse(x + dx * s, y, rx * s * wob, ry * s, 0, Math.PI * 0.53, Math.PI * 1.47);
+      ctx.stroke();
+    }
+  }
+}
+/** Tick-Tock's Clock Hands: a huge ornate minute hand swings across, then a short fat hour hand swings back. Each hangs
+    from far above; the bottom 100 px (the part that hurts) is its fancy end. It comes down during the warning, and in
+    the rest between them one lifts out and the other drops in. */
+function drawClockHand(w, y, r, L) {
+  const [edge, brass, shine] = L.cols,
+    k = w.warn > 0 ? 1 - w.warn / MAD_WARN : 1,
+    rest = w.rest || 0,
+    lift = rest < 0.5 ? rest * 2 : (1 - rest) * 2,
+    up = (1 - k) * (1 - k) * 420 + lift * 480,
+    x = w.tip.x - 3,
+    ty = w.tip.y - up,
+    lean = Math.atan2(w.tip.x - w.pivot.x, w.tip.y - w.pivot.y),
+    hour = w.hand === 'hour';
+  /** Draws a shape twice, first fat in the edge colour, so the whole hand has one outline. */
+  const inkedPath = (path, fill) => {
+    ctx.beginPath();
+    path();
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  const ring = (cx, cy, rad, thick) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, rad, 0, 6.2832);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = thick + 6;
+    ctx.stroke();
+    ctx.strokeStyle = brass;
+    ctx.lineWidth = thick;
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.translate(x, ty);
+  ctx.rotate(-lean * 0.3); // it leans a little with the swing, round its tip
+  // the rod or chains up to the pivot (in this leaning frame)
+  const top = hour ? -190 : -96,
+    px = w.pivot.x - x,
+    py = w.pivot.y - ty,
+    c = Math.cos(lean * 0.3),
+    sn = Math.sin(lean * 0.3),
+    rx = px * c - py * sn,
+    ry = px * sn + py * c;
+  for (const [col, lw] of [
+    [edge, hour ? 11 : 20],
+    [brass, hour ? 5 : 13],
+  ]) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    for (const dx of hour ? [-9, 9] : [0]) {
+      ctx.moveTo(dx, top);
+      ctx.lineTo(rx, ry);
+    }
+    ctx.stroke();
+  }
+  if (hour) {
+    // short and fat: a thick blade with a big spade on the end
+    inkedPath(() => {
+      ctx.moveTo(-13, -60);
+      ctx.lineTo(-19, -188);
+      ctx.lineTo(19, -188);
+      ctx.lineTo(13, -60);
+    }, brass);
+    ring(0, -190, 16, 10);
+    inkedPath(() => {
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-10, -18, -33, -24, -27, -52);
+      ctx.bezierCurveTo(-22, -74, -4, -70, -10, -96);
+      ctx.lineTo(10, -96);
+      ctx.bezierCurveTo(4, -70, 22, -74, 27, -52);
+      ctx.bezierCurveTo(33, -24, 10, -18, 0, 0);
+    }, brass);
+    ctx.fillStyle = edge;
+    circle(0, -44, 11);
+    ctx.fillStyle = shine;
+    circle(0, -44, 6);
+  } else {
+    // long and fancy: an arrow point, a big open ring and two curls
+    inkedPath(() => {
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-22, -40);
+      ctx.lineTo(-7, -34);
+      ctx.lineTo(-5, -48);
+      ctx.lineTo(5, -48);
+      ctx.lineTo(7, -34);
+      ctx.lineTo(22, -40);
+    }, brass);
+    ring(0, -64, 17, 9);
+    ring(-14, -88, 8, 5);
+    ring(14, -88, 8, 5);
+    inkedPath(() => {
+      ctx.moveTo(-6, -82);
+      ctx.lineTo(-6, -104);
+      ctx.lineTo(6, -104);
+      ctx.lineTo(6, -82);
+    }, brass);
+    ctx.fillStyle = shine;
+    circle(0, -64, 5);
+  }
+  ctx.fillStyle = shine;
+  ell(-4, -24, 2.5, 8);
+  ctx.restore();
+  // swoosh lines trailing behind it as it swings
+  if (w.warn > 0 || up > 1 || Math.abs(w.vx) < 2) return;
+  const back = -Math.sign(w.vx);
+  ctx.strokeStyle = `rgba(${L.glow}, 0.55)`;
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const [dy, len] of [
+    [-78, 22],
+    [-52, 36],
+    [-26, 24],
+  ]) {
+    const sx = x + back * 36 - lean * dy * 0.3;
+    ctx.moveTo(sx, w.tip.y + dy);
+    ctx.lineTo(sx + back * len, w.tip.y + dy);
+  }
+  ctx.stroke();
+}
+/** Boo's Ghost Snakes: a pale glowing snake with a dark outline and a smiling face, as tall as its hit box. Where it
+    sets off a ring of mist gathers first, and a pair of eyes opens in it. */
+function drawGhostSnake(w) {
+  const [edge, body, white] = LOOKS[w.look].cols,
+    out = (w.x0 - w.x) / w.speed; // frames since it set off
+  if (w.warn > 0 || out < 14) {
+    const k = w.warn > 0 ? runUp(w) : 1 - out / 14;
+    if (k > 0) {
+      groundGlow({ x: w.x0, w: 44 + 40 * k }, '190, 225, 255', k);
+      ctx.fillStyle = 'rgba(220, 240, 255, 0.5)';
+      for (let i = 0; i < 4; i++) {
+        const f = (T * 0.025 + i / 4) % 1;
+        circle(w.x0 + (i - 1.5) * 15 + Math.sin(f * 6 + i) * 4, GY - 4 - f * 34 * k, (7 - f * 5) * k);
+      }
+      if (w.warn > 0 && k > 0.4)
+        for (const dx of [-7, 7]) {
+          ctx.fillStyle = edge;
+          ell(w.x0 + dx, GY - 10, 5.5, 7 * k);
+          ctx.fillStyle = white;
+          circle(w.x0 + dx - 1.5, GY - 12, 2);
+        }
+    }
+  }
+  if (w.warn > 0) return;
+  const head = w.x - w.w / 2 + 13,
+    tail = w.x + w.w / 2,
+    yAt = x => GY - 9 + Math.sin((x - w.x) * 0.15 + T * 0.4) * 2.5 * Math.min(1, (x - head) / 20),
+    rad = x => 8.5 - (6 * Math.max(0, x - head - 8)) / (tail - head - 8);
+  ctx.fillStyle = 'rgba(190, 225, 255, 0.25)'; // its glow
+  ell(w.x - 4, GY - 14, w.w / 2 + 9, 19);
+  ctx.fillStyle = 'rgba(210, 235, 255, 0.55)'; // wisps trailing behind
+  for (let i = 0; i < 3; i++) circle(tail + 7 + i * 9 + ((T * 0.5) % 9), yAt(tail) - i * 3, 4.5 - i * 1.2);
+  for (const [c, g] of [
+    [edge, 3],
+    [body, 0],
+  ]) {
+    ctx.fillStyle = c;
+    for (let x = tail; x >= head; x -= 3) circle(x, yAt(x), rad(x) + g);
+    ell(head, GY - 15, 13.5 + g, 12 + g); // the head, its top at the top of the hit box
+  }
+  ctx.fillStyle = white;
+  for (let x = head + 16; x < tail - 4; x += 8) ell(x, yAt(x) - rad(x) * 0.35, rad(x) * 0.5, rad(x) * 0.3);
+  // two big round eyes, rosy cheeks and a little grin
+  for (const dx of [-7, 3]) {
+    ctx.fillStyle = edge;
+    ell(head + dx, GY - 18, 3.8, 4.8);
+    ctx.fillStyle = white;
+    circle(head + dx - 1.2, GY - 20, 1.7);
+  }
+  ctx.fillStyle = '#ff9ac0';
+  ell(head + 8, GY - 12, 2.8, 2);
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(head - 3, GY - 13, 5.5, 0.35, 2.6);
+  ctx.stroke();
 }

@@ -23,8 +23,10 @@
      big: true). It can't be blocked. h how tall, speed px per frame. Dodge: jump it. (No boss
      fight has logs, so every move here has to be dodgeable from the ground.)
    - sweep: something forms in front of the boss, then flies across the arena (`waves`, sweep: true).
-     y height of its middle above the ground (70 is head height), speed, sword (Master Fang raises his sword
-     during the warning and swings it). Dodge at head height: duck.
+     y height of its middle above the ground (70 is head height), w and h the part that hurts (50 x 52), speed,
+     sword (Master Fang raises his sword during the warning and swings it), swing (it hangs from high above like a
+     pendulum and swings there and back: swingHands). Dodge at head height: duck. Red Eye's hit box is 52px tall
+     standing and 36px ducking, so the bottom of the part that hurts (y - h / 2) has to stay at 44.
    - roller: the boss curls up into a ball that shakes during the warning, rolls across the arena, bounces off the
      far wall and rolls back home, then the boss uncurls (`waves`, roll: true). While curled the cobra isn't drawn
      and can't be hit; sword and stars clang off the ball. r radius, speed. Dodge: jump it, there and back.
@@ -229,7 +231,7 @@ const MAD = {
     speed: 6.5,
     sound: 'crackle',
   },
-  // Shapeshifter (32): each head in turn, red, then blue, then gold, sends a runner out from where it
+  // Shapeshifter (40): each head in turn, red, then blue, then gold, sends a runner out from where it
   // hovers. The head glows 48 frames before its runner sets off, so the order is always the same and the next one
   // is easy to see. One dodge: jump all three (the runners are Rex Stomp's size)
   trio: {
@@ -245,7 +247,7 @@ const MAD = {
   },
   // Ninja City, part 2. Lantern Drop and Smoke Bombs share the drops part and play apart: lanterns are few and slow
   // to come, with a soft chime; smoke bombs are many and quick, with a whoosh
-  // Glow (34): four paper lanterns fall one after another, a little wider apart than the default
+  // Glow (32): four paper lanterns fall one after another, a little wider apart than the default
   lanterndrop: {
     name: 'Lantern Drop!',
     tip: 'Stay out of the shadows!',
@@ -256,7 +258,7 @@ const MAD = {
     gap: 170,
     sound: 'chime',
   },
-  // Slime (35): three slime geysers, taller than a jump (150px), like Magma's and Splash's
+  // Slime (33): three slime geysers, taller than a jump (150px), like Magma's and Splash's
   slimegeysers: {
     name: 'Slime Geysers!',
     tip: 'Step off the spots!',
@@ -269,7 +271,7 @@ const MAD = {
     stay: 30,
     sound: 'rumble',
   },
-  // Puff (36): six smoke bombs, close together and quick (more shadows to read than Lantern Drop, but small ones)
+  // Puff (34): six smoke bombs, close together and quick (more shadows to read than Lantern Drop, but small ones)
   smokebombs: {
     name: 'Smoke Bombs!',
     tip: 'Stay out of the shadows!',
@@ -280,7 +282,7 @@ const MAD = {
     gap: 120,
     sound: 'whoosh',
   },
-  // Luna (37): moonbeams reach the sky like Thunder's lightning (h 700, so it can't be jumped), a little harder than
+  // Luna (35): moonbeams reach the sky like Thunder's lightning (h 700, so it can't be jumped), a little harder than
   // Slime's geysers: the circles are closer together and the boss stays mad for less time
   moonbeams: {
     name: 'Moonbeams!',
@@ -295,6 +297,61 @@ const MAD = {
     stay: 16,
     sound: 'zap',
   },
+  // Ninja City, part 3. Three of these are ducks that play apart: a laser that's over in a blink, a slow sound wave
+  // as tall as a jump, and clock hands that come back
+  // Gizmo (36): a thin red laser, the fastest sweep there is
+  lasersweep: {
+    name: 'Laser Sweep!',
+    tip: 'Duck! (Sneak)',
+    part: 'sweep',
+    look: 'laser',
+    w2: true,
+    y: 52,
+    w: 110,
+    h: 16,
+    speed: 11,
+    sound: 'laser',
+  },
+  // Gong (37): a big round sound wave, the slowest sweep. Too tall to jump (154px), so stay down until it has passed
+  gongblast: {
+    name: 'Gong Blast!',
+    tip: 'Duck under the big sound!',
+    part: 'sweep',
+    look: 'gongwave',
+    w2: true,
+    y: 99,
+    w: 64,
+    h: 110,
+    speed: 4.5,
+    sound: 'gong',
+  },
+  // Tick-Tock (38): the long minute hand swings across, then the short, fat hour hand swings back (HAND_SWING and
+  // HAND_REST set the timing, so `speed` isn't used)
+  clockhands: {
+    name: 'Clock Hands!',
+    tip: 'Duck! Stay down, it swings back!',
+    part: 'sweep',
+    look: 'clockhand',
+    w2: true,
+    swing: true,
+    y: 94,
+    h: 100,
+    sound: 'tick',
+  },
+  // Boo (39): four ghost snakes, one after another, a bit quicker than Nightshade's three
+  ghostsnakes: {
+    name: 'Ghost Snakes!',
+    tip: 'Jump the ghost snakes!',
+    part: 'runners',
+    look: 'ghostsnake',
+    w2: true,
+    n: 4,
+    every: 48,
+    w: 54,
+    h: 28,
+    speed: 5.5,
+    sound: 'boo',
+  },
 };
 /** The moves the Dragon Cobra copies: every World 1 boss's, except Coin Storm (the gold pot is Goldscale's). World 2's
     moves (`w2`) stay his own boss's secret. */
@@ -307,7 +364,11 @@ const PARTS = {
     start: bigWave,
     busy: () => waves.some(w => w.big && w.x + 34 > p.x),
   },
-  sweep: { def: { y: 70, speed: 7.5, sound: 'crackle' }, start: sweep, busy: () => waves.some(w => w.sweep) },
+  sweep: {
+    def: { y: 70, w: 50, h: 52, speed: 7.5, sound: 'crackle' },
+    start: sweep,
+    busy: () => waves.some(w => w.sweep),
+  },
   roller: { def: { r: 36, speed: 5.5, sound: 'rumble' }, start: roller, busy: () => curled() },
   runners: {
     def: { n: 3, every: 50, w: 40, h: 46, speed: 6, sound: 'roar' },
@@ -402,18 +463,56 @@ function bigWave(b, m) {
    cobra and a faint line shows how high it will fly, then it flies across the arena at head height. Ducking puts
    Red Eye 8px under it. */
 function sweep(b, m) {
-  waves.push({
+  const w = {
     sweep: true,
     look: m.look,
     x: b.hx - 70,
     y: m.y,
+    w: m.w,
+    h: m.h,
     vx: -m.speed,
     life: 400,
     warn: MAD_WARN,
     sword: m.sword,
-  });
+  };
+  if (m.swing) hangHands(w);
+  waves.push(w);
   if (m.sword) b.raise = 1;
   b.t = MAD_WARN + 20;
+}
+
+/* Tick-Tock's Clock Hands: a sweep with `swing`. The minute hand hangs from a pivot high above the screen and swings
+   from in front of the boss to the far end; it rests there for a moment (tick), then the hour hand swings back the
+   same way. It's one mover, so it hurts at most once. For the drawing, the wave has:
+   - hand: 'minute' or 'hour', which one is hanging there now (it changes halfway through the rest, on the tick),
+   - pivot and tip, { x, y } on the canvas: the hand goes from one to the other. The tip is the bottom of the part that
+     hurts, and the pivot is so far up that the hand stays nearly the same length,
+   - rest: 0 while a hand swings (and during the warning), and up from 0 to 1 while it rests. Nothing hurts then, so
+     one hand can lift out and the other drop in,
+   - vx: how far it moved this frame (left is less than 0). */
+const HAND_SWING = 105, // frames for one swing across the arena
+  HAND_REST = 15, // and for the rest before it swings back: with the warning, 273 frames in all
+  HAND_END = 30; // x at the far end of the swing
+function hangHands(w) {
+  Object.assign(w, { swing: true, t: 0, from: w.x, hand: 'minute', rest: 0, vx: 0 });
+  w.pivot = { x: (w.from + HAND_END) / 2, y: -500 };
+  w.tip = { x: w.x, y: GY - w.y + w.h / 2 };
+}
+/** One frame of the clock hands: slow at both ends and fast in the middle, like a pendulum. */
+function swingHands(w) {
+  w.t++;
+  const back = w.t - HAND_SWING - HAND_REST, // frames since the hour hand set off
+    f = back > 0 ? 1 - back / HAND_SWING : Math.min(1, w.t / HAND_SWING), // 0 in front of the boss, 1 at the far end
+    x = w.from + ((HAND_END - w.from) * (1 - Math.cos(Math.PI * f))) / 2;
+  w.rest = back < 0 ? Math.max(0, (w.t - HAND_SWING) / HAND_REST) : 0;
+  if (w.hand === 'minute' && w.rest >= 0.5) {
+    w.hand = 'hour';
+    sfx.tick();
+  }
+  if (back === 0) sfx.whoosh();
+  w.vx = x - w.x;
+  w.x = w.tip.x = x;
+  if (back >= HAND_SWING) w.life = 0;
 }
 
 /* Part: the roller. The Spike King's Spike Ball: poof, he curls up into a giant spiky ball that shakes and growls
@@ -560,11 +659,11 @@ function payPot(b) {
   b.pot = null;
 }
 
-/** The part of a mover that hurts. The sweep hits a standing Red Eye and flies over a ducking one; the roller's is
-    its body, not the tips of its spikes. */
+/** The part of a mover that hurts. The sweep hits a standing Red Eye and flies over a ducking one (its middle is 3px
+    left of w.x); the roller's is its body, not the tips of its spikes. */
 function moverBox(w) {
   if (w.big) return { x: w.x - 30, y: GY - w.h, w: 64, h: w.h };
-  if (w.sweep) return { x: w.x - 28, y: GY - w.y - 26, w: 50, h: 52 };
+  if (w.sweep) return { x: w.x - 3 - w.w / 2, y: GY - w.y - w.h / 2, w: w.w, h: w.h };
   if (w.run) return { x: w.x - w.w / 2, y: GY - w.h, w: w.w, h: w.h };
   return { x: w.x - w.r + 6, y: GY - 2 * w.r + 8, w: 2 * w.r - 12, h: 2 * w.r - 8 };
 }
@@ -591,12 +690,13 @@ function stepMover(w, pb, swing, blade) {
     } else if (w.roll && w.warn % 16 === 0) sfx.rumble();
     return;
   }
-  w.x += w.vx;
+  if (w.swing) swingHands(w);
+  else w.x += w.vx;
   w.life--;
   if (w.big) {
     if (w.x < -60) w.life = 0;
   } else if (w.sweep || w.run) {
-    if (w.x < -80) w.life = 0;
+    if (w.x < (w.sweep ? -55 - w.w / 2 : -80)) w.life = 0; // (-80 for a sweep of the usual width)
     if (w.run && LOOKS[w.look].trail && B.tick % 5 === 0) dust(w.x, GY, LOOKS[w.look].trail);
   } else {
     w.spin += w.vx / w.r;
@@ -631,7 +731,7 @@ function stepMover(w, pb, swing, blade) {
     w.cl = swing && hit(blade, box); // one clang per swing
   }
   const one = w.one || w; // the runners share one
-  if (!one.hurt && p.inv <= 0 && !p.dead && hit(pb, box)) {
+  if (!one.hurt && !w.rest && p.inv <= 0 && !p.dead && hit(pb, box)) {
     hurt(w);
     one.hurt = true; // a mad move costs at most 1 heart
   }

@@ -90,6 +90,11 @@ function readSave() {
     let beaten = s.beaten;
     if (L.added && Array.isArray(beaten) && beaten.length === L.sn.length - L.added)
       beaten = [...beaten, ...Array(L.added).fill(0)];
+    beaten = flags(beaten, L.sn.length);
+    // The wrong number of snakes means the save is from another level that had this number before (new levels go in
+    // before Shapeshifter's). Then none of its lists count, even one that happens to be the right length: a lantern
+    // that's already lit never becomes a checkpoint.
+    const taken = (a, n) => (beaten ? flags(a, n) : null);
     return {
       li: s.li,
       boss: s.boss === true,
@@ -106,11 +111,11 @@ function readSave() {
       kills: int(s.kills, 0, 1e7),
       sneaks: int(s.sneaks, 0, 1e7),
       // if the level has changed since the save (different numbers of snakes, coins...), these are left out
-      lit: flags(s.lit, L.lant.length),
-      beaten: flags(beaten, L.sn.length),
-      gotCoins: flags(s.gotCoins, L.coins.length),
-      gotPouches: flags(s.gotPouches, L.pouch.length),
-      gotHearts: flags(s.gotHearts, L.lant.length),
+      beaten,
+      lit: taken(s.lit, L.lant.length),
+      gotCoins: taken(s.gotCoins, L.coins.length),
+      gotPouches: taken(s.gotPouches, L.pouch.length),
+      gotHearts: taken(s.gotHearts, L.lant.length),
     };
   } catch (e) {
     return null;

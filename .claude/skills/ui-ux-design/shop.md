@@ -20,7 +20,7 @@ His original idea from the first interview: "coins should buy new stuff in a sho
 
 1. **Balance.** A stronger weapon partly undoes the 30% more health. Check with the playthrough bot. The Giant Sword (4 damage, normal speed) and the Fire Sword (2, plus 1 from the fire) both beat the Axe (3 damage, slower). Now that super swords cost double, that's fair, but he may still want the Axe stronger than the other 60-coin weapons.
 
-**Prices.** Each level has about 100 coins, and the whole game has 3,039 (it was 64 and 1,474 before the levels got longer and there were 7 more, so everything is easier to afford now; `__t.LEVELS.map(L => L.coins.length)`), plus up to 10 from Goldscale's gold pot. Doubled on December 7, 2026.
+**Prices.** Each level has about 100 coins, and the whole game has 4,078 (`__t.LEVELS.map(L => L.coins.length)`), plus up to 10 from Goldscale's gold pot. Doubled on December 7, 2026.
 
 | What | Price | Lasts | Phase |
 |---|---|---|---|

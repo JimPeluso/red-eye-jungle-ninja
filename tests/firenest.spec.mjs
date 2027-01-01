@@ -10,7 +10,7 @@ const saved = (page, values) =>
     for (const [k, v] of Object.entries(values)) localStorage.setItem(k, v);
   }, values);
 const where = page => page.evaluate(() => [__t.mode, __t.li]);
-const OPEN = { 'redeye-champion': '1', 'redeye-nest': '1', 'redeye-unlock': '35' };
+const OPEN = { 'redeye-champion': '1', 'redeye-nest': '1', 'redeye-unlock': '39' };
 /** Walks Red Eye through the gate of the secret level he's in. */
 async function throughGate(page) {
   await page.evaluate(() => {
@@ -43,7 +43,7 @@ test('locked until The Snake Nest is beaten, even for a champion; then its win s
   await openGame(page, { url: site });
   await page.evaluate(() => {
     localStorage.setItem('redeye-champion', '1');
-    localStorage.setItem('redeye-unlock', '35');
+    localStorage.setItem('redeye-unlock', '39');
   });
   const again = await reopen(page);
   await expect(again.locator('#goNest')).toBeVisible();

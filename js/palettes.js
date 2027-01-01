@@ -513,3 +513,72 @@ PALS.moon = Object.assign({}, PALS.city, {
   dirt: ['#24386e', '#182850', '#3a5090'],
   log: ['#6a80b0', '#44588a', '#e8f0ff'],
 });
+/* World 2, Levels 36 to 39: four more places in Ninja City. */
+// Robo Toy Factory: cool steel blue with cyan lamps and yellow hazard paint
+PALS.robot = Object.assign({}, PALS.city, {
+  world: 'robot',
+  sky: ['#081420', '#12293c', '#21485e', '#3f6f86'],
+  sun: '140,230,255',
+  sunA: 0.25,
+  hA: '#1e3c52',
+  tB: '#142c40',
+  tC: ['#0e2030', '#142c3e', '#1e3e54', '#0a1624'],
+  hC: '#0a1826',
+  mist: '110,210,230',
+  can: ['#0e2030', '#0a1624'],
+  vine: ['#142c3e', '#4a6a80'],
+  lip: ['#546e84', '#86a4b8', '#ffd23a'],
+  dirt: ['#28405a', '#1a2c40', '#3c5a74'],
+  log: ['#7a92a6', '#4e6678', '#ffd23a'],
+});
+// The Bell Temple: deep jade green with gold and dark red
+PALS.gong = Object.assign({}, PALS.city, {
+  world: 'gong',
+  sky: ['#021410', '#063024', '#0e503c', '#2a7a5a'],
+  sun: '255,215,120',
+  sunA: 0.3,
+  hA: '#14503a',
+  tB: '#0c3828',
+  tC: ['#08281c', '#0e3828', '#164c36', '#051a12'],
+  hC: '#06201a',
+  mist: '240,200,90',
+  can: ['#08281c', '#051a12'],
+  vine: ['#0e3828', '#2a7a4a'],
+  lip: ['#701a1e', '#9a2a2a', '#ffcc44'],
+  dirt: ['#1a4636', '#103024', '#286048'],
+  log: ['#8a2424', '#5a1616', '#ffd35a'],
+});
+// The Clock Tower: dark navy and wood with warm brass
+PALS.clock = Object.assign({}, PALS.city, {
+  world: 'clock',
+  sky: ['#040716', '#0a1230', '#142052', '#263666'],
+  sun: '255,215,140',
+  sunA: 0.3,
+  hA: '#18224a',
+  tB: '#101838',
+  tC: ['#0c122c', '#121a3c', '#1c2854', '#080c1e'],
+  hC: '#090d22',
+  mist: '220,180,100',
+  can: ['#0c122c', '#080c1e'],
+  vine: ['#121a3c', '#5a4424'],
+  lip: ['#6a4426', '#96643a', '#e8b84a'],
+  dirt: ['#3a2618', '#281a12', '#523822'],
+  log: ['#8a5a30', '#5c3a1e', '#f0c860'],
+});
+// The Haunted House: dark purple with a soft green mist
+PALS.haunt = Object.assign({}, PALS.city, {
+  world: 'haunt',
+  sky: ['#0e0620', '#1e0e3e', '#361a5c', '#523486'],
+  sun: '180,255,190',
+  sunA: 0.25,
+  hA: '#2e1a50',
+  tB: '#1e1038',
+  tC: ['#160b2c', '#20123c', '#2c1a50', '#0e0620'],
+  hC: '#120828',
+  mist: '120,240,160',
+  can: ['#160b2c', '#0e0620'],
+  vine: ['#20123c', '#4a3a6a'],
+  lip: ['#4a3a6a', '#6a5896', '#8affa0'],
+  dirt: ['#2a1c48', '#1c1234', '#3c2c62'],
+  log: ['#5a4470', '#3c2c50', '#a8f0a0'],
+});

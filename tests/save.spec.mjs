@@ -152,6 +152,63 @@ test('beating the game clears the save', async ({ page }) => {
   await expect(page.locator('#goCont')).toBeHidden();
 });
 
+// World 2 part 3 (December 31, 2026) put Levels 36-39 before Shapeshifter's, which was Level 36 (16 snakes) until then.
+// Saves keep their level number, so one from his old level opens Gizmo's.
+test.describe("a save from when Level 36 was Shapeshifter's", () => {
+  const old = (page, save) =>
+    page.addInitScript(save => {
+      localStorage.setItem('redeye-unlock', '35');
+      localStorage.setItem('redeye-champion', '1');
+      localStorage.setItem('redeye-nest', '1');
+      localStorage.setItem('redeye-save', JSON.stringify({ v: 1, li: 35, coins: 50, ...save }));
+    }, save);
+
+  test('in the middle of the level: the start of the new Level 36, with every snake there', async ({ page }) => {
+    await old(page, {
+      boss: false,
+      cp: { x: 3372, y: 460 },
+      lit: [1, 1, 0],
+      gotHearts: [1, 1, 0],
+      beaten: Array(16).fill(1),
+      gotCoins: Array(103).fill(1),
+    });
+    await openGame(page);
+    await expect(page.locator('#contInfo')).toHaveText('Level 36: Robo Toy Factory');
+    await expect(page.locator('#goNest'), 'The Snake Nest stays open').toBeVisible();
+    await expect(page.locator('#goFire'), 'The Fire Nest stays open').toBeVisible();
+    await expect(page.locator('#chips2 .chip[data-i="35"]')).toBeEnabled();
+    await expect(page.locator('#chips2 .chip[data-i="36"]'), 'the new ones have to be beaten first').toBeDisabled();
+    await page.locator('#goCont').click();
+    const s = await state(page);
+    expect([s.mode, s.li, s.x, s.coins]).toEqual(['play', 35, 110, 50]);
+    expect(await page.evaluate(() => [__t.snakes.length, __t.snakes.every(q => q.alive)])).toEqual([22, true]);
+    expect(await page.evaluate(() => __t.coins.every(c => !c.got)), 'no coins missing').toBe(true);
+    // the old level's two lit lanterns: lit here too, they would never be checkpoints
+    expect(await page.evaluate(() => __t.lit), 'every lantern is still a checkpoint').toEqual([false, false, false]);
+    // he walks past each lantern in turn: every one becomes his checkpoint, and its heart is there to take
+    for (const i of [0, 1, 2]) {
+      const walked = await page.evaluate(i => {
+        const [x, y] = __t.LEVELS[35].lant[i];
+        __t.respawnAt(x - 30, y);
+        Object.assign(__t.p, { inv: 1e6, hearts: 3 });
+        __t.key.R = 1;
+        for (let f = 0; f < 40; f++) __t.step();
+        __t.key.R = 0;
+        return { checkpoint: __t.p.cp.x - x, hearts: __t.p.hearts };
+      }, i);
+      expect(walked, `lantern ${i + 1}`).toEqual({ checkpoint: 0, hearts: 4 });
+    }
+  });
+
+  test("in the boss fight: Gizmo's fight", async ({ page }) => {
+    await old(page, { boss: true, cp: { x: 110, y: 460 } });
+    await openGame(page);
+    await expect(page.locator('#contInfo')).toHaveText('Level 36: Robo Toy Factory, boss fight');
+    await page.locator('#goCont').click();
+    expect(await page.evaluate(() => [__t.mode, __t.li, __t.B.cfg.name])).toEqual(['play', 35, 'Gizmo']);
+  });
+});
+
 test.describe('a broken or tampered save', () => {
   for (const [what, saved, unlock] of [
     ['not JSON', '{oops', '0'],

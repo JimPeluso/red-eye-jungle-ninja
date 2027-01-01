@@ -39,6 +39,10 @@
 | Slime (33) | `slimegeysers` | **Slime Geysers** | three spots bubble with green slime | step off them (150px tall) |
 | Puff (34) | `smokebombs` | **Smoke Bombs** | six small shadows, close together and quick; the bombs land with a poof of smoke | stay out of the shadows |
 | Luna (35) | `moonbeams` | **Moonbeams** | three pale circles glow on the ground | get out of the circles (the beams reach the sky) |
+| Gizmo (36) | `lasersweep` | **Laser Sweep** | a red laser charges at Gizmo's eye; thin and the fastest sweep | duck (a well-timed jump also clears it) |
+| Gong (37) | `gongblast` | **Gong Blast** | a big round sound wave forms; the slowest sweep | duck until it has passed (too tall to jump) |
+| Tick-Tock (38) | `clockhands` | **Clock Hands** | huge hands drop in from above; the minute hand swings across, then the hour hand swings back | stay ducked for both swings |
+| Boo (39) | `ghostsnakes` | **Ghost Snakes** | a mist pool with eyes in it | jump all four (a standing jump clears one from 10 to 114px away) |
 | Shapeshifter (the last level) | `trio` | **Three-Head Rush** | each head glows in turn, red, blue, then gold, with a little runner growing under it | jump all three |
 
 **Copycat** (the Dragon Cobra). His `MAD` entry has `copies: true` and `own: 'venomrain'` instead of a part. `nextMove(b)` picks each mad move: a copied one, then Venom Rain, then another copied one. He copies every move in `COPIES` once, in a random order, before any comes back. `COPIES` fills itself in from `MAD`, so a new boss's move is copied too; Coin Storm and World 2's moves (`w2: true`) are left out, because the gold pot is Goldscale's. `b.move` is the move going on now. The banner names it and gives its tip each time ("Dragon Cobra copies / Shark Attack! / Jump both sharks!"), because it's always a different dodge.
@@ -56,13 +60,13 @@ The banner's third line is the move's `tip`, how to dodge it ("Duck! (Sneak)").
 | `spots` | ground spots (`zones`) appear around Red Eye, one right under him, warn, then erupt | `n`, `gap`, `w`, `h`, `act`, `stay` | Vine Grab, Lightning Call, Lava Geysers, Geysers, Mushroom Pop, Lightning Clouds, Bone Spikes |
 | `drops` | shadows grow one after another, then something drops into each (zones with `sky: true`) | `n`, `gap`, `coins` (little coins each one bursts into, for the gold pot) | Fire Rain, Cave-in, Crystal Rain, Coin Storm, Meteor Shower, Cannonballs, Venom Rain |
 | `wave` | a big wave rises behind the boss, then rolls across (`waves`, `big: true`); can't be blocked | `h`, `speed` | Tidal Wave, Mud Wave, Fire Wall, Chocolate Wave |
-| `sweep` | something forms in front of the boss, then flies across (`waves`, `sweep: true`) | `y` (70 = head height), `speed`, `sword` | Fang Slash, Poison Fog, Sandstorm, Poison Gas, Bee Swarm |
+| `sweep` | something forms in front of the boss, then flies across (`waves`, `sweep: true`) | `y` (70 = head height), `w`, `h` (the hurting box, 50 x 52), `speed`, `sword`, `swing` (a hand on a pendulum, there and back; `speed` unused: `swingHands`) | Fang Slash, Poison Fog, Sandstorm, Poison Gas, Bee Swarm, Laser Sweep, Gong Blast, Clock Hands |
 | `roller` | the boss curls into a ball that rolls there and back (`waves`, `roll: true`) | `r`, `speed` | Spike Ball |
-| `runners` | things come along the ground from just in front of the boss, one after another, each with its own warning where it sets off (`waves`, `run: true`); sword and stars clang off them | `n`, `every` (frames between them), `w`, `h`, `speed`, `slam` (the boss rears up and stomps as each one goes) | Twister, Rex Stomp, Thunder Clap, Shadow Snakes, Shark Attack |
+| `runners` | things come along the ground from just in front of the boss, one after another, each with its own warning where it sets off (`waves`, `run: true`); sword and stars clang off them | `n`, `every` (frames between them), `w`, `h`, `speed`, `slam` (the boss rears up and stomps as each one goes) | Twister, Rex Stomp, Thunder Clap, Shadow Snakes, Shark Attack, Ghost Snakes |
 | `night` | night falls (`B.night`, drawn by `drawNight`), fireflies fly from Red Eye to safe spots, then the ground everywhere else erupts (wide zones with a `night: true` look, drawn over the dark) | `n` (safe spots), `w`, `h`, `warn` (84 frames: longer, because it's dark), `act` | Nightfall |
 
 - A move only lists the options that differ from its part's `def`, plus `sound` (the `sfx` played when it starts).
-- `look` names an entry in `LOOKS` (`js/draw-mad.js`): its colours, its drawing and how it lands (shake, dust, bits, sound). The comment above `LOOKS` says what each part's looks need.
+- `look` names an entry in `LOOKS` (`js/draw-mad.js`): its colours, its drawing and how it lands (shake, dust, bits, sound). The comment above `LOOKS` says what each part's looks need. Sweep looks can also set `wide`, `line` and `trail: false` for the dashed guide line and the trail (`drawSweep`).
 - **A new move that reuses a part** is one `MAD` line, a new `LOOKS` entry if it needs a new look, the boss's `mad` field, and a line in the `MOVES` table in `tests/mad.spec.mjs`. If it needs a new kind of dodge, add it to `tests/dodges.mjs`.
 - Movers (wave, sweep, roller, runners) are moved by `stepMover`. A move hurts at most once, however many movers it has (the runners share one `one.hurt` flag). `moverBox(w)` is the part that hurts.
 - While the Spike King is a ball (`curled()`), the cobra isn't drawn and can't be hit; sword and stars clang off the ball.

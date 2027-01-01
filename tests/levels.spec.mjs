@@ -1,5 +1,6 @@
 // The level model: proves every level can be finished and everything in it can be reached.
 // See tests/model/reach.mjs for how it works. Each level is its own test, so the report says which level is wrong.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test, expect, openGame } from './helpers.mjs';
 import { loadGameData } from './model/data.mjs';
@@ -235,12 +236,12 @@ test.describe('every level', () => {
   // their share. Levels 1-3 are as they were.
   const SNAKES_BEFORE = [
     14, 15, 18, 21, 25, 19, 23, 20, 22, 26, 17, 15, 18, 16, 20, 15, 15, 17, 16, 18, 15, 15, 18, 17, 21, 18, 18, 17, 22,
-    19, 20, 20, 19, 21, 22, 16,
+    19, 20, 20, 19, 21, 22, 22, 21, 21, 21, 16,
   ];
   const OLD_KIND = { 4: 3, 5: 2, 6: 0, 7: 0 }; // what mkSnake turns these into
   const kindOf = sn => OLD_KIND[sn[5]] ?? sn[5];
   const isNew = sn => kindOf(sn) >= 11 && kindOf(sn) <= 15;
-  // the 40 placed by hand in NEW_SNAKES (they keep their own spots); the rule checks below are for the swapped ones
+  // the 48 placed by hand in NEW_SNAKES (they keep their own spots); the rule checks below are for the swapped ones
   const HAND = new Set(
     [
       ...readFileSync('js/levels.js', 'utf8')
@@ -280,6 +281,20 @@ test.describe('every level', () => {
       const levels = game.LEVELS.filter(L => L.sn.some(sn => kindOf(sn) === k)).length;
       expect(levels, `kind ${k} shows up in ${levels} levels`).toBeGreaterThanOrEqual(k === 11 ? 20 : 25);
     }
+  });
+
+  test("Shapeshifter's level is the last one, exactly as it was when it was Level 36", () => {
+    const L = game.LEVELS.at(-1);
+    expect([game.LEVELS.length, L.name, game.BOSSES[L.boss].name, game.BOSSES[L.boss].ends]).toEqual([
+      40,
+      'The Neon Tower',
+      'Shapeshifter',
+      'game',
+    ]);
+    // World 2 part 3 put four levels before it. This is the layout from before that: if you change the level on
+    // purpose, put the new number here
+    const layout = JSON.stringify([L.segs, L.plats, L.sn, L.coins, L.lant, L.pouch, L.gate]);
+    expect(createHash('sha256').update(layout).digest('hex').slice(0, 16)).toBe('42e8efaa9eb5a936');
   });
 
   test('the snake mix: newer kinds keep clear of the gate and lanterns, and drop snakes have room to hang', () => {

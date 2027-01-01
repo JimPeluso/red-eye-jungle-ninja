@@ -35,7 +35,7 @@ async function throughGate(page) {
 }
 
 test('locked before Shapeshifter is beaten, even with every level unlocked', async ({ page }) => {
-  await saved(page, { 'redeye-unlock': '35' });
+  await saved(page, { 'redeye-unlock': '39' });
   await openGame(page);
   await expect(page.locator('#goNest')).toBeHidden();
   await page.evaluate(() => __t.startNest());
@@ -75,7 +75,7 @@ test('the champion screen button starts The Snake Nest; nothing else has moved',
   ]);
   await page.keyboard.press('Escape');
   await page.locator('#goQ').click();
-  expect(await page.evaluate(() => __t.LEVELS.length)).toBe(36);
+  expect(await page.evaluate(() => __t.LEVELS.length)).toBe(40);
   await expect(page.locator('.chip')).toHaveCount(40);
   await expect(page.locator('#title .lvl')).toContainText('40 levels');
 });
@@ -88,7 +88,7 @@ test('?unlock opens the secret level too', async ({ page }) => {
 test('winning: 120 coins into the piggy bank, no boss, then back to the title; unlocked levels stay', async ({
   page,
 }, testInfo) => {
-  await saved(page, { 'redeye-champion': '1', 'redeye-unlock': '35', 'redeye-bank': '10' });
+  await saved(page, { 'redeye-champion': '1', 'redeye-unlock': '39', 'redeye-bank': '10' });
   await openGame(page);
   await page.locator('#goNest').click();
   await tick(page, 30);
@@ -98,7 +98,7 @@ test('winning: 120 coins into the piggy bank, no boss, then back to the title; u
   await expect(page.locator('#wH')).toHaveText('The Snake Nest beaten!');
   await shot(page, testInfo, 'nest-win');
   expect(await stored(page, 'redeye-save'), 'no level after it').toBe(null);
-  expect(await stored(page, 'redeye-unlock')).toBe('35');
+  expect(await stored(page, 'redeye-unlock')).toBe('39');
   // its big button goes on to The Fire Nest now (firenest.spec.mjs); this is the way to the title
   await page.locator('#goWB').click();
   expect(await mode(page)).toBe('title');

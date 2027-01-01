@@ -1037,7 +1037,7 @@ const L31 = genLevel({
   s2: 'rooftops!',
   boss: 32,
 });
-const L36 = genLevel({
+const L40 = genLevel({
   seed: 3232,
   diff: 7.5,
   pal: 'city',
@@ -1082,15 +1082,56 @@ const L35 = genLevel({
   s2: 'tower!',
   boss: 37,
 });
+const L36 = genLevel({
+  seed: 3737,
+  diff: 7.46,
+  pal: 'robot',
+  name: 'Robo Toy Factory',
+  s1: 'Robots',
+  s2: 'at work!',
+  boss: 38,
+});
+const L37 = genLevel({
+  seed: 3838,
+  diff: 7.47,
+  pal: 'gong',
+  name: 'The Bell Temple',
+  s1: 'Ring the',
+  s2: 'big bell!',
+  boss: 39,
+});
+const L38 = genLevel({
+  seed: 3939,
+  diff: 7.48,
+  pal: 'clock',
+  name: 'The Clock Tower',
+  s1: 'Tick-tock,',
+  s2: 'hurry up!',
+  boss: 40,
+});
+const L39 = genLevel({
+  seed: 4040,
+  diff: 7.49,
+  pal: 'haunt',
+  name: 'The Haunted House',
+  s1: 'Boo!',
+  s2: 'Who’s there?',
+  boss: 41,
+});
 L31.grass = []; // rooftops have no grass
 L32.grass = [];
 L33.grass = [];
 L34.grass = [];
 L35.grass = [];
 L36.grass = [];
+L37.grass = [];
+L38.grass = [];
+L39.grass = [];
+L40.grass = [];
+L40.mix = 0; // Shapeshifter's snakes stay as they were on Level 36 (remixSnakes() starts its kinds here)
 L10.boss = 5;
-/* World 2 = Levels 31-40. L36 is Shapeshifter's level and always stays LAST: part 3 inserts its levels
-   just before it, and its number follows from its place. */
+/* World 2 = Levels 31-40, and it's complete. L40 is Shapeshifter's level and always stays LAST: its number follows
+   from its place. */
 const LEVELS = [
   L1,
   L2,
@@ -1128,6 +1169,10 @@ const LEVELS = [
   L34,
   L35,
   L36,
+  L37,
+  L38,
+  L39,
+  L40,
 ];
 LEVELS.forEach((L, i) => {
   if (L.boss == null) L.boss = i;
@@ -1175,10 +1220,19 @@ const NEW_SNAKES = [
   [34, [2200, 2200, 2310, GY, 1.6, 12]], // Spring Snake: Smoky Rooftops
   [35, [5500, 5500, 5610, GY, 1.2, 15]], // Ghost Snake: Moon Tower
   [35, [3650, 3650, 3760, GY, 1.6, 13]], // Fire Snake: Moon Tower
+  // World 2 part 3 (December 2026)
+  [36, [4700, 4700, 4810, GY, 1.1, 14]], // Shield Snake: Robo Toy Factory
+  [36, [2990, 2990, 3100, GY, 1.6, 12]], // Spring Snake: Robo Toy Factory
+  [37, [5700, 5700, 5810, GY, 1.6, 11]], // Drop Snake: The Bell Temple
+  [37, [1330, 1330, 1440, GY, 1.6, 13]], // Fire Snake: The Bell Temple
+  [38, [3010, 3010, 3120, GY, 1.6, 12]], // Spring Snake: The Clock Tower
+  [38, [6300, 6300, 6410, GY, 1.1, 14]], // Shield Snake: The Clock Tower
+  [39, [3750, 3750, 3860, GY, 1.2, 15]], // Ghost Snake: The Haunted House
+  [39, [5530, 5530, 5640, GY, 1.6, 11]], // Drop Snake: The Haunted House
 ];
 for (const [n, sn] of NEW_SNAKES) LEVELS[n - 1].sn.push(sn);
 /* The snake mix (December 24, 2026). A pass over the finished levels, so no layout and no random pick changes:
-   - From Level 4, about a quarter (Levels 4-10), a third (11-30) or 40% (31-36) of each level's snakes are the newer
+   - From Level 4, about a quarter (Levels 4-10), a third (11-30) or 40% (31-40) of each level's snakes are the newer
      kinds (11-15), and green + blue are at most half. Only green (0) and blue (3) snakes on the ground are swapped, so
      every level keeps its snake count. Levels 1-3 stay as they are.
    - Nothing is swapped within 300px of the gate (the breather) or 200px of a lantern.
@@ -1247,7 +1301,7 @@ function remixSnakes() {
     const pick = [];
     if (cands.length <= need) pick.push(...cands);
     else for (let k = 0; k < need; k++) pick.push(cands[Math.floor(((k + 0.5) * cands.length) / need)]);
-    let c = li % 5;
+    let c = L.mix ?? li % 5;
     for (const sn of pick) {
       const sg = segOf(sn[0]);
       for (let t = 0; t < 5; t++) {

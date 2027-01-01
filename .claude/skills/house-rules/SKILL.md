@@ -44,7 +44,7 @@ Every file and what's in it: [code-map.md](../game-architecture/code-map.md).
 - **Level 23: the Spike King.** He has spikes and shoots spikes.
 - **Level 30: the Dragon Cobra** is the end of World 1, in a burning dragon lair. When he falls, an egg hatches Shapeshifter as a baby (designer, December 12, 2026). His super move is **Copycat** (he steals a different boss's mad move every time), and in between he does his own, **Venom Rain**.
 - **Levels 24–30** are worlds the designer picked: Outer Space, Candy Land, Under the Sea, Dinosaur Valley, Pirate Cove, the Honey Hive and the Dragon's Lair.
-- **World 2: Ninja City** (Levels 31-40, night rooftops, lanterns, neon signs with pictures only; the designer, December 12, 2026). Parts 1 and 2 are built (Levels 31-35; Shapeshifter is on 36). Part 3 adds 4 before him ([PLAN](../../../docs/PLAN.md)).
+- **World 2: Ninja City** (Levels 31-40, night rooftops, lanterns, neon signs with pictures only; the designer, December 12, 2026). All built; Shapeshifter is on Level 40.
 - **The last level is always Shapeshifter's**, the giant three-headed cobra. He turns into World 1's cobras and hides as a lantern or chimney (the designer's name and tricks).
 - **The Snake Nest** is a secret bonus level outside `LEVELS`, opened by beating the last level (whatever its number). About 100 snakes and **no boss**. It moves no level number, chip or save (designer, December 24, 2026).
 - **The Fire Nest**, a second secret level like it, opened by beating The Snake Nest: every snake a Fire Snake, a free Fire Sword for that level only, no boss (designer, December 24, 2026). His stars are on fire there too, free, in that level only (designer, December 31, 2026).

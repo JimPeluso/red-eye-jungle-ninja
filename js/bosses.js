@@ -2,9 +2,10 @@
 'use strict';
 /* the giant cobras: one boss per level (see LEVELS[i].boss). Master Fang (5) rides his own; the Dragon Cobra (31) is
    the last boss of World 1: he has the big finish, then an egg that hatches (ends: 'egg'). World 2 (Ninja City) goes on
-   after him: Neon (32), then Shapeshifter (33, ends: 'game', the boss of the last level), then Glow (34), Slime (35),
-   Puff (36) and Luna (37), whose levels come before Shapeshifter's. Levels carry the index, so add new bosses at the
-   end of the list like every other boss and point the level at them (never reorder).
+   after him: Neon (32), then Shapeshifter (33, ends: 'game', the boss of the last level, Level 40), then Glow (34),
+   Slime (35), Puff (36), Luna (37), Gizmo (38), Gong (39), Tick-Tock (40) and Boo (41), whose levels (32 to 39) come
+   before Shapeshifter's. Levels carry the index, so add new bosses at the end of the list like every other boss and
+   point the level at them (never reorder).
    `final` is a big boss: the long finish, with fireworks in the sky.
    deco: what it wears or grows (horns, a hat, wings...), js/draw-boss-extras.js.
    ends: 'egg' (the Dragon Cobra) leaves an egg, then the World 1 beaten screen; 'game' (Shapeshifter) shows
@@ -437,5 +438,50 @@ const BOSSES = [
     deco: 'moon',
     atk: ['lunge', 'spit', 'slam', 'summon', 'slam'],
     col: { o: '#14203a', a: '#9aa8c4', b: '#b4c2dc', h: '#d6e2f4', m: '#bfe4ff', bl: '#f4f8ff' },
+  },
+  {
+    name: 'Gizmo',
+    mad: 'lasersweep',
+    sub: 'the giant robo cobra',
+    pal: 'robot',
+    hp: 190,
+    minion: 3,
+    redEye: true,
+    deco: 'robot',
+    atk: ['lunge', 'spit', 'summon', 'slam'],
+    col: { o: '#1a2430', a: '#8496a8', b: '#a2b4c4', h: '#e2eef6', m: '#ff3b3b', bl: '#46e8ff' },
+  },
+  {
+    name: 'Gong',
+    mad: 'gongblast',
+    sub: 'the giant bell cobra',
+    pal: 'gong',
+    hp: 195,
+    minion: 3,
+    deco: 'bell',
+    atk: ['slam', 'lunge', 'spit', 'summon'],
+    col: { o: '#3a1808', a: '#a2581c', b: '#bc6e26', h: '#f0b04a', m: '#ffd24a', bl: '#ffe6ac' },
+  },
+  {
+    name: 'Tick-Tock',
+    mad: 'clockhands',
+    sub: 'the giant clock cobra',
+    pal: 'clock',
+    hp: 200,
+    minion: 3,
+    deco: 'clock',
+    atk: ['lunge', 'summon', 'slam', 'spit'],
+    col: { o: '#101a34', a: '#b08a34', b: '#cca648', h: '#f0dc92', m: '#24407a', bl: '#f8f0d4' },
+  },
+  {
+    name: 'Boo',
+    mad: 'ghostsnakes',
+    sub: 'the giant ghost cobra',
+    pal: 'haunt',
+    hp: 205,
+    minion: 3,
+    deco: 'ghost',
+    atk: ['lunge', 'summon', 'spit', 'slam'],
+    col: { o: '#34507e', a: '#b8d4ee', b: '#d4e8fa', h: '#ffffff', m: '#7ab0e8', bl: '#f4fbff' },
   },
 ];

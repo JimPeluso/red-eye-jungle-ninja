@@ -1,4 +1,5 @@
-/* The scenery of Levels 24 to 30: outer space, candy land, under the sea, dinosaurs, pirates, honey and dragons. */
+/* The scenery of Levels 24 to 39 (outer space, candy land, under the sea, dinosaurs, pirates, honey, dragons and
+   Ninja City) and of the two secret levels. */
 'use strict';
 /* WORLDS, by the name in a palette's `world` (palettes.js). render() draws, from back to front:
    - sky(): things in the sky, right after the sun,
@@ -21,6 +22,11 @@ const WORLDS = {
   sewer: { sky: sewerSky, far: sewerArches, back: sewerPipe, front: sewerValve },
   smoke: { sky: smokeSky, far: smokeRoofs, back: smokeStack, front: chimneyPuffs },
   moon: { sky: moonSky, far: moonSpires, back: cityTower, front: moonBanner },
+  // Levels 36 to 39: the toy factory, the bell temple, the clock tower and the haunted house
+  robot: { sky: factorySky, far: factoryFar, back: robotArm, front: toyStand },
+  gong: { sky: bellSky, far: templeRoofs, back: templePillar, front: stoneLamp },
+  clock: { sky: clockSky, far: clockBeams, back: gearPost, front: gearHeap },
+  haunt: { sky: hauntSky, far: crookedHouse, back: bareTree, front: pumpkinFence },
   // The Snake Nest, the secret level
   nest: { sky: nestSky, far: nestTunnels, back: nestPillar, front: nestHeap, top: nestRoof, hang: nestRoot },
   // The Fire Nest, the second secret level
@@ -807,6 +813,10 @@ function cityLanterns(it, x) {
 function cityGap(a, b) {
   if (PAL.world === 'sewer') return sewerGap(a, b);
   if (PAL.world === 'moon') return skyGap(a, b);
+  if (PAL.world === 'robot') return machineGap(a, b, '#0a1624', '#3c5a74', '#ffd23a');
+  if (PAL.world === 'clock') return machineGap(a, b, '#0a0a18', '#7a5a2a', '#e8b84a');
+  if (PAL.world === 'gong') return templeGap(a, b);
+  if (PAL.world === 'haunt') return mistGap(a, b);
   ctx.fillStyle = '#07041a';
   ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
   ctx.fillStyle = '#150f33'; // far rooftops
@@ -1410,5 +1420,534 @@ function fireNestGround(s, a, b) {
     ctx.fillStyle = '#7c2a22';
     circle(cx + 30, cy + 10, 2.5);
     circle(cx - 31, cy + 5, 1.8);
+  }
+}
+
+/* ---------- Ninja City, Levels 36 to 39 ---------- */
+/** A cog seen face on, `teeth` teeth round it, turned by a, with a hole in the middle. */
+function cog(x, y, r, teeth, a, c, hole) {
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  for (let i = 0; i < teeth * 4; i++) {
+    const t = a + (i / (teeth * 4)) * 6.2832,
+      R = i % 4 < 2 ? r : r * 0.82;
+    ctx.lineTo(x + Math.cos(t) * R, y + Math.sin(t) * R);
+  }
+  ctx.fill();
+  ctx.fillStyle = hole;
+  circle(x, y, r * 0.32);
+}
+function nightStars(n, low) {
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < n; i++) {
+    ctx.globalAlpha = 0.25 + 0.4 * hh(i + 200);
+    circle(drift(i, 60, 0.02), TOP + hh(i + 90) * (low - TOP), 0.8 + hh(i + 40));
+  }
+  ctx.globalAlpha = 1;
+}
+/** Yellow and dark hazard stripes in a strip from x0 to x1, h tall with its top at y. */
+function hazard(x0, x1, y, h, yellow) {
+  ctx.fillStyle = yellow;
+  ctx.fillRect(x0, y, x1 - x0, h);
+  ctx.fillStyle = '#0a1624';
+  ctx.beginPath();
+  for (let x = x0; x + 10 + h <= x1; x += 20) {
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x + h, y);
+    ctx.lineTo(x + h + 10, y);
+    ctx.lineTo(x + 10, y + h);
+  }
+  ctx.fill();
+}
+
+/** Robo Toy Factory: big gears turning slowly high up. */
+function factorySky() {
+  nightStars(20, 220);
+  for (let i = 0; i < 3; i++) {
+    const x = drift(i, 270, 0.04),
+      y = 130 + i * 40,
+      a = T * 0.006 * (i % 2 ? -1 : 1);
+    cog(x, y, 66 - i * 8, 12, a, '#28506a', '#12293c');
+    cog(x + 78 - i * 8, y + 46, 34, 8, -a * 2, '#1e4058', '#12293c');
+  }
+}
+/** The factory's far wall, and a conveyor carrying wind-up toys and toy robots past. */
+function factoryFar() {
+  for (let i = 0; i < 6; i++) {
+    const x = drift(i, 200, 0.08),
+      h = 60 + hh(i + 9) * 60;
+    ctx.fillStyle = '#183449';
+    ctx.beginPath(); // a saw-tooth roof
+    ctx.moveTo(x - 60, 380);
+    ctx.lineTo(x - 60, 330 - h);
+    ctx.lineTo(x - 20, 300 - h);
+    ctx.lineTo(x - 20, 330 - h);
+    ctx.lineTo(x + 20, 300 - h);
+    ctx.lineTo(x + 20, 330 - h);
+    ctx.lineTo(x + 60, 330 - h);
+    ctx.lineTo(x + 60, 380);
+    ctx.fill();
+    ctx.fillStyle = '#3f9aae';
+    for (let k = 0; k < 3; k++) ctx.fillRect(x - 46 + k * 36, 346 - h, 18, 10);
+  }
+  for (let i = 0; i < 9; i++) toyOnBelt(drift(i, 100, 0.12, T * 0.35), 348, i % 3);
+  ctx.fillStyle = '#0a1624';
+  ctx.fillRect(0, 348, viewW + 1, 16);
+  hazard(0, viewW + 1, 354, 6, '#b89a34');
+  ctx.fillStyle = '#4e6e86';
+  for (let i = 0; i < 9; i++) circle(drift(i, 90, 0.12, T * 0.35), 351, 2.5);
+}
+/** One toy standing on the belt at y: 0 a toy robot, 1 a wind-up ball with a key, 2 a stack of blocks. */
+function toyOnBelt(x, y, kind) {
+  if (kind === 0) {
+    ctx.fillStyle = '#6a8aa0';
+    rr(x - 9, y - 18, 18, 18, 3);
+    rr(x - 7, y - 31, 14, 11, 3);
+    ctx.fillRect(x - 1, y - 37, 2, 6);
+    ctx.fillStyle = '#5ae0f0';
+    circle(x - 3, y - 26, 2);
+    circle(x + 3, y - 26, 2);
+    circle(x, y - 38, 2.5);
+  } else if (kind === 1) {
+    ctx.fillStyle = '#8a5a70';
+    circle(x, y - 11, 11);
+    ctx.fillStyle = '#c8b060';
+    const t = Math.abs(Math.cos(T * 0.08));
+    ell(x + 14, y - 14, 2 + 4 * t, 5);
+    ctx.fillRect(x + 9, y - 15, 5, 2);
+    ctx.fillRect(x - 10, y - 13, 20, 3);
+  } else {
+    ctx.fillStyle = '#5a8a6a';
+    rr(x - 10, y - 13, 20, 13, 2);
+    ctx.fillStyle = '#b89a50';
+    rr(x - 7, y - 25, 14, 12, 2);
+  }
+}
+/** A robot arm reaching and working slowly, or on some spots a steel post with a cog on it. */
+function robotArm(it, x) {
+  const top = it.top + 50;
+  ctx.fillStyle = PAL.tC[2];
+  rr(x - 20, 380, 40, 70, 5);
+  if (hh(it.x) > 0.55) {
+    ctx.fillRect(x - 6, top, 12, 390 - top);
+    cog(x, top, 30 + it.w, 10, T * 0.01, '#3a6078', PAL.tC[1]);
+    return;
+  }
+  const sway = Math.sin(T * 0.02 + it.x),
+    ex = x - 38 + sway * 8,
+    ey = top + 30,
+    hx = ex + 56 + sway * 14,
+    hy = top - 16 - sway * 12;
+  ctx.strokeStyle = '#3a6078';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(x, 386);
+  ctx.lineTo(ex, ey);
+  ctx.lineTo(hx, hy);
+  ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.beginPath(); // the claw
+  ctx.moveTo(hx + 14, hy - 8);
+  ctx.quadraticCurveTo(hx + 2, hy - 14, hx, hy);
+  ctx.quadraticCurveTo(hx + 4, hy + 14, hx + 16, hy + 10);
+  ctx.stroke();
+  ctx.fillStyle = '#b89a34';
+  circle(x, 386, 9);
+  circle(ex, ey, 9);
+  circle(hx, hy, 7);
+}
+/** A crate with hazard paint and a big toy robot or a cog on it, and now and then a lamp hanging from above. */
+function toyStand(it, x) {
+  ctx.fillStyle = PAL.tC[1];
+  rr(x - 34, 390, 68, 50, 4);
+  hazard(x - 30, x + 30, 394, 7, '#a88c30');
+  if (hh(it.x) > 0.5) {
+    ctx.fillStyle = '#3e5e76';
+    rr(x - 18, 354, 36, 36, 6);
+    rr(x - 14, 328 + Math.sin(T * 0.03 + it.x) * 2, 28, 22, 6);
+    ctx.fillStyle = '#5ac8d8';
+    circle(x - 6, 339 + Math.sin(T * 0.03 + it.x) * 2, 3.5);
+    circle(x + 6, 339 + Math.sin(T * 0.03 + it.x) * 2, 3.5);
+    ctx.fillStyle = '#a88c30';
+    circle(x, 372, 7);
+  } else cog(x, 372, 24, 9, -T * 0.015, '#3e5e76', PAL.tC[1]);
+}
+/** The factory's and the clock tower's gaps: a deep pit with cogs turning in it and hazard paint on the edges. */
+function machineGap(a, b, dark, metal, paint) {
+  ctx.fillStyle = dark;
+  ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
+  for (let x = Math.floor(a / 66) * 66; x < b + 66; x += 66)
+    cog(x + 20, WH - 12 - hh(x) * 20, 30, 9, T * 0.02 * (Math.round(x / 66) % 2 ? 1 : -1), metal, dark);
+  ctx.fillStyle = paint;
+  for (let k = 0; k < 3; k++) {
+    ctx.fillRect(a - 4, GY + 8 + k * 16, 9, 8);
+    ctx.fillRect(b - 5, GY + 8 + k * 16, 9, 8);
+  }
+}
+
+/** The Bell Temple: one giant bronze bell hanging in a red frame, swaying very slowly. */
+function bellSky() {
+  nightStars(35, 300);
+  const x = viewW * 0.4 - cam * 0.025;
+  ctx.fillStyle = '#5a1c1e';
+  ctx.fillRect(x - 130, 112, 18, 270);
+  ctx.fillRect(x + 112, 112, 18, 270);
+  ctx.fillRect(x - 142, 128, 284, 12);
+  ctx.beginPath(); // its little roof, curled up at the ends
+  ctx.moveTo(x - 172, 100);
+  ctx.quadraticCurveTo(x - 130, 112, x - 90, 84);
+  ctx.lineTo(x + 90, 84);
+  ctx.quadraticCurveTo(x + 130, 112, x + 172, 100);
+  ctx.lineTo(x + 148, 124);
+  ctx.lineTo(x - 148, 124);
+  ctx.fill();
+  ctx.fillStyle = '#c89a3a';
+  ctx.fillRect(x - 90, 80, 180, 5);
+  ctx.save();
+  ctx.translate(x, 140);
+  ctx.rotate(Math.sin(T * 0.018) * 0.035);
+  ctx.fillStyle = '#c89a3a';
+  ctx.fillRect(-5, 0, 10, 22);
+  const shape = (g, c) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(-84 - g, 168 + g);
+    ctx.quadraticCurveTo(-60 - g, 150, -58 - g, 80);
+    ctx.quadraticCurveTo(-56 - g, 16 - g, 0, 16 - g);
+    ctx.quadraticCurveTo(56 + g, 16 - g, 58 + g, 80);
+    ctx.quadraticCurveTo(60 + g, 150, 84 + g, 168 + g);
+    ctx.closePath();
+    ctx.fill();
+  };
+  shape(4, '#3a2410');
+  shape(0, '#8a6228');
+  ctx.fillStyle = '#b08838';
+  ctx.fillRect(-58, 70, 116, 10);
+  ctx.fillRect(-72, 146, 144, 10);
+  ell(-32, 112, 7, 30);
+  ctx.fillStyle = '#6a4a1c';
+  for (let i = -2; i <= 2; i++) circle(i * 22, 100, 5);
+  ctx.restore();
+}
+/** Far temple roofs in tiers, with gold tips. */
+function templeRoofs() {
+  for (let i = 0; i < 6; i++) {
+    const x = drift(i, 210, 0.08),
+      n = 2 + (i % 2),
+      base = 385;
+    ctx.fillStyle = '#0e4230';
+    ctx.fillRect(x - 28, base - n * 44, 56, n * 44);
+    for (let k = 1; k <= n; k++) {
+      const y = base - k * 44,
+        w = 72 - k * 11;
+      ctx.fillStyle = '#4a1e22';
+      ctx.beginPath();
+      ctx.moveTo(x - w, y + 4);
+      ctx.quadraticCurveTo(x - w * 0.5, y, x - 16, y - 16);
+      ctx.lineTo(x + 16, y - 16);
+      ctx.quadraticCurveTo(x + w * 0.5, y, x + w, y + 4);
+      ctx.lineTo(x + w - 14, y + 10);
+      ctx.lineTo(x - w + 14, y + 10);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#b89040';
+    circle(x, base - n * 44 - 22, 5);
+    ctx.fillRect(x - 12, base - 24, 8, 12);
+    ctx.fillRect(x + 4, base - 24, 8, 12);
+  }
+}
+/** A tall dark red pillar with gold bands and a small bell hanging from its beam. */
+function templePillar(it, x) {
+  if (hh(it.x + 2) < 0.4) return; // gaps between them, so the bell shows
+  const top = it.top + 30;
+  ctx.fillStyle = '#561a1e';
+  ctx.fillRect(x - 10, top, 20, 450 - top);
+  ctx.fillStyle = '#6e2628';
+  ctx.fillRect(x - 10, top, 6, 450 - top);
+  ctx.fillStyle = '#a8842e';
+  ctx.fillRect(x - 13, top + 8, 26, 6);
+  ctx.fillRect(x - 13, 396, 26, 8);
+  ctx.fillStyle = '#561a1e';
+  ctx.fillRect(x - 34, top - 6, 68, 10);
+  const sw = Math.sin(T * 0.03 + it.x) * 2;
+  ctx.fillStyle = '#a8842e';
+  ctx.beginPath();
+  ctx.moveTo(x + 22 + sw - 9, top + 26);
+  ctx.quadraticCurveTo(x + 22 + sw, top - 2, x + 22 + sw + 9, top + 26);
+  ctx.fill();
+  circle(x + 22 + sw, top + 29, 3);
+}
+/** A stone lantern with a warm window, by a low red railing. */
+function stoneLamp(it, x) {
+  ctx.fillStyle = '#5a1c1e';
+  ctx.fillRect(x - 70, 404, 140, 7);
+  for (let k = -2; k <= 2; k++) ctx.fillRect(x + k * 32 - 3, 398, 6, 36);
+  if (hh(it.x) < 0.4) return;
+  ctx.fillStyle = '#365e4e';
+  ctx.fillRect(x - 7, 380, 14, 40);
+  rr(x - 18, 350, 36, 32, 4);
+  ctx.beginPath();
+  ctx.moveTo(x - 30, 352);
+  ctx.lineTo(x, 328);
+  ctx.lineTo(x + 30, 352);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 205, 90, 0.18)';
+  circle(x, 366, 28);
+  ctx.fillStyle = '#e8b850';
+  rr(x - 9, 357, 18, 18, 3);
+}
+/** The Bell Temple's gap: a dark drop with little gold lamps far below. */
+function templeGap(a, b) {
+  ctx.fillStyle = '#03140f';
+  ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
+  for (let x = Math.floor(a / 34) * 34; x < b + 34; x += 34) {
+    const y = WH - 10 - hh(x) * 34;
+    ctx.fillStyle = '#4a1e22';
+    ctx.fillRect(x - 2, y + 5, 22, 60);
+    ctx.fillStyle = '#ffcc55';
+    circle(x + 9, y, 2.5);
+  }
+}
+
+/** A giant clock face lit from behind, its hands creeping round. */
+function clockFace(x, y, r, seed) {
+  ctx.fillStyle = 'rgba(255, 205, 110, 0.14)';
+  circle(x, y, r * 1.35);
+  ctx.fillStyle = '#5a4020';
+  circle(x, y, r + 9);
+  ctx.fillStyle = '#a8843a';
+  circle(x, y, r + 4);
+  ctx.fillStyle = '#c8b078';
+  circle(x, y, r - 3);
+  ctx.strokeStyle = '#4a3418';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  for (let i = 0; i < 12; i++) {
+    const a = i * 0.5236;
+    ctx.moveTo(x + Math.cos(a) * r * 0.72, y + Math.sin(a) * r * 0.72);
+    ctx.lineTo(x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.86);
+  }
+  for (const [speed, len] of [
+    [0.004, 0.68],
+    [0.00033, 0.45],
+  ]) {
+    const a = T * speed + seed;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * r * len, y + Math.sin(a) * r * len);
+  }
+  ctx.stroke();
+}
+function clockSky() {
+  nightStars(30, 300);
+  for (let i = 0; i < 2; i++) {
+    const x = drift(i, 340, 0.04),
+      y = 170 + i * 20;
+    cog(x - 90, y + 50, 46, 10, T * 0.006, '#3a2c20', '#0a1230');
+    cog(x + 84, y - 44, 32, 8, -T * 0.009, '#3a2c20', '#0a1230');
+    // the pendulum hangs under the clock and swings
+    const a = Math.sin(T * 0.035 + i * 2) * 0.34,
+      px = x + Math.sin(a) * 180,
+      py = y + Math.cos(a) * 180;
+    ctx.strokeStyle = '#6a5028';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(px, py);
+    ctx.stroke();
+    ctx.fillStyle = '#5a4020';
+    circle(px, py, 24);
+    ctx.fillStyle = '#9a7a34';
+    circle(px, py, 19);
+    clockFace(x, y, 76 - i * 10, i * 2.3);
+  }
+}
+/** The tower's wooden beams, far off. */
+function clockBeams() {
+  ctx.strokeStyle = '#231a24';
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const x = drift(i, 200, 0.08);
+    ctx.moveTo(x, 290);
+    ctx.lineTo(x, 450);
+    ctx.moveTo(x - 70, 302);
+    ctx.lineTo(x + 70, 302);
+    ctx.moveTo(x, 370);
+    ctx.lineTo(x + 60, 305);
+  }
+  ctx.stroke();
+}
+/** A wooden post with brass bands and a cog turning on it. */
+function gearPost(it, x) {
+  if (hh(it.x + 3) < 0.35) return; // gaps between them, for the clocks
+  const top = it.top + 90;
+  ctx.fillStyle = '#34221a';
+  ctx.fillRect(x - 11, top, 22, 450 - top);
+  ctx.fillStyle = '#48301f';
+  ctx.fillRect(x - 11, top, 7, 450 - top);
+  ctx.fillStyle = '#8a6a2c';
+  ctx.fillRect(x - 13, top + 46, 26, 7);
+  cog(x, top, 16 + it.w, 10, T * 0.012 * (hh(it.x) > 0.5 ? 1 : -1), '#574020', '#34221a');
+}
+/** Cogs and a wooden rail low down. */
+function gearHeap(it, x) {
+  ctx.fillStyle = '#2a1c14';
+  ctx.fillRect(x - 100, 402, 200, 9);
+  ctx.fillRect(x - 4, 402, 9, 30);
+  const s = hh(it.x) > 0.5 ? 1 : -1;
+  cog(x - 24 * s, 406, 30, 10, T * 0.01, '#4a361c', '#2a1c14');
+  cog(x + 20 * s, 418, 20, 8, -T * 0.015, '#584222', '#2a1c14');
+}
+
+/** A small friendly ghost: a white blob with a wavy hem, two dot eyes and a smile. */
+function tinyGhost(x, y, s) {
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = '#e8fff0';
+  ctx.beginPath();
+  ctx.arc(x, y, 11 * s, Math.PI, 0);
+  ctx.lineTo(x + 11 * s, y + 14 * s);
+  for (let i = 1; i <= 3; i++)
+    ctx.quadraticCurveTo(x + (11 - i * 7.33 + 3.66) * s, y + 7 * s, x + (11 - i * 7.33) * s, y + 14 * s);
+  ctx.fill();
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = '#2a1c48';
+  circle(x - 4 * s, y - 2 * s, 1.8 * s);
+  circle(x + 4 * s, y - 2 * s, 1.8 * s);
+  ctx.strokeStyle = '#2a1c48';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(x, y + 1 * s, 4 * s, 0.4, 2.7);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+function hauntSky() {
+  nightStars(30, 300);
+  const mx = viewW * 0.68 - cam * 0.01;
+  ctx.fillStyle = 'rgba(160, 255, 180, 0.12)';
+  circle(mx, 150, 76);
+  ctx.fillStyle = '#e4ffd8';
+  circle(mx, 150, 48);
+  ctx.fillStyle = '#c4e8c0';
+  circle(mx - 14, 138, 9);
+  circle(mx + 16, 164, 12);
+  ctx.fillStyle = 'rgba(130, 240, 160, 0.09)';
+  for (let i = 0; i < 5; i++) ell(drift(i, 190, 0.05, T * 0.12), 250 + hh(i) * 70, 120, 18);
+  for (let i = 0; i < 3; i++)
+    tinyGhost(drift(i, 260, 0.06, T * 0.15), 150 + i * 28 + Math.sin(T * 0.025 + i * 2) * 10, 0.9);
+}
+/** The crooked house on its hill, windows lit. */
+function crookedHouse() {
+  const x = drift(1, 520, 0.08);
+  ctx.fillStyle = '#180c30';
+  ctx.beginPath(); // a leaning body, a tall tower and two pointed roofs, none of them straight
+  ctx.moveTo(x - 80, 420);
+  ctx.lineTo(x - 70, 270);
+  ctx.lineTo(x - 90, 274);
+  ctx.lineTo(x - 30, 206);
+  ctx.lineTo(x + 16, 262);
+  ctx.lineTo(x + 22, 188);
+  ctx.lineTo(x + 8, 192);
+  ctx.lineTo(x + 58, 122);
+  ctx.lineTo(x + 86, 184);
+  ctx.lineTo(x + 72, 184);
+  ctx.lineTo(x + 86, 420);
+  ctx.strokeStyle = '#7a5aa8'; // a pale edge, so it stands out from the night
+  ctx.lineWidth = 4;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.fill();
+  ctx.fillRect(x - 58, 206, 14, 40);
+  ctx.fillStyle = '#ffd35a';
+  for (const [dx, dy, a] of [
+    [-48, 298, -0.08],
+    [-14, 300, 0.07],
+    [40, 214, 0.1],
+    [46, 276, -0.06],
+    [-34, 240, 0.12],
+  ]) {
+    ctx.save();
+    ctx.translate(x + dx, dy);
+    ctx.rotate(a);
+    ctx.fillRect(-8, -10, 16, 20);
+    ctx.fillStyle = '#180c30';
+    ctx.fillRect(-1, -10, 2, 20);
+    ctx.fillRect(-8, -1, 16, 2);
+    ctx.fillStyle = '#ffd35a';
+    ctx.restore();
+  }
+}
+/** A bare tree with crooked branches. */
+function bareTree(it, x) {
+  if (hh(it.x + 1) < 0.4) return; // gaps between them, so the house shows
+  const top = it.top + 30,
+    lean = (hh(it.x) - 0.5) * 24;
+  ctx.strokeStyle = '#231240';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(x, 450);
+  ctx.quadraticCurveTo(x - lean, 320, x + lean, top);
+  ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x, 330);
+  ctx.quadraticCurveTo(x - 30, 320, x - 36, 284);
+  ctx.lineTo(x - 52, 272);
+  ctx.moveTo(x, 290);
+  ctx.quadraticCurveTo(x + 32, 278, x + 34, 244);
+  ctx.lineTo(x + 50, 236);
+  ctx.moveTo(x + lean, top);
+  ctx.lineTo(x + lean - 22, top - 30);
+  ctx.moveTo(x + lean, top);
+  ctx.lineTo(x + lean + 18, top - 34);
+  ctx.stroke();
+}
+/** An old iron fence with a pumpkin or a rounded gravestone beside it. */
+function pumpkinFence(it, x) {
+  ctx.fillStyle = '#0e0620';
+  ctx.fillRect(x - 96, 404, 192, 4);
+  for (let k = -5; k <= 5; k++) {
+    ctx.fillRect(x + k * 18 - 2, 392, 4, 44);
+    circle(x + k * 18, 391, 4);
+  }
+  if (hh(it.x) > 0.75) {
+    ctx.fillStyle = '#4a3c6a';
+    rr(x - 18, 376, 36, 54, 17);
+    ctx.fillStyle = '#6a5a90';
+    ctx.fillRect(x - 8, 392, 16, 4);
+    return;
+  }
+  const y = 404;
+  ctx.fillStyle = '#4a7a3a';
+  ctx.fillRect(x - 3, y - 24, 6, 9);
+  ctx.fillStyle = '#c8651e';
+  ell(x, y, 24, 18);
+  ctx.fillStyle = '#e07c28';
+  ell(x, y, 14, 18);
+  ctx.fillStyle = '#ffe070';
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(x + s * 13, y - 1);
+    ctx.lineTo(x + s * 4, y - 1);
+    ctx.lineTo(x + s * 9, y - 9);
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.moveTo(x - 13, y + 5);
+  ctx.quadraticCurveTo(x, y + 17, x + 13, y + 5);
+  ctx.quadraticCurveTo(x, y + 9, x - 13, y + 5);
+  ctx.fill();
+}
+/** The Haunted House's gap: soft green mist curling in the dark. */
+function mistGap(a, b) {
+  ctx.fillStyle = '#0a0418';
+  ctx.fillRect(a - 4, GY - 6, b - a + 8, WH - GY + 60);
+  ctx.fillStyle = 'rgba(130, 240, 160, 0.22)';
+  for (let x = Math.floor(a / 44) * 44; x < b + 44; x += 44) {
+    const r = 18 + hh(x) * 14;
+    ell(x + 10 + Math.sin(T * 0.02 + x) * 8, WH - 16 - hh(x + 2) * 22, r * 1.4, r * 0.6);
   }
 }
