@@ -459,16 +459,16 @@ function fireShot(v) {
   ctx.fillStyle = '#fffbe0';
   circle(v.x - back * 3, v.y - 1, 3);
 }
-/* The Fire Snake's flames on the ground: flicker, then shrink away. */
+/* The Fire Snake's flames, on the ground or on the log it's on (z.y): flicker, then shrink away. */
 function drawFlame(z) {
   const grow = Math.min(1, z.t / 6),
     left = Math.min(1, (z.warn + z.act + 14 - z.t) / 30),
     flick = 0.85 + Math.sin(T * 0.6 + z.x) * 0.15,
     h = z.h * grow * left * flick;
   ctx.fillStyle = '#e8481c';
-  flameShape(z.x, GY + 2, z.w * 0.5, h);
+  flameShape(z.x, (z.y ?? GY) + 2, z.w * 0.5, h);
   ctx.fillStyle = '#ff9f43';
-  flameShape(z.x + 2, GY + 2, z.w * 0.34, h * 0.75);
+  flameShape(z.x + 2, (z.y ?? GY) + 2, z.w * 0.34, h * 0.75);
   ctx.fillStyle = '#ffe14d';
-  flameShape(z.x + 1, GY + 2, z.w * 0.18, h * 0.45);
+  flameShape(z.x + 1, (z.y ?? GY) + 2, z.w * 0.18, h * 0.45);
 }

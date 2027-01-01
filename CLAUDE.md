@@ -1,6 +1,6 @@
 # Red Eye: Jungle Ninja — project notes for Claude
 
-Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 36 levels so far, and each one ends with a giant cobra boss (plus one secret bonus level). Master Fang rides his cobra on Level 10, the Spike King waits on Level 23, and the Dragon Cobra guards Level 30, the end of World 1. His egg hatches Shapeshifter, a baby three-headed cobra who runs off to World 2 (Ninja City) and is its last boss.
+Red Eye is a ninja with a red headband fighting snakes in a jungle. It's a side-scrolling, Mario-style platformer that runs in the browser. There are 40 levels, and each one ends with a giant cobra boss (plus two secret bonus levels). Master Fang rides his cobra on Level 10, the Spike King waits on Level 23, and the Dragon Cobra guards Level 30, the end of World 1. His egg hatches Shapeshifter, a baby three-headed cobra who runs off to World 2 (Ninja City) and is its last boss.
 
 - **Who's who.** The **game designer is a 10-year-old boy**: the ideas, names and rules are his. His dad (the repo owner) runs the project, builds it with Claude and reviews the code.
 - **Where it's played.** Mostly on an **iPad in landscape** with the on-screen touch buttons, sometimes on a laptop with the keyboard.
@@ -104,7 +104,7 @@ Every agent starts with these too. They live in one file, so change them there:
   - `?fps`: the frame rate at the top of the screen, and the lowest it got while a Nightfall was dark. Use it for
     the iPad frame-rate check: `http://<laptop-ip>:8000/?mad=15&fps`.
   - `?coins=600`: fills the piggy bank with 600 coins, to try the shop and the weapons. The live game's piggy bank is untouched.
-  - `?unlock`: opens every level on the title screen, to try the last ones. The live game's saves are untouched.
+  - `?unlock`: opens every level and both secret levels on the title screen, to try them. The live game's saves are untouched.
 
 **Test it**
 - `./dev npm test` runs everything (10 to 20 minutes), as a laptop in Chromium and an iPad in WebKit (Safari's engine). One test file: `./dev npx playwright test tests/ui.spec.mjs`. Only one run at a time.

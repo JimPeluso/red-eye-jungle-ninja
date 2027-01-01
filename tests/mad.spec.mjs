@@ -149,8 +149,8 @@ async function madBoss(page, n) {
 // Every boss with a mad move, in level order, and the dodge a player would use (tests/dodges.mjs): walk to safe
 // ground, duck, or jump it. A jump's `at` is the middle of the distances a standing jump clears it from:
 // Tidal Wave 24-68px, Mud Wave 20-72px, Fire Wall 24-68px, Spike Ball 26-88px (there and back), Twister 26-72px, Rex Stomp 24-128px,
-// Thunder Clap 32-152px, Shadow Snakes 8-86px, Chocolate Wave 24-68px, Shark Attack 24-116px. Runners set off just in front of the boss, so their jumps start
-// further back (x 300).
+// Thunder Clap 32-152px, Shadow Snakes 8-86px, Chocolate Wave 24-68px, Shark Attack 24-116px, Ghost Snakes 10-114px. Runners set off
+// just in front of the boss, so their jumps start further back (x 300).
 const MOVES = [
   [1, 'Moss', 'Vine Grab!', 'walk'],
   [2, 'Thunder', 'Lightning Call!', 'walk'],
@@ -186,7 +186,11 @@ const MOVES = [
   [33, 'Slime', 'Slime Geysers!', 'walk'],
   [34, 'Puff', 'Smoke Bombs!', 'walk'],
   [35, 'Luna', 'Moonbeams!', 'walk'],
-  [36, 'Shapeshifter', 'Three-Head Rush!', 'jump', { at: 76, times: 3, x: 300 }],
+  [36, 'Gizmo', 'Laser Sweep!', 'duck'],
+  [37, 'Gong', 'Gong Blast!', 'duck'],
+  [38, 'Tick-Tock', 'Clock Hands!', 'duck'],
+  [39, 'Boo', 'Ghost Snakes!', 'jump', { at: 62, times: 4, x: 300 }],
+  [40, 'Shapeshifter', 'Three-Head Rush!', 'jump', { at: 76, times: 3, x: 300 }],
 ];
 
 test('every mad move has a name, a tip, a part, a look and a sound, and is in the table above', async ({ page }) => {
@@ -247,6 +251,53 @@ for (const [n, boss, move, how, opts] of MOVES)
       expect(next).not.toBe('dazed');
     });
   });
+
+// Tick-Tock's Clock Hands (Level 38): the only sweep that comes back.
+test('Clock Hands swing there and back: standing up between them gets hit by the second, and only one heart in all', async ({
+  page,
+}) => {
+  await madBoss(page, 38);
+  const play = upAt =>
+    page.evaluate(upAt => {
+      const t = __t,
+        hands = [],
+        hits = [];
+      let hearts = t.p.hearts;
+      t.key.D = upAt ? 1 : 0;
+      for (let f = 0; f < 500 && t.waves.some(w => w.sweep); f++) {
+        const w = t.waves.find(w => w.sweep);
+        if (hands.at(-1) !== w.hand) hands.push(w.hand);
+        if (w.hand === 'hour' && upAt === 'hour') t.key.D = 0;
+        t.p.inv = 0; // no blinking to hide behind: one move takes one heart by itself
+        t.step();
+        if (t.p.hearts < hearts) hits.push(w.hand);
+        hearts = t.p.hearts;
+      }
+      t.key.D = 0;
+      return { hands, hits };
+    }, upAt);
+  expect(await play(0), 'never ducking').toEqual({ hands: ['minute', 'hour'], hits: ['minute'] });
+  await page.evaluate(() => Object.assign(__t.B, { st: 'idle', t: 1, madIn: 1 }));
+  await page.evaluate(() => __t.step());
+  expect(await page.evaluate(() => __t.B.st)).toBe('mad');
+  expect(await play('hour'), 'ducking only the first').toEqual({ hands: ['minute', 'hour'], hits: ['hour'] });
+});
+
+test('the three ducks of Levels 36 to 38 are over at very different times', async ({ page }) => {
+  const took = {};
+  for (const n of [36, 37, 38]) {
+    await madBoss(page, n);
+    took[n] = await page.evaluate(() => {
+      __t.p.inv = 1e6;
+      let f = 0;
+      for (; f < 600 && __t.waves.some(w => w.sweep); f++) __t.step();
+      return f;
+    });
+  }
+  expect(took[36], 'the laser is quick').toBeLessThan(140);
+  expect(took[37], 'the sound wave is slow').toBeGreaterThan(took[36] + 40);
+  expect(took[38], 'the clock hands go there and back').toBeGreaterThan(took[37] + 30);
+});
 
 // The Dragon Cobra (Level 30): Copycat, a different boss's mad move each time, with his own Venom Rain in between.
 /** Starts the fight with the Dragon Cobra and brings him to half health. */

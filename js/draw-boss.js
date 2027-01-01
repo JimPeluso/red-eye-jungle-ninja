@@ -145,7 +145,58 @@ function headNecks(b) {
     neckTube(bodyRoot().x - 4 + (i - 1) * 8, bodyRoot().y - 6, hx + 12, hy + 16, guise(b).heads[i].col);
   }
 }
+/* Boo is see-through. His body is overlapping circles, so drawing them see-through would show every one: instead
+   cobraBody() draws his body and head solid onto a canvas of their own, and stamps that on the screen once, a little
+   see-through (solid when he can be hit). cobraHead() then has nothing left to do. So it all happens at the body's
+   turn: snakes and hearts in front of him stay easy to see. */
+const GHOST_ALPHA = 0.8;
+let ghostCv = null,
+  ghostCx = null;
+const isGhost = b => guise(b).deco === 'ghost';
+function drawGhost() {
+  const b = B;
+  if (!ghostCv) {
+    ghostCv = document.createElement('canvas');
+    ghostCv.width = ghostCv.height = 0;
+    ghostCx = ghostCv.getContext('2d');
+  }
+  const W = ctx.canvas.width,
+    H = ctx.canvas.height,
+    m = ctx.getTransform();
+  // only the part of the screen he can be in is cleared and stamped, for the iPad (right of x 1015 the temple's
+  // wall is in front of him anyway)
+  const px = x => Math.max(0, Math.min(W, Math.round(m.a * x + m.e))),
+    py = y => Math.max(0, Math.min(H, Math.round(m.d * y + m.f))),
+    left = px(b.hx - 90),
+    top = py(Math.min(b.hy - 115, GY - 140)),
+    wide = px(1015) - left,
+    high = py(GY + 10) - top;
+  if (wide <= 0 || high <= 0) return;
+  // the canvas is only as big as he needs (it grows in steps, so it isn't made again every frame): copying a
+  // screen-sized one every frame is slow
+  if (ghostCv.width < wide || ghostCv.height < high) {
+    ghostCv.width = Math.max(ghostCv.width, Math.ceil(wide / 128) * 128);
+    ghostCv.height = Math.max(ghostCv.height, Math.ceil(high / 128) * 128);
+  }
+  ghostCx.setTransform(1, 0, 0, 1, 0, 0);
+  ghostCx.clearRect(0, 0, ghostCv.width, ghostCv.height);
+  ghostCx.setTransform(m.a, m.b, m.c, m.d, m.e - left, m.f - top);
+  drawOn(ghostCx, () => {
+    solidBody();
+    headDraw(b.hx, b.hy, b.col, null);
+  });
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // the flicker when he's hit is here, for all of him at once
+  ctx.globalAlpha = b.inv > 0 && (b.inv >> 2) % 2 ? 0.55 : b.st === 'stuck' || b.st === 'dazed' ? 1 : GHOST_ALPHA;
+  ctx.drawImage(ghostCv, 0, 0, wide, high, left, top, wide, high);
+  ctx.restore();
+}
 function cobraBody() {
+  if (isGhost(B)) drawGhost();
+  else solidBody();
+}
+function solidBody() {
   const b = B,
     g = guise(b),
     pts = bodyPts(b);
@@ -193,11 +244,13 @@ function cobraBody() {
       k = g.heads ? 0.22 : 0.42; // Shapeshifter's coil keeps a small belly shine, not a white cloud
     circle(x - r * k, y + (g.heads ? r * 0.35 : 2), r * k);
   }
+  if (g.deco) BOSS_DECO[g.deco].body?.(b, pts); // plates and bells, over it
 }
 /** The cobra's head. Shapeshifter has three: the two that aren't acting first (smaller, behind), then the
     acting one in front, each in its own colours (BOSSES[].heads[i].col). */
 function cobraHead() {
   const b = B;
+  if (isGhost(b)) return; // drawn with his body (drawGhost)
   if (!guise(b).heads || !b.heads) return headDraw(b.hx, b.hy, b.col, null);
   const order = [0, 1, 2].filter(i => i !== b.head).sort((i, j) => b.heads[i].y - b.heads[j].y);
   order.push(b.head);
@@ -226,7 +279,7 @@ function headDraw(hx, hy, C, hd) {
     ctx.scale(0.86, 0.86);
     ctx.translate(-hx, -hy);
   }
-  if (act && b.inv > 0 && (b.inv >> 2) % 2) ctx.globalAlpha = 0.55;
+  if (act && b.inv > 0 && (b.inv >> 2) % 2 && !isGhost(b)) ctx.globalAlpha = 0.55;
   const ko = b.st === 'defeat',
     shk = b.st === 'windup' && act ? Math.sin(b.tick * 1.3) * 2 : ko && b.dt < KO.shock ? Math.sin(b.dt * 2.5) * 4 : 0;
   ctx.translate(shk, 0);

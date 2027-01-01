@@ -137,6 +137,8 @@ function ground(s, a, b) {
   ctx.fillRect(s[0], GY + 58, w, WH);
   if (PAL.world === 'nest')
     nestGround(s, a, b); // eggs and tunnels in the earth (draw-worlds.js)
+  else if (PAL.world === 'firenest')
+    fireNestGround(s, a, b); // burnt eggs and ash (draw-worlds.js)
   else {
     ctx.fillStyle = d[2];
     for (let x = Math.ceil(a / 56) * 56; x < b; x += 56) {

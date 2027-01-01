@@ -58,7 +58,8 @@ function autoCoins(L) {
   return c;
 }
 for (const L of LEVELS) if (!L.coins) L.coins = autoCoins(L);
-NEST_LEVEL.coins = autoCoins(NEST_LEVEL); // the secret level isn't in LEVELS
+NEST_LEVEL.coins = autoCoins(NEST_LEVEL); // the secret levels aren't in LEVELS
+FIRE_NEST_LEVEL.coins = autoCoins(FIRE_NEST_LEVEL);
 
 /* ---------- scenery, seeded so it is the same every time ---------- */
 let seed = 11;

@@ -297,6 +297,27 @@ function burnFlames(x, y, size) {
     ctx.fill();
   }
 }
+/** A throwing star on fire (The Fire Nest): the usual spinning star in a hot glow, with flames streaming out behind. */
+function fireStar(s) {
+  const flick = Math.sin(T * 0.9 + s.x * 0.05);
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate(s.vx > 0 ? -Math.PI / 2 : Math.PI / 2); // a flame's point is up: turn it to point back
+  ctx.fillStyle = '#e8481c';
+  flameShape(0, 0, 10, 36 + flick * 6);
+  flameShape(-6, 0, 4, 22 - flick * 5); // two small tongues at its sides
+  flameShape(6, 0, 4, 22 + flick * 5);
+  ctx.fillStyle = '#ff9f43';
+  flameShape(0, 0, 8, 26 - flick * 4);
+  ctx.fillStyle = '#ffe14d';
+  flameShape(0, 0, 5, 16 + flick * 3);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,120,30,.35)';
+  circle(s.x, s.y, 16 + flick);
+  ctx.fillStyle = 'rgba(255,210,60,.6)';
+  circle(s.x, s.y, 12);
+  shuriken(s.x, s.y, 10, s.r);
+}
 /** A Lightning Sword zap: a jagged bolt from where the sword hit to the snake it jumped to. */
 function zapLine(z) {
   const n = 8,

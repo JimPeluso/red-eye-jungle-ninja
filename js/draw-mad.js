@@ -11,7 +11,9 @@
    - Big wave: draw(w) draws it, using cols (curlWave: edge, body, shine and foam; mudWave: edge, body, shine and
      blobs).
    - Sweep: glow is the colour of the guide line and trail ('r, g, b'), cols the thing's own colours (dark to
-     light), and draw(w, y, r, L) draws it at height y and size r (r is 30 when it's fully formed).
+     light), and draw(w, y, r, L) draws it at height y and size r (r is 30 when it's fully formed). Optional: wide
+     (the guide line runs across the whole screen, not just up to it), line (the line's height above the ground
+     instead of the middle of the thing) and trail: false (no fading trail behind it).
    - Roller: draw(w) draws it all.
    - Runners: draw(w) draws one: its warning where it sets off (while w.warn > 0), then on its way. When it sets off
      it lands like a ground spot (shake, dust, spark, bits, sound), plus bolt (lightning strikes there) and trail
@@ -121,6 +123,27 @@ const LOOKS = {
     sound: 'spit',
   }, // Slime
   moonbeam: { draw: drawMoonbeam, shake: 3, sound: 'zap' }, // Luna
+  // Ninja City, Levels 36 to 39 (their drawings are in js/draw-mad-worlds.js): three sweeps to duck and one runner.
+  // `wide` runs the guide line across the whole screen, `line` sets its height above the ground.
+  laser: { glow: '255, 70, 70', cols: ['#4a0610', '#ff2a2a', '#ffffff'], draw: drawLaser, wide: true, trail: false }, // Gizmo
+  gongwave: {
+    glow: '255, 200, 90',
+    cols: ['#5a3008', '#e8a830', '#ffe6a0'],
+    draw: drawGongWave,
+    wide: true,
+    line: 46,
+    trail: false,
+  }, // Gong
+  // clockhand swings there and back: what its drawing uses (hand, pivot, tip, rest) is above hangHands() in mad.js
+  clockhand: {
+    glow: '255, 220, 120',
+    cols: ['#101a34', '#d8ac40', '#fff0c0'],
+    draw: drawClockHand,
+    wide: true,
+    line: 46,
+    trail: false,
+  }, // Tick-Tock
+  ghostsnake: { draw: drawGhostSnake, cols: ['#2a4474', '#d0e8ff', '#ffffff'], sound: 'boo' }, // Boo
   trio: { draw: drawTrioRunner, dust: 8, trail: 2, sound: 'roar' }, // Shapeshifter: one per head, its colours
   // runners. twister cols: outline, body, swirls and leaves
   twister: {
@@ -892,16 +915,17 @@ function drawSweep(w) {
     k = w.warn > 0 ? 1 - w.warn / MAD_WARN : 1,
     r = 30 * (0.35 + 0.65 * k);
   if (w.warn > 0) {
+    const ly = L.line ? GY - L.line : y;
     ctx.save();
     ctx.strokeStyle = `rgba(${L.glow}, ${(0.25 + 0.4 * k).toFixed(3)})`;
     ctx.lineWidth = 3;
     ctx.setLineDash([14, 12]);
     ctx.beginPath();
-    ctx.moveTo(Math.max(0, cam), y);
-    ctx.lineTo(w.x - 24, y);
+    ctx.moveTo(L.wide ? cam : Math.max(0, cam), ly);
+    ctx.lineTo(L.wide ? cam + viewW : w.x - 24, ly);
     ctx.stroke();
     ctx.restore();
-  } else
+  } else if (L.trail !== false)
     for (let i = 1; i <= 3; i++) {
       ctx.fillStyle = `rgba(${L.glow}, ${(0.24 - i * 0.06).toFixed(3)})`;
       ell(w.x + 8 + i * 20, y, 24 - i * 4, 20 - i * 4);

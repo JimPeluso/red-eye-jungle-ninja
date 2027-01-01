@@ -6,7 +6,7 @@ The rules for these files (one shared scope, load order, no build step) are in t
 |---|---|
 | `js/core.js` | `$`, the canvas `cv`/`ctx`, world constants `WH=580` (world height), `GY=460` (top of the ground), `STEP` (60 fps tick), `ARENA=960` (boss arena width), `drawOn` (borrow the drawing code for another canvas) |
 | `js/palettes.js` | `PALS`: the colours of every world |
-| `js/levels.js` | Levels 1–10 (hand-made), `genLevel()` and the levels it builds (11 on), `LEVELS`, the special snakes' places (`NEW_SNAKES`), `arena()`, `EXTRA_SNAKES`, The Snake Nest (`NEST_ROOMS`, `NEST_LEVEL`) |
+| `js/levels.js` | Levels 1–10 (hand-made), `genLevel()` and the levels it builds (11 on), `LEVELS`, the special snakes' places (`NEW_SNAKES`), `arena()`, `EXTRA_SNAKES`, the secret levels (`buildNest`; `NEST_ROOMS`, `fillNest`, `NEST_LEVEL`; `FIRE_ROOMS`, `fillFireNest`, `fireLedges`, `FIRE_NEST_LEVEL`) |
 | `js/bosses.js` | `BOSSES`: every giant cobra |
 | `js/scenery.js` | Coins (Level 1 hand-placed in `CO`, others via `autoCoins`), seeded background scenery, `load(level)` |
 | `js/state.js` | Game state variables, helpers (`hit`, `rnd`, `pp`), `mkSnake`, `newPlayer`, `startLevel`, `startBoss`, `go(mode)`, banners, unlocks |
@@ -25,13 +25,13 @@ The rules for these files (one shared scope, load order, no build step) are in t
 | `js/draw-world.js` | Drawing helpers (`rr`, `circle`, `ell`), trees, ground, water/lava/clouds, logs, signs, lanterns, gate, coins, items |
 | `js/draw-enemies.js` | `snake()` and the special snakes (`drawRock`, `twoHead`, flying wings) |
 | `js/draw-ninjas.js` | `fig()` (any ninja), `ninja()` (Red Eye), `fang()`, plus dormant evil-ninja and duel drawing, `redEyeLook` (his look and shop colours, shared by the game and the shop's preview) |
-| `js/draw-weapons.js` | The shop's weapons: `WEAPON_LOOKS`, `drawWeapon` (each one), how each moves (`swingAngle`, `heldWeapon`: slash, poke, two stabs, spin) and its trail (`weaponTrail`), burning flames (`burnFlames`), zaps (`zapLine`) and the shop's weapon pictures (`weaponIcon`). The Thunder Blade is still drawn by `fig()` itself. |
+| `js/draw-weapons.js` | The shop's weapons: `WEAPON_LOOKS`, `drawWeapon` (each one), how each moves (`swingAngle`, `heldWeapon`: slash, poke, two stabs, spin) and its trail (`weaponTrail`), burning flames (`burnFlames`), the burning throwing star (`fireStar`), zaps (`zapLine`) and the shop's weapon pictures (`weaponIcon`). The Thunder Blade is still drawn by `fig()` itself. |
 | `js/draw-mad.js` | Drawing the mad moves: `LOOKS` (each move's colours, drawing and how it lands, by name), then each part's drawing: Moss's leaves and vines, Thunder's crackling circles and lightning, the falling fireballs and rocks with their shadows, the big wave, Fang's sword wave, the Spike Ball, the runners (the Twister, Rex's waves of earth, Bolt's rings of lightning, the Shadow Snakes), the big gold coins, and the night (`drawNight`: the dark, the fireflies, the shadow thorns); also the Fire Snake's flames |
-| `js/draw-mad-worlds.js` | Drawing the mad moves of Levels 24–30: meteors, cannonballs, venom drops, bones, sharks, the bee swarm (their `LOOKS` entries are in `js/draw-mad.js`) |
+| `js/draw-mad-worlds.js` | Drawing the mad moves of Levels 24–30 and 36–39: meteors, cannonballs, venom drops, bones, sharks, the bee swarm, and Ninja City part 3's laser, sound wave, clock hands and ghost snakes (their `LOOKS` entries are in `js/draw-mad.js`) |
 | `js/draw-snake-kinds.js` | Drawing the newer snakes: their colours (`NEW_SKIN`), the hanging Drop Snake, the coiling Spring Snake, flame crests, shields, ghost fading |
-| `js/draw-boss-extras.js` | What the bosses of Levels 24–30 wear or grow (`BOSS_DECO`): antennae, a cherry, fins, horns, a pirate hat, feelers, dragon wings; Ninja City's neon, lanterns, slime, smoke and moon; and the egg scene (`drawEgg`) |
-| `js/draw-worlds.js` | The scenery of Levels 24–30 and Ninja City (`WORLDS`: sky, hills, the two rows of "trees", what hangs from the top; `cityGap` draws Ninja City's pits) |
-| `js/draw-boss.js` | The giant cobra body (`bodyPts`) and head (with X eyes when beaten), temple walls and torches |
+| `js/draw-boss-extras.js` | What the bosses of Levels 24–30 wear or grow (`BOSS_DECO`): antennae, a cherry, fins, horns, a pirate hat, feelers, dragon wings; Ninja City's neon, lanterns, slime, smoke, moon, robot, bell, clock and ghost (some also draw over the body); and the egg scene (`drawEgg`) |
+| `js/draw-worlds.js` | The scenery of Levels 24–30, Ninja City and The Fire Nest (also its ground, `fireNestGround`) (`WORLDS`: sky, hills, the two rows of "trees", what hangs from the top; `cityGap` draws Ninja City's pits) |
+| `js/draw-boss.js` | The giant cobra body (`bodyPts`) and head (with X eyes when beaten), Boo's see-through drawing (`drawGhost`), temple walls and torches |
 | `js/render.js` | Lightning bolts, health bars, shock waves, grass, then `world()` and `render()` |
 | `js/main.js` | `resize`, `hud`, the main loop, keyboard, touch and game-controller input, buttons, start-up, the `?test` hook |
 
@@ -46,8 +46,9 @@ The rules for these files (one shared scope, load order, no build step) are in t
 
 **Modes and level flow**
 - `mode` is one of `'title' | 'play' | 'paused' | 'over' | 'win' | 'champ'`, and `go(m)` shows the matching screen.
-- **The Snake Nest** is `NEST_LEVEL` (levels.js), not in `LEVELS`: `li` is `NEST_LI` (-1), so look levels up with `levelAt(li)`, not `LEVELS[li]`. It has `boss: -1`; walking past its gate wins. `startNest()` opens it if `champion()` (`redeye-champion`, set by `crown()`). Every `[data-secret]` button is hidden until then (`go()`).
+- **Secret levels** are not in `LEVELS`: The Snake Nest (`NEST_LEVEL`, `li` = `NEST_LI`, -1) and The Fire Nest (`FIRE_NEST_LEVEL`, `FIRE_LI`, -2). Test with `isSecret(li)` and look levels up with `levelAt(li)`, not `LEVELS[li]`. Both have `boss: -1`; walking past the gate wins. `startSecret(i)` (`startNest()`, `startFireNest()`) opens one if `secretOpen(i)`: `champion()` (set by `crown()`) for the first, `nestBeaten()` (set by `beatNest()`) for the second. A `[data-secret]` button is hidden until its level is open (`go()`).
+- A level's optional `weapon` is free for that level (The Fire Nest: `'fire'`), also after Try again and Continue. Its optional `stars: 'fire'` sets his stars on fire (`fireStars()`); it's read from the level, never saved.
 - A normal level runs: `startLevel(i)` → walk past `L.gate` → `startBoss(L.boss)` in `arena(k)`.
 - When the boss is beaten, `levelClear()` shows the win screen and unlocks the next level. `final:true` means big boss (the long finish). `ends` decides what follows: `'egg'` (Dragon Cobra) runs the egg scene inside the boss's `'defeat'` state (`B.egg`, `B.baby`, `drawEgg`) and then the "World 1 beaten" screen; `'game'` (Shapeshifter, last level) calls `champ()`, the "You beat the game!" screen.
-- `WORLD1 = 30`. The title has world tabs (`tab`, `.wtab`; `chips()` shows the `.chips` group with the matching `data-w`; chips past `LEVELS.length` show '?' and are inactive). World 2 is locked until Level 30 is beaten. render.js: `PAL.city` uses `cityGap` for pits.
+- `WORLD1 = 30`. The title has world tabs (`tab`, `.wtab`; `chips()` shows the `.chips` group with the matching `data-w`; chips past `LEVELS.length` would show '?' and be inactive; all 40 are built). World 2 is locked until Level 30 is beaten. render.js: `PAL.city` uses `cityGap` for pits.
 - During a boss fight, `boss` is `true` and `B` holds the fight state (`B.cfg` is the `BOSSES` entry).

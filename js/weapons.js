@@ -127,6 +127,30 @@ function strike(s) {
   }
   if (w.zap) zapFrom(s.x, s.y - 20, s);
 }
+/* Fire stars: a level with `stars: 'fire'` (The Fire Nest) sets Red Eye's throwing stars on fire, free, like its Fire
+   Sword. It's read from the level, so nothing goes in p or the save. */
+const FIRE_STARS_FEED = true; // false = they burn and hurt Fire Snakes instead
+const fireStars = () => levelAt(li).stars === 'fire';
+/** A throwing star st hits snake s. */
+function starStrike(s, st) {
+  if (!fireStars()) {
+    hitEnemy(s);
+    return;
+  }
+  puff(st.x, st.y, '#ff9f43', 5);
+  puff(st.x, st.y, '#ffe14d', 3);
+  if (s.inv > 0) return;
+  if (s.fire && FIRE_STARS_FEED) {
+    s.inv = 14; // under the 16 frames between throws, so every star that hits counts
+    growFire(s);
+    return;
+  }
+  hitEnemy(s);
+  if (s.alive) {
+    (s.fires ||= []).push(BURN);
+    s.burn = BURN;
+  }
+}
 /** The weapon hits the boss. */
 function strikeBoss() {
   const w = weapon(),

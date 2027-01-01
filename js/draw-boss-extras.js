@@ -1,7 +1,9 @@
-/* What the bosses of Levels 24 to 30 wear or grow: antennae, a cherry, fins, horns, a pirate hat, wings. */
+/* What the bosses of Levels 24 to 39 wear or grow: antennae, a cherry, fins, horns, a pirate hat, wings, lanterns, bells,
+   clocks. */
 'use strict';
 /* BOSS_DECO, by the name in a boss's `deco` (bosses.js). Each one can have:
    - back(b, pts): drawn behind the body (pts is bodyPts(b): wings, plates along its back),
+   - body(b, pts): drawn over the body (plates, bells),
    - behind(b, x, y): drawn behind the hood, with the head at x, y,
    - front(b, x, y): drawn over the head (a hat, horns).
    The hood is an oval about 45 wide and 53 tall around (x + 8, y - 6); the eye is at (x - 24, y + 1). */
@@ -18,6 +20,10 @@ const BOSS_DECO = {
   slime: { back: bodyDrips, front: headDrips }, // Slime (Level 33)
   smoke: { back: bodyPuffs, front: puffHeadSmoke }, // Puff (Level 34)
   moon: { behind: moonGlow, front: crescentCrown }, // Luna (Level 35)
+  robot: { body: robotPlates, front: robotHead }, // Gizmo (Level 36)
+  bell: { body: bodyBells, front: headBell }, // Gong (Level 37)
+  clock: { back: windUpKey, body: bodyCogs, behind: hoodCogs, front: headClock }, // Tick-Tock (Level 38)
+  ghost: { back: ghostWisps, behind: ghostGlow, front: ghostCurl }, // Boo (Level 39; draw-boss.js makes him see-through)
 };
 
 /** A filled shape through points [x, y], outlined in colour o. */
@@ -684,4 +690,219 @@ function crescentCrown(b, x, y) {
   const tw = 0.7 + 0.3 * Math.sin(b.tick * 0.08);
   star5(cx + 22, cy - 8, 5 * tw);
   star5(cx - 24, cy + 6, 4);
+}
+
+/** Gizmo: metal plate seams and bolts along the body. */
+function robotPlates(b, pts) {
+  pts.forEach(([x, y, r], i) => {
+    if (i < 1 || i % 2) return;
+    ctx.strokeStyle = b.col.o;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.9, y, r * 0.9, r, 0, -0.9, 0.9);
+    ctx.stroke();
+    for (const dy of [-0.55, 0.5]) bolt2(b, x + r * 0.25, y + r * dy, 3.6);
+  });
+}
+/** A round bolt head with a slot. */
+function bolt2(b, x, y, r) {
+  ctx.fillStyle = b.col.o;
+  circle(x, y, r + 1.5);
+  ctx.fillStyle = '#e2eef6';
+  circle(x, y, r);
+  ctx.fillStyle = b.col.o;
+  ctx.fillRect(x - r, y - 0.8, r * 2, 1.6);
+}
+/** Gizmo: an antenna with a lamp, bolts on the hood and a cyan visor round the eye. */
+function robotHead(b, x, y) {
+  ctx.lineCap = 'round';
+  for (const [c, lw] of [
+    [b.col.o, 9],
+    ['#a2b4c4', 4],
+  ]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(x + 14, y - 54);
+    ctx.lineTo(x + 20, y - 70);
+    ctx.lineTo(x + 14, y - 82);
+    ctx.lineTo(x + 20, y - 94);
+    ctx.stroke();
+  }
+  const glow = 0.5 + 0.5 * Math.sin(b.tick * 0.07);
+  ctx.fillStyle = `rgba(255, 80, 80, ${(0.15 + 0.2 * glow).toFixed(3)})`;
+  circle(x + 20, y - 98, 17);
+  ctx.fillStyle = b.col.o;
+  circle(x + 20, y - 98, 11);
+  ctx.fillStyle = '#ff3b3b';
+  circle(x + 20, y - 98, 8);
+  ctx.fillStyle = '#ffd0d0';
+  circle(x + 17, y - 101, 2.5);
+  bolt2(b, x + 37, y - 22, 4);
+  bolt2(b, x + 35, y + 24, 4);
+  bolt2(b, x - 6, y - 47, 4);
+  // the visor: a see-through cyan band across the face with a thick frame
+  ctx.fillStyle = 'rgba(70, 232, 255, 0.28)';
+  rr(x - 40, y - 10, 46, 21, 9);
+  rrp(x - 40, y - 10, 46, 21, 9);
+  ctx.strokeStyle = b.col.o;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.strokeStyle = '#46e8ff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = b.col.o;
+  rr(x + 3, y - 7, 36, 7, 3);
+}
+/** A bronze bell hanging from (x, y), s big, tipped by a. */
+function bellShape(b, x, y, s, a) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+  ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(-16, 24);
+  ctx.quadraticCurveTo(-11, 20, -11, 10);
+  ctx.quadraticCurveTo(-10, 0, 0, 0);
+  ctx.quadraticCurveTo(10, 0, 11, 10);
+  ctx.quadraticCurveTo(11, 20, 16, 24);
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = b.col.o;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.fillStyle = '#ffc23a';
+  ctx.fill();
+  ctx.fillStyle = b.col.o;
+  circle(0, 27, 4);
+  ctx.fillRect(-12, 17, 24, 2.5);
+  ctx.fillStyle = '#fff0b0';
+  ell(-5, 9, 2.5, 6);
+  ctx.restore();
+}
+/** Gong: little bells on a red cord all along the body. */
+function bodyBells(b, pts) {
+  pts.forEach(([x, y, r], i) => {
+    if (i < 2 || i % 3 !== 2) return;
+    ctx.strokeStyle = '#a82222';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(x - 4, y - r * 0.15, r * 0.35, r * 0.85, 0, -1.2, 1.2);
+    ctx.stroke();
+    bellShape(b, x + r * 0.1, y - 2, 0.75, Math.sin(b.tick * 0.09 + i) * 0.18);
+  });
+}
+/** Gong: a big bell on top of his head, which rings (swings more) while he's doing his move. */
+function headBell(b, x, y) {
+  const a = Math.sin(b.tick * 0.07) * (b.st === 'mad' ? 0.22 : 0.07);
+  ctx.fillStyle = '#a82222';
+  rr(x - 14, y - 62, 46, 11, 5);
+  bellShape(b, x + 9, y - 104, 1.9, a);
+  ctx.strokeStyle = '#a82222';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(x + 9, y - 108, 6, 0, 6.2832);
+  ctx.stroke();
+}
+/** A brass cog with the boss's outline. */
+function brassCog(b, x, y, r, a) {
+  cog(x, y, r + 3, 9, a, b.col.o, b.col.o);
+  cog(x, y, r, 9, a, '#d8ac40', b.col.o);
+}
+/** Tick-Tock: a big wind-up key turning in his back. */
+function windUpKey(b, pts) {
+  if (pts.length < 15) return;
+  const [x, y, r] = pts[14],
+    turn = 0.25 + 0.75 * Math.abs(Math.cos(b.tick * 0.05)),
+    ky = y - r - 34;
+  ctx.fillStyle = b.col.o;
+  ctx.fillRect(x - 7, ky, 14, 40);
+  ctx.fillStyle = '#d8ac40';
+  ctx.fillRect(x - 3.5, ky, 7, 40);
+  for (const s of [-1, 1])
+    for (const [c, lw] of [
+      [b.col.o, 13],
+      ['#f0dc92', 7],
+    ]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.ellipse(x + s * 17 * turn, ky - 6, 13 * turn, 13, 0, 0, 6.2832);
+      ctx.stroke();
+    }
+}
+/** Tick-Tock: small cogs turning on his side. */
+function bodyCogs(b, pts) {
+  pts.forEach(([x, y, r], i) => {
+    if (i < 5 || i % 4 !== 1) return;
+    brassCog(b, x + 2, y + r * 0.25, 10, b.tick * 0.03 * (i % 8 === 1 ? 1 : -1));
+  });
+}
+/** Tick-Tock: two cogs sticking out from behind his hood. */
+function hoodCogs(b, x, y) {
+  brassCog(b, x + 44, y - 32, 24, b.tick * 0.02);
+  brassCog(b, x + 2, y - 58, 16, -b.tick * 0.03);
+}
+/** Tick-Tock: a clock face on his forehead, its hands going round. */
+function headClock(b, x, y) {
+  const cx = x + 9,
+    cy = y - 34;
+  ctx.fillStyle = b.col.o;
+  circle(cx, cy, 21);
+  ctx.fillStyle = '#e8b840';
+  circle(cx, cy, 18.5);
+  ctx.fillStyle = '#fffaea';
+  circle(cx, cy, 14.5);
+  ctx.fillStyle = b.col.o;
+  for (let i = 0; i < 12; i++) circle(cx + Math.cos(i * 0.5236) * 11.5, cy + Math.sin(i * 0.5236) * 11.5, 1.1);
+  ctx.strokeStyle = b.col.o;
+  ctx.lineCap = 'round';
+  for (const [speed, len, lw] of [
+    [0.06, 11, 2.2],
+    [0.005, 7, 3.4],
+  ]) {
+    const a = b.tick * speed - 1.57;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+    ctx.stroke();
+  }
+}
+/** A curling wisp: a teardrop from (x, y), h tall, its tip swaying to one side. */
+function wisp(b, x, y, w, h, sway) {
+  ctx.beginPath();
+  ctx.moveTo(x - w, y);
+  ctx.bezierCurveTo(x - w * 1.4, y - h * 0.7, x + sway * 0.2, y - h * 0.45, x + sway, y - h);
+  ctx.bezierCurveTo(x + sway * 0.6, y - h * 0.6, x + w * 1.6, y - h * 0.5, x + w, y);
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = b.col.o;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.fillStyle = b.col.b;
+  ctx.fill();
+}
+/** Boo: wispy tails streaming up off the back of his body. */
+function ghostWisps(b, pts) {
+  pts.forEach(([x, y, r], i) => {
+    if (i < 4 || i % 3) return;
+    wisp(b, x, y - r * 0.5, 12, r + 16 + Math.sin(b.tick * 0.08 + i) * 6, 20 + Math.sin(b.tick * 0.06 + i) * 10);
+  });
+}
+/** Boo: a little glow round his head. */
+function ghostGlow(b, x, y) {
+  ctx.fillStyle = 'rgba(190, 230, 255, 0.2)';
+  circle(x + 2, y - 4, 74);
+  ctx.fillStyle = 'rgba(200, 240, 255, 0.25)';
+  circle(x + 2, y - 4, 62);
+}
+/** Boo: a ghostly curl on top of his head and rosy cheeks, so he looks friendly. */
+function ghostCurl(b, x, y) {
+  wisp(b, x + 10, y - 54, 11, 32, 18 + Math.sin(b.tick * 0.07) * 8);
+  ctx.fillStyle = b.col.b; // covers the outline where the curl joins the hood
+  ell(x + 10, y - 51, 10, 5);
+  if (b.st === 'defeat') return;
+  ctx.fillStyle = 'rgba(255, 130, 180, 0.6)';
+  ell(x - 10, y + 13, 7, 4);
 }

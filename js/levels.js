@@ -1037,7 +1037,7 @@ const L31 = genLevel({
   s2: 'rooftops!',
   boss: 32,
 });
-const L36 = genLevel({
+const L40 = genLevel({
   seed: 3232,
   diff: 7.5,
   pal: 'city',
@@ -1082,15 +1082,56 @@ const L35 = genLevel({
   s2: 'tower!',
   boss: 37,
 });
+const L36 = genLevel({
+  seed: 3737,
+  diff: 7.46,
+  pal: 'robot',
+  name: 'Robo Toy Factory',
+  s1: 'Robots',
+  s2: 'at work!',
+  boss: 38,
+});
+const L37 = genLevel({
+  seed: 3838,
+  diff: 7.47,
+  pal: 'gong',
+  name: 'The Bell Temple',
+  s1: 'Ring the',
+  s2: 'big bell!',
+  boss: 39,
+});
+const L38 = genLevel({
+  seed: 3939,
+  diff: 7.48,
+  pal: 'clock',
+  name: 'The Clock Tower',
+  s1: 'Tick-tock,',
+  s2: 'hurry up!',
+  boss: 40,
+});
+const L39 = genLevel({
+  seed: 4040,
+  diff: 7.49,
+  pal: 'haunt',
+  name: 'The Haunted House',
+  s1: 'Boo!',
+  s2: 'Who’s there?',
+  boss: 41,
+});
 L31.grass = []; // rooftops have no grass
 L32.grass = [];
 L33.grass = [];
 L34.grass = [];
 L35.grass = [];
 L36.grass = [];
+L37.grass = [];
+L38.grass = [];
+L39.grass = [];
+L40.grass = [];
+L40.mix = 0; // Shapeshifter's snakes stay as they were on Level 36 (remixSnakes() starts its kinds here)
 L10.boss = 5;
-/* World 2 = Levels 31-40. L36 is Shapeshifter's level and always stays LAST: part 3 inserts its levels
-   just before it, and its number follows from its place. */
+/* World 2 = Levels 31-40, and it's complete. L40 is Shapeshifter's level and always stays LAST: its number follows
+   from its place. */
 const LEVELS = [
   L1,
   L2,
@@ -1128,6 +1169,10 @@ const LEVELS = [
   L34,
   L35,
   L36,
+  L37,
+  L38,
+  L39,
+  L40,
 ];
 LEVELS.forEach((L, i) => {
   if (L.boss == null) L.boss = i;
@@ -1175,10 +1220,19 @@ const NEW_SNAKES = [
   [34, [2200, 2200, 2310, GY, 1.6, 12]], // Spring Snake: Smoky Rooftops
   [35, [5500, 5500, 5610, GY, 1.2, 15]], // Ghost Snake: Moon Tower
   [35, [3650, 3650, 3760, GY, 1.6, 13]], // Fire Snake: Moon Tower
+  // World 2 part 3 (December 2026)
+  [36, [4700, 4700, 4810, GY, 1.1, 14]], // Shield Snake: Robo Toy Factory
+  [36, [2990, 2990, 3100, GY, 1.6, 12]], // Spring Snake: Robo Toy Factory
+  [37, [5700, 5700, 5810, GY, 1.6, 11]], // Drop Snake: The Bell Temple
+  [37, [1330, 1330, 1440, GY, 1.6, 13]], // Fire Snake: The Bell Temple
+  [38, [3010, 3010, 3120, GY, 1.6, 12]], // Spring Snake: The Clock Tower
+  [38, [6300, 6300, 6410, GY, 1.1, 14]], // Shield Snake: The Clock Tower
+  [39, [3750, 3750, 3860, GY, 1.2, 15]], // Ghost Snake: The Haunted House
+  [39, [5530, 5530, 5640, GY, 1.6, 11]], // Drop Snake: The Haunted House
 ];
 for (const [n, sn] of NEW_SNAKES) LEVELS[n - 1].sn.push(sn);
 /* The snake mix (December 24, 2026). A pass over the finished levels, so no layout and no random pick changes:
-   - From Level 4, about a quarter (Levels 4-10), a third (11-30) or 40% (31-36) of each level's snakes are the newer
+   - From Level 4, about a quarter (Levels 4-10), a third (11-30) or 40% (31-40) of each level's snakes are the newer
      kinds (11-15), and green + blue are at most half. Only green (0) and blue (3) snakes on the ground are swapped, so
      every level keeps its snake count. Levels 1-3 stay as they are.
    - Nothing is swapped within 300px of the gate (the breather) or 200px of a lantern.
@@ -1247,7 +1301,7 @@ function remixSnakes() {
     const pick = [];
     if (cands.length <= need) pick.push(...cands);
     else for (let k = 0; k < need; k++) pick.push(cands[Math.floor(((k + 0.5) * cands.length) / need)]);
-    let c = li % 5;
+    let c = L.mix ?? li % 5;
     for (const sn of pick) {
       const sg = segOf(sn[0]);
       for (let t = 0; t < 5; t++) {
@@ -1299,8 +1353,8 @@ for (const [n, sn] of EXTRA_SNAKES) {
 }
 /* The Snake Nest, the secret level (December 24, 2026). NOT in LEVELS (see NEST_LI in js/state.js): a giant nest of
    eggs and tunnels under Ninja City with about 100 snakes of every kind and no boss, so the gate wins it.
-   It's built from NEST_ROOMS, one row per room, so a snake is easy to change. Each room is 1000px of ground, then a
-   200px pit with a log in it, and has three logs over it as ledges (a high road past the snakes below).
+   It's built from NEST_ROOMS, one row per room, so a snake is easy to change (buildNest makes the rooms, and the three
+   logs over each are a high road past the snakes below).
    A row is [ground, ground, ground, low ledge, high ledge, air], each a snake kind (air is always a flyer):
    0 green, 1 sleeper (gets tall grass), 2 spitter, 3 blue cobra, 8 flyer, 9 two-headed, 10 rock, 11 drop,
    12 spring, 13 fire, 14 shield, 15 ghost. Drop snakes (11) only go third (no high ledge near the vine). */
@@ -1324,7 +1378,22 @@ const NEST_ROOMS = [
   [9, 13, 14, 12, 2, 8],
 ];
 const NEST_SPEED = { 0: 2.1, 1: 1.8, 3: 2.1, 8: 1.6, 9: 1.5, 10: 1.3, 11: 1.6, 12: 1.6, 13: 1.6, 14: 1.1, 15: 1.2 };
-function buildNest() {
+/** The Snake Nest's ledges and pouch in every room: three logs, the high road. */
+function nestLedges(room, g, r) {
+  return {
+    logs: [
+      [g + 240, 370, 180],
+      [g + 500, 290, 170],
+      [g + 760, 370, 160],
+    ],
+    pouch: r % 2 ? [g + 585, 225] : [g + 840, 305],
+  };
+}
+/* The two secret levels are built the same way: a room for each entry in `rooms` (1000px of ground, a 200px pit with a
+   log in it, some logs as ledges and a star pouch), a lantern every other room, then a breather and the gate. `fill`
+   puts the room's snakes in: fill(room, g, r, add, grass), with g the room's left edge and r its number. `ledges`
+   gives the room's ledge logs and pouch: ledges(room, g, r) returns { logs, pouch }. */
+function buildNest({ name, pal, rooms, fill, hints = [], ledges = nestLedges }) {
   const segs = [[-200, 500]],
     plats = [],
     grass = [],
@@ -1336,27 +1405,16 @@ function buildNest() {
     plats.push(i % 2 ? [from + 60, 410, 80, 60, 0, 220, 0] : [from + 55, 420, 90]);
   };
   gapLog(500, 0);
-  const add = (kind, x, lo, hi, y, i) => {
-    const sp = kind === 2 ? 0.5 + 0.1 * (i % 2) : NEST_SPEED[kind];
-    sn.push([x, lo, hi, y, sp, kind]);
-  };
+  const add = (kind, x, lo, hi, y, sp) => sn.push([x, lo, hi, y, sp, kind]);
   let g = 700;
-  NEST_ROOMS.forEach((room, r) => {
+  rooms.forEach((room, r) => {
     segs.push([g, g + 1000]);
     // a checkpoint lantern (with its heart) every other room: every 2400px
     if (r % 2 === 0) lant.push([g + 40, GY]);
-    plats.push([g + 240, 370, 180], [g + 500, 290, 170], [g + 760, 370, 160]);
-    if (r % 2) pouch.push([g + 585, 225]);
-    else pouch.push([g + 840, 305]);
-    // the ground: nothing within 270px of the room's start, so there's always room to land and look
-    room.slice(0, 3).forEach((k, j) => {
-      const x = g + 370 + j * 250;
-      add(k, x, x - 100, x + 100, GY, r);
-      if (k === 1) grass.push([x - 110, x + 110]);
-    });
-    add(room[3], g + 330, g + 285, g + 375, 370, r);
-    add(room[4], g + 585, g + 545, g + 625, 290, r + 1);
-    add(room[5], g + 600, g + 370, g + 900, GY, r);
+    const { logs, pouch: stars } = ledges(room, g, r);
+    plats.push(...logs);
+    pouch.push(stars);
+    fill(room, g, r, add, grass);
     gapLog(g + 1000, r + 1);
     g += 1200;
   });
@@ -1365,15 +1423,12 @@ function buildNest() {
   lant.push([g + 40, GY]);
   const gate = g + 600;
   return {
-    name: 'The Snake Nest',
-    pal: 'nest',
+    name,
+    pal,
     segs,
     plats,
     grass,
-    signs: [
-      [260, 'The Snake', 'Nest!'],
-      [NEST_ROOMS.length * 600 + 780, 'Halfway!', 'Keep going!'],
-    ],
+    signs: [[260, name.replace(' Nest', ''), 'Nest!'], ...hints, [rooms.length * 600 + 780, 'Halfway!', 'Keep going!']],
     lant,
     pouch,
     sn,
@@ -1383,7 +1438,84 @@ function buildNest() {
     boss: -1,
   };
 }
-const NEST_LEVEL = buildNest();
+/** A Snake Nest room's six snakes, from its row in NEST_ROOMS. */
+function fillNest(room, g, r, add, grass) {
+  const put = (kind, x, lo, hi, y, i) => add(kind, x, lo, hi, y, kind === 2 ? 0.5 + 0.1 * (i % 2) : NEST_SPEED[kind]);
+  // the ground: nothing within 270px of the room's start, so there's always room to land and look
+  room.slice(0, 3).forEach((k, j) => {
+    const x = g + 370 + j * 250;
+    put(k, x, x - 100, x + 100, GY, r);
+    if (k === 1) grass.push([x - 110, x + 110]);
+  });
+  put(room[3], g + 330, g + 285, g + 375, 370, r);
+  put(room[4], g + 585, g + 545, g + 625, 290, r + 1);
+  put(room[5], g + 600, g + 370, g + 900, GY, r);
+}
+const NEST_LEVEL = buildNest({ name: 'The Snake Nest', pal: 'nest', rooms: NEST_ROOMS, fill: fillNest });
+/* The Fire Nest, the second secret level (December 24, 2026; see FIRE_LI in js/state.js), opened by beating The Snake
+   Nest. Built like it, but every snake is a Fire Snake (kind 13) and Red Eye gets the Fire Sword for free (`weapon`)
+   and throwing stars that are on fire (`stars`, js/weapons.js).
+   There's no high road here, on purpose: you can't get through without fighting. A room's one or two logs are too far
+   apart to hop along, and most have a Fire Snake on them, whose flames burn on the log.
+   FIRE_ROOMS has one row per room: [ground snakes, logs]. A ground snake is its x; a log is [x, y, width, snake], with
+   snake 1 for a Fire Snake on it and 0 for none. Every x is from the room's left edge.
+   To keep it fair and unbroken: ground snakes from 370 to 900 (room to land after the pit, and fitFire in
+   js/snake-kinds.js never pushes a grown one far), logs from 280 to 990 and 200 to 220 wide (a size 4 Fire Snake needs
+   186), at least 300 between two logs, y 345 to 370 (reached from the ground), and no more than 5 snakes in a room. */
+const FIRE_ROOMS = [
+  [[480, 760], [[620, 370, 200, 1]]],
+  [[430, 750], [[330, 360, 210, 1]]],
+  // prettier-ignore
+  [[450, 720], [[280, 370, 200, 0], [780, 360, 200, 1]]],
+  [[470, 780], [[560, 355, 220, 1]]],
+  [[390, 630, 860], [[400, 360, 210, 1]]],
+  // prettier-ignore
+  [[500, 780], [[280, 355, 200, 1], [785, 370, 200, 0]]],
+  [[380, 610, 870], [[640, 350, 220, 1]]],
+  // prettier-ignore
+  [[460, 740], [[280, 360, 200, 1], [780, 345, 200, 1]]],
+  [[400, 640, 880], [[520, 370, 200, 0]]],
+  [[370, 600, 850], [[300, 350, 210, 1]]],
+  // prettier-ignore
+  [[430, 690, 890], [[280, 370, 200, 0], [780, 355, 200, 1]]],
+  [[390, 620, 860], [[700, 345, 220, 1]]],
+  // prettier-ignore
+  [[450, 650, 880], [[285, 355, 200, 1], [785, 365, 200, 1]]],
+  [[380, 610, 850], [[420, 345, 220, 0]]],
+  // prettier-ignore
+  [[420, 640, 870], [[280, 345, 200, 1], [780, 360, 200, 1]]],
+  // prettier-ignore
+  [[390, 620, 880], [[280, 365, 200, 0], [780, 345, 210, 1]]],
+  // prettier-ignore
+  [[400, 630, 860], [[280, 350, 200, 1], [785, 345, 200, 1]]],
+];
+/** A Fire Nest room's logs, from its row, with the star pouch above one of them (the last, then the first, by turns). */
+function fireLedges([, logs], g, r) {
+  const [x, y, w] = logs[r % 2 ? 0 : logs.length - 1];
+  return { logs: logs.map(([lx, ly, lw]) => [g + lx, ly, lw]), pouch: [g + x + w / 2, y - 65] };
+}
+/** A Fire Nest room's Fire Snakes, from its row: the ground ones a little faster further in, every other one a little
+    quicker; the ones on logs take a short, slow walk in the middle. */
+function fillFireNest([ground, logs], g, r, add) {
+  const walk = ground.length > 2 ? 80 : 110,
+    speed = r < 4 ? 1.4 : r < 12 ? 1.6 : 1.7;
+  ground.forEach((d, j) => add(13, g + d, g + Math.max(280, d - walk), g + d + walk, GY, speed + (j % 2 ? 0.1 : -0.1)));
+  for (const [x, y, w, snake] of logs) {
+    const mid = g + x + w / 2;
+    if (snake) add(13, mid, mid - 40, mid + 40, y, 1);
+  }
+}
+const FIRE_NEST_LEVEL = Object.assign(
+  buildNest({
+    name: 'The Fire Nest',
+    pal: 'firenest',
+    rooms: FIRE_ROOMS,
+    fill: fillFireNest,
+    ledges: fireLedges,
+    hints: [[430, 'Hit them:', 'they grow!']],
+  }),
+  { weapon: 'fire', stars: 'fire' },
+);
 /* The logs in a boss fight: off. The designer asked for the mini-bosses' to go (December 11, 2026), then for all of
    them (December 24, 2026). BOSS_LOGS = true brings back Master Fang's and the big bosses'. */
 const BOSS_LOGS = false;

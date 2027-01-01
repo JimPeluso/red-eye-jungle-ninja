@@ -225,31 +225,50 @@ const fmt = f => {
 const finalBoss = () => BOSSES.find(b => b.ends === 'game');
 function levelClear() {
   sfx.win();
-  const nest = li === NEST_LI;
-  if (nest) earn(NEST_PRIZE);
+  const nest = li === NEST_LI,
+    fire = li === FIRE_LI;
+  if (isSecret(li)) earn(NEST_PRIZE);
   else unlock(li + 1);
+  if (nest) beatNest(); // opens The Fire Nest
   const last = li === LEVELS.length - 1;
   const w1 = boss && B && B.cfg.ends === 'egg';
-  $('wH').textContent = nest ? 'The Snake Nest beaten!' : w1 ? 'World 1 beaten!' : 'Level ' + (li + 1) + ' clear!';
+  $('wH').textContent = isSecret(li)
+    ? levelAt(li).name + ' beaten!'
+    : w1
+      ? 'World 1 beaten!'
+      : 'Level ' + (li + 1) + ' clear!';
   $('wC').textContent = p.coins;
   $('wK').textContent = p.kills;
   $('wS').textContent = p.sneaks;
   $('wT').textContent = fmt(p.lt);
   $('wP').textContent = nest
-    ? 'You made it past ALL those snakes! Prize: ' + NEST_PRIZE + ' coins.'
-    : w1
-      ? 'He got away to Ninja City! World 2 is open!'
-      : last
-        ? finalBoss().name + ' is waiting. Final battle!'
-        : 'Next up: Level ' + (li + 2) + ', ' + LEVELS[li + 1].name + '.';
+    ? 'You made it past ALL those snakes! Prize: ' + NEST_PRIZE + ' coins. The Fire Nest is open!'
+    : fire
+      ? 'You made it past ALL those Fire Snakes! Prize: ' + NEST_PRIZE + ' coins.'
+      : w1
+        ? 'He got away to Ninja City! World 2 is open!'
+        : last
+          ? finalBoss().name + ' is waiting. Final battle!'
+          : 'Next up: Level ' + (li + 2) + ', ' + LEVELS[li + 1].name + '.';
   const g = $('goW');
-  g.textContent = nest ? 'Back to the start' : w1 ? 'On to World 2' : last ? 'Face the final boss' : 'Next level';
+  g.textContent = nest
+    ? 'The Fire Nest'
+    : fire
+      ? 'Back to the start'
+      : w1
+        ? 'On to World 2'
+        : last
+          ? 'Face the final boss'
+          : 'Next level';
   g.classList.toggle('purple', last || w1);
+  g.classList.toggle('fire', nest);
+  $('goWB').hidden = !nest; // "Back to the start", for when he doesn't want The Fire Nest yet
   go('win');
   saveGame({ next: true });
 }
 function nextFromWin() {
-  if (li === NEST_LI) toTitle();
+  if (li === NEST_LI) startFireNest();
+  else if (li === FIRE_LI) toTitle();
   else if (li >= LEVELS.length - 1) startBoss(BOSSES.indexOf(finalBoss()));
   else startLevel(li + 1);
 }

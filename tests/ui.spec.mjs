@@ -47,6 +47,39 @@ test.describe('keyboard', () => {
       expect((await p(page)).sp).toBe(0);
     });
 
+  // On a Mac the browser never sends the keyup of a key let go while Cmd is down, so the test leaves it out.
+  test('an arrow let go while Cmd is down stops Red Eye, and one still held keeps him running', async ({ page }) => {
+    await openGame(page);
+    await play(page);
+    const send = (type, code, more = {}) =>
+      page.evaluate(
+        ([t, c, m]) => dispatchEvent(new KeyboardEvent(t, { code: c, key: c, cancelable: true, ...m })),
+        [type, code, more],
+      );
+    const bumpCmd = async () => {
+      await send('keydown', 'MetaLeft', { key: 'Meta' });
+      await send('keyup', 'MetaLeft', { key: 'Meta' });
+    };
+    const ran = async () => {
+      const before = await p(page);
+      await tick(page, 20);
+      return (await p(page)).x - before.x;
+    };
+    await send('keydown', 'ArrowRight');
+    expect(await ran(), 'he runs').toBeGreaterThan(20);
+    await bumpCmd();
+    await tick(page, 20); // he slides to a stop
+    expect(await ran(), 'the arrow was let go under Cmd').toBe(0);
+
+    await send('keydown', 'ArrowRight');
+    await bumpCmd();
+    await send('keydown', 'ArrowRight', { repeat: true });
+    expect(await ran(), 'the arrow is still held').toBeGreaterThan(20);
+    await send('keyup', 'ArrowRight');
+    await tick(page, 20);
+    expect(await ran(), 'and let go').toBe(0);
+  });
+
   test('P and Escape pause and resume; Enter and Space work the menus', async ({ page }) => {
     await openGame(page);
     await page.keyboard.press('Enter');
@@ -436,7 +469,7 @@ test.describe('saving', () => {
     ['abc', 1],
     ['-5', 1],
     ['3.7', 4],
-    ['999', 36], // clamped to the last level that exists
+    ['999', 40], // clamped to the last level that exists
     ['<img src=x onerror=alert(1)>', 1],
   ])
     test(`a tampered save ("${saved}") can't break anything`, async ({ page }) => {
@@ -489,7 +522,9 @@ test('the level chips and the title match the number of levels', async ({ page }
   await openGame(page);
   const n = await page.evaluate(() => __t.LEVELS.length);
   await expect(page.locator('.chip')).toHaveCount(40); // 30 in World 1, 10 in World 2
-  await expect(page.locator('.chip:not(.soon)')).toHaveCount(n); // the levels not built yet show a '?'
+  await expect(page.locator('.chip:not(.soon)')).toHaveCount(n); // a level not built yet would show a '?'
+  const numbers = await page.locator('.chip').allTextContents();
+  expect(numbers, 'every button has its number').toEqual(Array.from({ length: 40 }, (_, i) => String(i + 1)));
   await expect(page.locator('#title .lvl')).toContainText('40 levels');
 });
 
@@ -513,9 +548,8 @@ test('the title has World 1 and World 2 tabs; World 2 is locked until Level 30 i
   await expect(page.locator('#chips')).toBeHidden();
   await expect(page.locator('#chips2 .chip:not([disabled])'), 'nothing in World 2 opens yet').toHaveCount(0);
   await expect(page.locator('#chips2 .chip[data-i="30"]')).toHaveText('31');
-  await expect(page.locator('#chips2 .chip[data-i="35"]'), 'Shapeshifter is Level 36').toHaveText('36');
-  await expect(page.locator('#chips2 .chip[data-i="36"]')).toHaveText('?');
-  await expect(page.locator('#chips2 .chip[data-i="39"]')).toHaveText('?');
+  await expect(page.locator('#chips2 .chip[data-i="35"]')).toHaveText('36');
+  await expect(page.locator('#chips2 .chip[data-i="39"]'), 'Shapeshifter is Level 40').toHaveText('40');
   await page.locator('.wtab[data-w="0"]').click();
   await expect(page.locator('#chips')).toBeVisible();
   await expect(page.locator('#wnote')).toBeHidden();
@@ -548,7 +582,7 @@ test.describe('boss fights', () => {
     [10, 'win'],
     [23, 'win'],
     [30, 'win'], // the Dragon Cobra leaves an egg, then the World 1 beaten screen
-    [36, 'champ'],
+    [40, 'champ'],
   ]) {
     test(`Level ${level}: a spit still in the air when the boss is beaten can't cause Game Over`, async ({ page }) => {
       await openGame(page);
@@ -649,10 +683,10 @@ test('the try-it helper ?coins=600 fills the piggy bank, to try the shop', async
 
 test('the try-it helper ?unlock opens every level, to try the last ones', async ({ page }) => {
   await openGame(page, { query: '?test&unlock' });
-  await expect(page.locator('.chip:not([disabled])')).toHaveCount(36);
+  await expect(page.locator('.chip:not([disabled])')).toHaveCount(40);
   await page.locator('.wtab[data-w="1"]').click();
-  await page.locator('.chip[data-i="35"]').click();
-  expect(await page.evaluate(() => [__t.mode, __t.li])).toEqual(['play', 35]);
+  await page.locator('.chip[data-i="39"]').click();
+  expect(await page.evaluate(() => [__t.mode, __t.li])).toEqual(['play', 39]);
 });
 
 test("an error in one frame doesn't freeze the game", async ({ page, pageErrors }) => {

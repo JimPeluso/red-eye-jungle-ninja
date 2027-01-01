@@ -17,7 +17,7 @@
 | `heads` | Shapeshifter's three heads ([shapeshifter.md](shapeshifter.md)) |
 | `redEye` / `eye` | Eye colour |
 | `spikes` | Spiky look |
-| `deco` | What it wears or grows, by name in `BOSS_DECO` (`js/draw-boss-extras.js`): `'alien'`, `'candy'`, `'fins'`, `'dino'`, `'pirate'`, `'bee'`, `'dragon'`, and Ninja City's `'neon'`, `'lanterns'`, `'slime'`, `'smoke'`, `'moon'` |
+| `deco` | What it wears or grows, by name in `BOSS_DECO` (`js/draw-boss-extras.js`): `'alien'`, `'candy'`, `'fins'`, `'dino'`, `'pirate'`, `'bee'`, `'dragon'`, and Ninja City's `'neon'`, `'lanterns'`, `'slime'`, `'smoke'`, `'moon'`, `'robot'`, `'bell'`, `'clock'`, `'ghost'`. An entry's optional `body(b, pts)` draws over the body |
 
 The hood markings are a ring and a diamond. They once looked like a second pair of eyes, so keep them that way.
 
@@ -62,7 +62,11 @@ The health below is `hp` in `bosses.js`. The game gives every boss 30% more (`EN
 | 35 | Slime, the sewer cobra | 33 | 175 |
 | 36 | Puff, the smoke cobra | 34 | 180 |
 | 37 | Luna, the moon cobra | 35 | 185 |
-| **33** | **Shapeshifter** (`final`, `ends: 'game'`, `heads`) | **36 for now, always the last** | **115** |
+| 38 | Gizmo, the robo cobra | 36 | 190 |
+| 39 | Gong, the bell cobra | 37 | 195 |
+| 40 | Tick-Tock, the clock cobra | 38 | 200 |
+| 41 | Boo, the ghost cobra (see-through: `drawGhost` in `js/draw-boss.js`, solid while it can be hit) | 39 | 205 |
+| **33** | **Shapeshifter** (`final`, `ends: 'game'`, `heads`) | **40, always the last** | **115** |
 | 6 | Master Fang sword duel (`duel`) | unused | 100 |
 | 12 | Thorn, the castle cobra | unused (Master Fang took Level 10) | 68 |
 

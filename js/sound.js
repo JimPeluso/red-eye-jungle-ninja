@@ -138,6 +138,32 @@ const sfx = {
     tone(120, 0.55, 'sine', 0.15, 38);
     noise(0.5, 0.24, 500);
   },
+  // Ninja City, Levels 36 to 39
+  laser: () => {
+    tone(2600, 0.2, 'sawtooth', 0.035, 320);
+    tone(3400, 0.12, 'sine', 0.03, 700);
+  },
+  gong: () => {
+    // not quite in tune with each other, like a real gong, and the low ones ring longest
+    tone(98, 2.2, 'sine', 0.1, 95);
+    tone(163, 1.9, 'sine', 0.07, 160);
+    tone(247, 1.3, 'triangle', 0.04, 244);
+    tone(419, 0.7, 'sine', 0.025);
+    noise(0.1, 0.1, 500);
+  },
+  tick: () => {
+    // tick-tock: two wooden clicks, the second one lower
+    noise(0.03, 0.12, 1800);
+    tone(1250, 0.05, 'triangle', 0.1, 800);
+    tone(820, 0.06, 'triangle', 0.1, 520, 0.2);
+  },
+  boo: () => {
+    // a soft, wobbly "whoo" that floats up and sinks away
+    tone(330, 0.3, 'sine', 0.05, 470);
+    tone(450, 0.3, 'sine', 0.05, 400, 0.16);
+    tone(420, 0.3, 'sine', 0.045, 460, 0.32);
+    tone(440, 0.5, 'sine', 0.04, 270, 0.48);
+  },
   bossHit: () => {
     tone(520, 0.12, 'square', 0.06, 200);
     noise(0.12, 0.2, 1500);
