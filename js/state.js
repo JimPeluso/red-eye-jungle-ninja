@@ -130,6 +130,7 @@ const mkSnake = ([x, a, b, y, sp, k0], i) => {
     fed: 0, // fire snakes: how many Fire Sword hits have fed them
     grow: 0, // and how big that makes them
     boom: 0, // fire snakes: frames of swelling before the pop
+    fuse: 0, // fire snakes: how long this swelling lasts (boom counts down from it)
     cs: 0,
     ct: 0,
     rear: 0,

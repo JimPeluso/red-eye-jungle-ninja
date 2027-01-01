@@ -18,7 +18,7 @@ The rules for these files (one shared scope, load order, no build step) are in t
 | `js/enemies.js` | `ebox` (hit boxes), `moveSnake` (behaviour per kind), `hitEnemy`, `kill`, `gain` (super meter) |
 | `js/player.js` | Shadow Clones, Thunder Strike, `hurt`, `fallen`, `over`, `levelClear`, `champ` |
 | `js/mad.js` | Mad moves: `MAD` (each boss's extra attack once it's mad: a part plus options), `PARTS` (spots, drops, wave, sweep, roller, runners, night), `getMad`, `startMad`, the dazed state (the burrow's), ground spots (`zones`: warn, then erupt; also the Fire Snake's flames), the movers (`stepMover`, `moverBox`: the big wave, the sweep, the roller, the runners), the night (`B.night`, `nightDark`) and the gold pot (`POT_MAX`, `potCoins`, `payPot`) |
-| `js/snake-kinds.js` | The newer snakes, kinds 11-15: `moveNewSnake`, `shieldFront`, `ghostFaded`, `clangOff`, the Fire Snake's growth and flying (`growFire`, `fireFly`, `fireScale`, `FIRE_*`) |
+| `js/snake-kinds.js` | The newer snakes, kinds 11-15: `moveNewSnake`, `shieldFront`, `ghostFaded`, `clangOff`, the Fire Snake's growth and flying (`growFire`, `fireFly`, `fireScale`, `FIRE_*`) and its chain reaction (`blastSnakes`) |
 | `js/boss.js` | Giant cobra AI: `pickAttack`, `summon`, `bossHit`, `bossStep` state machine, the big finish when it's beaten (`startDefeat`, `defeatStep`, `popBody`), the egg scene (`eggStep`), and Shapeshifter's heads and tricks (`updateHeads`, `startTrick`) |
 | `js/duel.js` | Master Fang sword duel. **Not used** (he said "no duel"); kept switchable. |
 | `js/step.js` | `step()`, one game tick: input, physics, collisions, enemies, items, camera |

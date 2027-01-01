@@ -195,7 +195,7 @@ function dashRing(x, y, r, col, lw, turn) {
 /** The burst's reach, shown while it swells: a dashed ring, an orange one growing out from the snake to meet it, and a
     red flag on the ground at each end. When the two meet, it pops. */
 function drawBurstWarning(s) {
-  const k = 1 - s.boom / FIRE_BOOM,
+  const k = 1 - s.boom / (s.fuse || FIRE_BOOM),
     x = s.x,
     y = s.y - 40,
     R = FIRE_BURST_R;
@@ -252,7 +252,7 @@ function drawFireSnake(s, C) {
   const g = s.grow || 0,
     k = fireScale(s),
     d = s.dir,
-    swell = s.boom > 0 ? 1 - s.boom / FIRE_BOOM : 0, // 0 to 1
+    swell = s.boom > 0 ? 1 - s.boom / (s.fuse || FIRE_BOOM) : 0, // 0 to 1
     boom = s.boom > 0,
     held = fireHeld(s), // 0 to 3
     puffed = 1 + swell * 0.3,
