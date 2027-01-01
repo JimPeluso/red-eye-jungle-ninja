@@ -23,6 +23,15 @@ const WORLDS = {
   moon: { sky: moonSky, far: moonSpires, back: cityTower, front: moonBanner },
   // The Snake Nest, the secret level
   nest: { sky: nestSky, far: nestTunnels, back: nestPillar, front: nestHeap, top: nestRoof, hang: nestRoot },
+  // The Fire Nest, the second secret level
+  firenest: {
+    sky: fireNestSky,
+    far: fireNestRocks,
+    back: fireNestPillar,
+    front: burntNest,
+    top: ashRoof,
+    hang: burntRoot,
+  },
 };
 
 /** Where thing number i of a row that repeats every `gap` px is on the screen, scrolling at speed f. */
@@ -1204,5 +1213,202 @@ function nestGround(s, a, b) {
     nestEgg(cx - 16, cy + 6, 11, -0.35, '#cdb996');
     nestEgg(cx + 15, cy + 7, 10, 0.3, '#bfa886');
     nestEgg(cx, cy + 3, 13, 0.05, '#e0cfa8');
+  }
+}
+
+/* The Fire Nest: an old nest burnt out inside hot rock. Charred sticks, cracked eggs, ash and smoke. Everything is
+   dark and dull so the Fire Snakes, their fireballs and the burst rings stand out: no flames and nothing bright. */
+/** A burnt egg broken open at the top, with the last of an ember deep inside. */
+function charEgg(x, y, r, tilt, c) {
+  nestEgg(x, y, r, tilt, c);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  ctx.fillStyle = '#0e080a';
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.55, -r * 0.62);
+  ctx.quadraticCurveTo(0, -r * 1.12, r * 0.55, -r * 0.62);
+  ctx.lineTo(r * 0.3, -r * 0.32);
+  ctx.lineTo(r * 0.1, -r * 0.56);
+  ctx.lineTo(-r * 0.12, -r * 0.22);
+  ctx.lineTo(-r * 0.34, -r * 0.52);
+  ctx.fill();
+  ctx.fillStyle = '#702420';
+  ell(0, -r * 0.61, r * 0.3, r * 0.14);
+  ctx.strokeStyle = '#8c3428'; // a crack running down from the hole
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.12, -r * 0.22);
+  ctx.lineTo(r * 0.06, r * 0.05);
+  ctx.lineTo(-r * 0.08, r * 0.32);
+  ctx.stroke();
+  ctx.restore();
+}
+/** Smoke rising from two vents in the rock far above, and a few flakes of ash drifting down. */
+function fireNestSky() {
+  for (let i = 0; i < 2; i++) {
+    const x = drift(i, 520, 0.04),
+      y = TOP + 44 + i * 30;
+    const sw = Math.sin(T * 0.012 + i * 3) * 22;
+    ctx.strokeStyle = 'rgba(150,125,150,.06)';
+    ctx.lineCap = 'round';
+    for (const lw of [64, 38, 16]) {
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(x - 20, 360);
+      ctx.bezierCurveTo(x + 60 + sw, 270, x - 60 - sw, 180, x, y);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#08060a';
+    ell(x, y, 54, 20);
+  }
+  ctx.fillStyle = 'rgba(190,175,185,.35)';
+  for (let i = 0; i < 12; i++) {
+    const down = (T * (0.25 + hh(i) * 0.3) + hh(i + 30) * 600) % (430 - TOP);
+    ell(drift(i, 110, 0.15) + Math.sin(down * 0.03 + i) * 14, TOP + down, 2.6, 1.6);
+  }
+}
+/** The far wall: flat-topped columns of black rock, with dull red seams where it's still hot. */
+function fireNestRocks() {
+  for (let i = 0; i < 6; i++) {
+    const x = drift(i, 230, 0.1),
+      top = 215 + hh(i + 7) * 75;
+    for (const [dx, dy, c] of [
+      [-44, 46, '#25161f'],
+      [36, 70, '#25161f'],
+      [0, 0, '#361f2a'],
+    ]) {
+      const y = top + dy;
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(x + dx - 26, 400);
+      ctx.lineTo(x + dx - 26, y);
+      ctx.lineTo(x + dx - 12, y - 10);
+      ctx.lineTo(x + dx + 16, y - 10);
+      ctx.lineTo(x + dx + 26, y);
+      ctx.lineTo(x + dx + 26, 400);
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#672830';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 8, top + 8);
+    ctx.lineTo(x + 5, top + 34);
+    ctx.lineTo(x - 6, top + 54);
+    ctx.lineTo(x + 4, top + 86);
+    ctx.stroke();
+  }
+}
+/** A broken stump of hot rock. Every other one still has a burnt nest on top, with half a shell in it. */
+function fireNestPillar(it, x) {
+  const w = it.w * 2.2,
+    top = it.top + 40,
+    nest = hh(it.x) > 0.5;
+  ctx.fillStyle = PAL.tB;
+  ctx.beginPath();
+  ctx.moveTo(x - w * 1.4, 420);
+  ctx.lineTo(x - w * 0.7, top + 70);
+  ctx.lineTo(x - w, top);
+  ctx.lineTo(x - w * 0.4, top + 10);
+  ctx.lineTo(x, top - 4);
+  ctx.lineTo(x + w * 0.5, top + 12);
+  ctx.lineTo(x + w, top - 8);
+  ctx.lineTo(x + w * 0.6, top + 90);
+  ctx.lineTo(x + w * 1.3, 420);
+  ctx.fill();
+  if (!nest) return;
+  charEgg(x - 2, top - 4, 12, -0.3, '#4a3b43');
+  ctx.fillStyle = '#140e12';
+  ell(x, top + 7, w * 0.85, 7);
+  ctx.strokeStyle = '#47363e';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const sx = x - w * 0.8 + i * w * 0.3;
+    ctx.moveTo(sx, top + 5 + (i % 2) * 5);
+    ctx.lineTo(sx + w * 0.45, top + 10 - (i % 2) * 5);
+  }
+  ctx.stroke();
+}
+/** A big burnt nest on the near ledge: a heap of ash, broken eggs and black sticks, some with a thread of smoke. */
+function burntNest(it, x) {
+  const y = 408 + hh(it.x) * 16;
+  ctx.fillStyle = PAL.tC[2];
+  ell(x, y + 40, 92, 36);
+  charEgg(x - 34, y - 16, 23, -0.35, '#4a3c42');
+  charEgg(x + 33, y - 17, 25, 0.3, '#52434a');
+  charEgg(x + 1, y - 26, 31, 0.05, '#5d4d55');
+  ctx.fillStyle = '#181014';
+  ell(x, y + 6, 70, 16);
+  ctx.lineCap = 'round';
+  for (const [c, lw, dy] of [
+    ['#181014', 5, 0],
+    ['#5c4a52', 1.5, -2], // ash along the tops
+  ]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const sx = x - 72 + i * 18;
+      ctx.moveTo(sx, y - 2 + dy + hh(i + it.x) * 18);
+      ctx.lineTo(sx + 26, y + 16 + dy - hh(i + it.x + 5) * 24);
+    }
+    ctx.stroke();
+  }
+  if (hh(it.x + 2) > 0.5) {
+    const sw = Math.sin(T * 0.025 + it.x) * 12;
+    ctx.strokeStyle = 'rgba(170,150,170,.11)';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(x + 14, y - 46);
+    ctx.bezierCurveTo(x + 32 + sw, y - 80, x - 12 - sw, y - 105, x + 10 + sw, y - 146);
+    ctx.stroke();
+  }
+}
+/** The roof: rounded lumps of black rock crusted with ash. */
+function ashRoof(it, x) {
+  ctx.fillStyle = '#120c11';
+  circle(x + 22, TOP + it.r * 0.15, it.r * 0.7);
+  ctx.fillStyle = '#382a34';
+  circle(x, TOP - 12, it.r * 0.95);
+  ctx.fillStyle = '#20171e';
+  circle(x, TOP - 18, it.r * 0.95);
+}
+/** A burnt root hanging from the roof, snapped off and grey at the ends. */
+function burntRoot(it, x) {
+  const sw = Math.sin(T * 0.015 + it.ph) * 3,
+    y0 = TOP - 4,
+    L = it.len * 0.7;
+  ctx.strokeStyle = '#2d2026';
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(x, y0);
+  ctx.lineTo(x - 9 + sw * 0.5, y0 + L * 0.55);
+  ctx.lineTo(x + sw, y0 + L);
+  ctx.moveTo(x - 9 + sw * 0.5, y0 + L * 0.55);
+  ctx.lineTo(x - 21 + sw, y0 + L * 0.72);
+  ctx.stroke();
+  ctx.fillStyle = '#6d5f68';
+  circle(x + sw, y0 + L, 3);
+  circle(x - 21 + sw, y0 + L * 0.72, 2.5);
+}
+/** The ground cut open: hollows full of ash, with burnt eggs in them and an ember or two going out. */
+function fireNestGround(s, a, b) {
+  for (let x = Math.floor((a - 80) / 150) * 150; x < b + 80; x += 150) {
+    const cx = x + 40 + hh(x) * 60,
+      cy = GY + 52 + hh(x + 3) * 34;
+    if (cx - 46 < s[0] || cx + 46 > s[1]) continue;
+    ctx.fillStyle = '#4a3c43';
+    ell(cx, cy, 46, 23);
+    ctx.fillStyle = '#100a0d';
+    ell(cx, cy + 2, 39, 18);
+    charEgg(cx - 15, cy + 6, 11, -0.35, '#65565c');
+    charEgg(cx + 11, cy + 5, 13, 0.25, '#756369');
+    ctx.fillStyle = '#7c2a22';
+    circle(cx + 30, cy + 10, 2.5);
+    circle(cx - 31, cy + 5, 1.8);
   }
 }

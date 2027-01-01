@@ -679,11 +679,12 @@ function dazedStep(b) {
   }
 }
 
-/* ---------- ground spots ---------- */
+/* ---------- ground spots ----------
+   A spot is on the ground unless it has its own y: a Fire Snake's flame burns on the log the snake is on. */
 /** The part of a zone that can hurt right now (it shoots up over 6 frames once the warning ends). */
 function zoneBox(z) {
   const k = Math.min(1, Math.max(0, (z.t - z.warn) / 6));
-  return { x: z.x - z.w / 2, y: GY - z.h * k, w: z.w, h: z.h * k };
+  return { x: z.x - z.w / 2, y: (z.y ?? GY) - z.h * k, w: z.w, h: z.h * k }; // z.y: a Fire Snake's flame on a log
 }
 /** The moment a zone goes off, or a runner sets off, at x: shake, dust, sparks, bits flying up and a sound, as its
     look says (LOOKS). */

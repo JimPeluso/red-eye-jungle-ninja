@@ -173,7 +173,7 @@ function world() {
   }
   for (const w of waves) wave(w);
   drawZones();
-  for (const s of stars) shuriken(s.x, s.y, 9, s.r);
+  for (const s of stars) fireStars() ? fireStar(s) : shuriken(s.x, s.y, 9, s.r);
   for (const q of parts) {
     ctx.globalAlpha = Math.max(0, q.life / q.max);
     if (q.ring) {

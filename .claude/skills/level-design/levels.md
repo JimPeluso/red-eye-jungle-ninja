@@ -32,6 +32,8 @@ How the generator works:
 
 **The Snake Nest** (secret level, `NEST_LEVEL`) is built from `NEST_ROOMS`, one row per room, so a snake is one number to change. It isn't in `LEVELS`: no chip, no generator, `boss: -1`, palette `nest`.
 
+**The Fire Nest** (`FIRE_NEST_LEVEL`, palette `firenest`) is built the same way (`buildNest`): `FIRE_ROOMS` has a row per room, `[[ground snake x, ...], [[x, y, width, snake 1 or 0], ...]]` (x from the room's left edge; its comment has the limits): 64 Fire Snakes (45 on the ground, 19 on logs) and 25 ledge logs. A log snake's flames burn on its log. There's no high road, on purpose: running past without fighting no longer has to work (designer's play test, December 31, 2026).
+
 ## Adding a level
 
 It means:

@@ -25,7 +25,7 @@ Kinds 11-15 were added in November 2026 and are placed through the `NEW_SNAKES` 
 
 Health 2.2 for the special kinds comes from his rule: "special snakes have 10% more health" than 2 sword hits. Basic snakes take one hit.
 
-**Fire Snake growth** (designer, December 24, 2026; numbers are `FIRE_*` in `js/snake-kinds.js`). A Fire Sword hit does no damage or burn; it adds one to `s.fed`, which sets its size, `s.grow`. It holds 8 hits (`FIRE_HOLD`; 5 at first, then the designer asked for more the same day). Other weapons, stars and stomps hurt it, and it keeps its size.
+**Fire Snake growth** (designer, December 24, 2026; numbers are `FIRE_*` in `js/snake-kinds.js`). A Fire Sword hit does no damage or burn; it adds one to `s.fed`, which sets its size, `s.grow`. It holds 8 hits (`FIRE_HOLD`; 5 at first, then the designer asked for more the same day). Other weapons, stars and stomps hurt it, and it keeps its size. The exception is The Fire Nest, whose fire stars feed it like a sword hit (`FIRE_STARS_FEED` in `js/weapons.js`; `false` makes them burn and hurt).
 
 | Hits | `s.grow` | What it does |
 |---|---|---|

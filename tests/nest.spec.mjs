@@ -99,7 +99,8 @@ test('winning: 120 coins into the piggy bank, no boss, then back to the title; u
   await shot(page, testInfo, 'nest-win');
   expect(await stored(page, 'redeye-save'), 'no level after it').toBe(null);
   expect(await stored(page, 'redeye-unlock')).toBe('35');
-  await page.locator('#goW').click();
+  // its big button goes on to The Fire Nest now (firenest.spec.mjs); this is the way to the title
+  await page.locator('#goWB').click();
   expect(await mode(page)).toBe('title');
   await expect(page.locator('#goCont')).toBeHidden();
 });

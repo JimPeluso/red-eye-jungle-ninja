@@ -43,11 +43,16 @@ const key = {},
   gp = {};
 let touchAssist = false;
 const held = k => !!(key[k] || tch[k] || gp[k]);
-/* The secret level, The Snake Nest. It isn't in LEVELS, so level numbers, chips and saves don't move: li is NEST_LI
-   there, and levelAt(li) finds it (NEST_LEVEL is in js/levels.js). It opens once the last boss is beaten. */
+/* The secret levels. They aren't in LEVELS, so level numbers, chips and saves don't move: li is negative there, and
+   levelAt(li) finds them (they're in js/levels.js). The Snake Nest opens once the last boss is beaten, and The Fire
+   Nest once The Snake Nest is (secretOpen). Both give the same prize. */
 const NEST_LI = -1,
+  FIRE_LI = -2,
   NEST_PRIZE = 120;
-const levelAt = i => (i === NEST_LI ? NEST_LEVEL : LEVELS[i]);
+const isSecret = i => i < 0;
+const levelAt = i => (i === NEST_LI ? NEST_LEVEL : i === FIRE_LI ? FIRE_NEST_LEVEL : LEVELS[i]);
+/** Which secret level a [data-secret] button starts. */
+const secretOf = el => (el.dataset.secret === 'fire' ? FIRE_LI : NEST_LI);
 const guise = b => b.as || b.cfg; // what a boss looks like now: the World 1 cobra he is dressed as, or himself
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const inGrass = x => GRASS.some(g => x > g[0] && x < g[1]);
@@ -206,6 +211,7 @@ function setLevel(i) {
   load(L);
   document.body.dataset.lv = 'lvl';
   p = newPlayer();
+  p.weapon = L.weapon || 'blade'; // The Fire Nest gives him a free Fire Sword; one from the shop waits (useKit)
   coins = L.coins.map(([x, y]) => ({ x, y, got: false }));
   snakes = L.sn.map(mkSnake);
   pouches = L.pouch.map(([x, y]) => ({ x, y, got: false }));
@@ -225,15 +231,20 @@ function startLevel(i, { kit = true } = {}) {
   p.lt = 0;
   hk = '';
   go('play');
-  showBanner(i === NEST_LI ? 'Secret level' : 'Level ' + (i + 1), levelAt(i).name, '', false);
+  const L = levelAt(i),
+    free =
+      L.stars === 'fire' ? 'Free Fire Sword + fire stars!' : L.weapon ? 'Free ' + weaponOf(L.weapon).name + '!' : '';
+  showBanner(isSecret(i) ? 'Secret level' : 'Level ' + (i + 1), L.name, free, false);
   saveGame();
 }
-/** The secret buttons: starts The Snake Nest, if it's open. */
-function startNest() {
-  if (!champion()) return;
+/** The secret buttons: starts secret level i, if it's open. */
+function startSecret(i) {
+  if (!secretOpen(i)) return;
   if (mode === 'title') p = null;
-  startLevel(NEST_LI);
+  startLevel(i);
 }
+const startNest = () => startSecret(NEST_LI);
+const startFireNest = () => startSecret(FIRE_LI);
 function startBoss(n) {
   initAudio();
   const k = keepStats();
@@ -350,8 +361,7 @@ function go(m) {
   document.activeElement?.blur();
   for (const id of ['title', 'over', 'win', 'paused', 'champ']) $(id).hidden = id !== m;
   $('shop').hidden = true; // the shop is a panel on the title screen (openShop)
-  const secret = !champion();
-  for (const el of document.querySelectorAll('[data-secret]')) el.hidden = secret;
+  for (const el of document.querySelectorAll('[data-secret]')) el.hidden = !secretOpen(secretOf(el));
   if (m === 'title') {
     chips();
     showContinue();
@@ -378,7 +388,7 @@ function unlock(n) {
     if (n > unlocked()) localStorage.setItem('redeye-unlock', String(n));
   } catch (e) {}
 }
-/* Has the last boss ever been beaten? That opens the secret level. */
+/* Has the last boss ever been beaten? That opens The Snake Nest. */
 const CHAMP_KEY = 'redeye-champion';
 function champion() {
   try {
@@ -392,6 +402,22 @@ function crown() {
     localStorage.setItem(CHAMP_KEY, '1');
   } catch (e) {}
 }
+/* Has The Snake Nest ever been beaten? That opens The Fire Nest. (Wins from before The Fire Nest weren't recorded.) */
+const NEST_KEY = 'redeye-nest';
+function nestBeaten() {
+  try {
+    return localStorage.getItem(NEST_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+}
+function beatNest() {
+  try {
+    localStorage.setItem(NEST_KEY, '1');
+  } catch (e) {}
+}
+/** Is secret level i open? */
+const secretOpen = i => (i === NEST_LI ? champion() : i === FIRE_LI ? nestBeaten() : false);
 const WORLD1 = 30; // levels in World 1; World 2 starts at Level 31
 let tab = -1; // the selected world tab on the title screen: 0 = World 1, 1 = World 2, -1 = pick from progress
 function chips() {

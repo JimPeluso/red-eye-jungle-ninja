@@ -62,7 +62,7 @@ function hud() {
           : B && B.cfg.duel
             ? 'Boss duel'
             : 'Mini-boss'
-    : li === NEST_LI
+    : isSecret(li)
       ? 'Secret level'
       : 'Level ' + (li + 1);
   if (B) $('bossfill').style.width = Math.max(0, (B.hp / B.max) * 100) + '%';
@@ -125,18 +125,26 @@ function primary() {
   if (shopOpen()) closeShop();
   else if (mode === 'title' && readSave()) continueGame();
   else if (mode === 'champ' && champion())
-    startNest(); // the designer's pick: on to the secret level
+    startNest(); // the designer's pick: on to The Snake Nest
   else if (mode === 'title' || mode === 'champ') newGame();
   else if (mode === 'win') nextFromWin();
   else if (mode === 'over') retry();
   else if (mode === 'paused') resume();
 }
-/** The button on the screen that's showing that primary() doesn't press, if it has one: "Back to the start" on the
-    champion screen, the secret level's button on the title. Enter and A press it only when you're on it. */
-function otherButton() {
-  if (shopOpen()) return null;
-  if (mode === 'champ') return $('goC');
-  return [...document.querySelectorAll('[data-secret]')].find(el => el.getClientRects().length);
+/** The buttons on the screen that's showing that primary() doesn't press: "Back to the start" on the champion screen
+    and on The Snake Nest's win screen, and the secret levels' buttons on the title. Enter and A press one only when
+    you're on it. */
+function otherButtons() {
+  if (shopOpen()) return [];
+  const list =
+    mode === 'champ'
+      ? [$('goC')]
+      : mode === 'win'
+        ? [$('goWB')]
+        : mode === 'title'
+          ? [...document.querySelectorAll('#title [data-secret]')]
+          : [];
+  return list.filter(el => el.getClientRects().length); // only the ones you can see
 }
 const KM = {
   ArrowLeft: 'L',
@@ -168,7 +176,7 @@ addEventListener('keydown', e => {
     return;
   }
   if ((e.code === 'Enter' || e.code === 'Space') && mode !== 'play') {
-    if (e.target === otherButton()) return; // on the other button they press it, not the big one
+    if (otherButtons().includes(e.target)) return; // on another button they press it, not the big one
     e.preventDefault();
     primary();
     return;
@@ -176,7 +184,10 @@ addEventListener('keydown', e => {
   const k = KM[e.code];
   if (!k) return;
   e.preventDefault();
-  if (e.repeat) return;
+  if (e.repeat) {
+    key[k] = 1; // still held: it comes back if letting go of Cmd dropped it (below)
+    return;
+  }
   touchAssist = false;
   key[k] = 1;
   press(k);
@@ -184,6 +195,9 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => {
   const k = KM[e.code];
   if (k) key[k] = 0;
+  // A Mac never says a key was let go while Cmd is down, so Red Eye would run on by himself. Cmd is next to Space and
+  // easy to hit by accident, so letting go of it lets go of every key. One that's still held comes back as it repeats.
+  if (e.key === 'Meta') for (const held in key) key[held] = 0;
 });
 addEventListener('blur', () => releaseAll());
 /* ---------- touch pads ----------
@@ -257,7 +271,7 @@ PADS.forEach((pad, i) => {
 /* ---------- game controllers: Bluetooth Xbox or PlayStation pads, read with the Gamepad API ----------
    A / Cross jump, X / Square sword, B / Circle star, Y / Triangle Thunder Strike, LB RB / L1 R1 Shadow Clones,
    d-pad or left stick to run, down to sneak. Start / Options pauses; on a menu, A or Start picks, and the d-pad
-   hops on and off the secret level's button. */
+   steps through the other buttons (otherButtons) and off them again. */
 const GP = { 0: 'J', 1: 'T', 2: 'S', 3: 'U', 4: 'V', 5: 'V', 12: 'J', 13: 'D', 14: 'L', 15: 'R' };
 let gpBefore = [];
 function pollPad() {
@@ -279,13 +293,16 @@ function pollPad() {
   gpBefore = now;
   const fresh = i => now[i] && !before[i]; // pressed since the last poll
   if (mode !== 'play') {
-    const other = otherButton(),
-      onOther = !!other && other === document.activeElement;
-    if (other && [12, 13, 14, 15].some(fresh)) {
-      if (onOther) other.blur();
-      else other.focus({ focusVisible: true });
+    // stops: none of them (A presses the big button), then each other button; right and down go on, left and up back
+    const stops = [null, ...otherButtons()],
+      at = Math.max(0, stops.indexOf(document.activeElement)),
+      dir = fresh(13) || fresh(15) ? 1 : fresh(12) || fresh(14) ? -1 : 0;
+    if (dir && stops.length > 1) {
+      const to = stops[(at + dir + stops.length) % stops.length];
+      if (to) to.focus({ focusVisible: true });
+      else stops[at].blur();
     } else if (fresh(0) || fresh(9)) {
-      if (onOther) other.click();
+      if (at) stops[at].click();
       else primary();
     }
     return;
@@ -345,8 +362,9 @@ document.querySelectorAll('.wtab').forEach(t =>
 $('goO').onclick = retry;
 $('goW').onclick = nextFromWin;
 $('goW2').onclick = () => startLevel(li);
+$('goWB').onclick = toTitle;
 $('goC').onclick = toTitle;
-document.querySelectorAll('[data-secret]').forEach(el => (el.onclick = startNest)); // the secret level's buttons
+document.querySelectorAll('[data-secret]').forEach(el => (el.onclick = () => startSecret(secretOf(el)))); // the secret levels' buttons
 $('goP').onclick = resume;
 /** "Quit to title" on the pause and Game Over screens. It saves first, like leaving the app: Continue comes back to
     the last checkpoint (with full hearts after a Game Over), and the coins so far go in the piggy bank. */
@@ -450,10 +468,16 @@ if (local && /[?&]test\b/.test(location.search))
     get NEST_LEVEL() {
       return NEST_LEVEL;
     },
+    get FIRE_NEST_LEVEL() {
+      return FIRE_NEST_LEVEL;
+    },
     NEST_LI,
+    FIRE_LI,
     levelAt,
     champion,
+    nestBeaten,
     startNest,
+    startFireNest,
     BOSSES,
     PALS,
     MAD,
@@ -487,7 +511,7 @@ if (local && /[?&]test\b/.test(location.search))
 /* For trying things on the iPad from this computer's server (http://<laptop-ip>:8000), never on the live site:
    ?mad=15 makes Play start Level 15's boss fight with the boss one hit from getting mad, ?fps shows the frame
    rate at the top (and the lowest it got while a Nightfall was dark), ?coins=600 fills the piggy bank to try the
-   shop, and ?unlock opens every level and the secret one on the title screen (both only change this server's saved data: the browser
+   shop, and ?unlock opens every level and both secret ones on the title screen (both only change this server's saved data: the browser
    keeps the live game's separately). */
 const devHost = local || /^(10|192\.168)\./.test(location.hostname),
   madLevel = devHost ? +(/[?&]mad=(\d+)/.exec(location.search) || [])[1] : 0,
@@ -499,6 +523,7 @@ if (devCoins !== undefined)
 if (devHost && /[?&]unlock\b/.test(location.search)) {
   unlock(LEVELS.length - 1);
   crown();
+  beatNest();
 }
 if (madLevel >= 1 && madLevel <= LEVELS.length)
   $('goT').onclick = () => {

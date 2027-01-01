@@ -7,7 +7,7 @@
    - when the player leaves the app (switching apps, closing the tab).
    Continue goes back to the last checkpoint (or the start of the boss fight) with the hearts, coins, stars, super
    meter and time Red Eye had. Snakes he beat stay beaten and coins he took stay taken, like "Try again" after a
-   Game Over. Beating the game (or the secret level) clears the save. "New game" starts over (unlocked levels are
+   Game Over. Beating the game (or a secret level) clears the save. "New game" starts over (unlocked levels are
    kept).
    Anyone can edit their browser's saved data, so readSave() checks every value and throws away anything odd. */
 const SAVE_KEY = 'redeye-save';
@@ -31,7 +31,7 @@ function saveGame({ next = false } = {}) {
   // the last big boss is beaten but the screen isn't up yet (the Dragon Cobra's egg scene): the win must not be lost
   const done = boss && B && B.st === 'defeat';
   if (done) {
-    if (B.cfg.ends === 'game') crown(); // closing the app during the finish still opens the secret level
+    if (B.cfg.ends === 'game') crown(); // closing the app during the finish still opens The Snake Nest
     if (li + 1 >= LEVELS.length) {
       clearSave();
       return;
@@ -39,8 +39,8 @@ function saveGame({ next = false } = {}) {
     unlock(li + 1);
     next = true;
   }
-  if (next && li === NEST_LI) {
-    clearSave(); // the secret level is beaten: there's no level after it
+  if (next && isSecret(li)) {
+    clearSave(); // a secret level is beaten: there's no level after it
     return;
   }
   let s;
@@ -78,9 +78,9 @@ function readSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!s || s.v !== 1 || !Number.isInteger(s.li)) return null;
-    if (s.li === NEST_LI) {
-      if (!champion() || s.boss === true) return null; // the secret level has to be open, and has no boss
-    } else if (s.li < 0 || s.li >= LEVELS.length || s.li > unlocked()) return null; // a level that isn't unlocked
+    if (isSecret(s.li)) {
+      if (!secretOpen(s.li) || s.boss === true) return null; // a secret level has to be open, and has no boss
+    } else if (s.li >= LEVELS.length || s.li > unlocked()) return null; // a level that isn't unlocked
     const L = levelAt(s.li);
     const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v)) || 0));
     const flags = (a, n) => (Array.isArray(a) && a.length === n ? a.map(v => v === 1 || v === true) : null);
@@ -96,7 +96,8 @@ function readSave() {
       checkpoint: lantern >= 0 ? lantern : -1, // -1: the start of the level
       maxHearts, // up to 8 with the shop's extra hearts (js/shop.js)
       pouch: s.pouch === PACK_POUCH ? PACK_POUCH : 3,
-      weapon: weaponOf(s.weapon) ? s.weapon : 'blade', // a weapon from the shop, for this level (js/weapons.js)
+      // the level's own free weapon (The Fire Nest), or one from the shop, for this level (js/weapons.js)
+      weapon: L.weapon || (weaponOf(s.weapon) ? s.weapon : 'blade'),
       hearts: int(s.hearts, 0, maxHearts) || maxHearts, // 0 means it was saved on Game Over: come back with full hearts
       coins: int(s.coins, 0, 1e7),
       ammo: int(s.ammo, 0, 999),
@@ -168,6 +169,6 @@ function showContinue() {
   $('goN').hidden = !s;
   if (s)
     $('contInfo').textContent =
-      `${s.li === NEST_LI ? 'Secret level' : 'Level ' + (s.li + 1)}: ${levelAt(s.li).name}` +
+      `${isSecret(s.li) ? 'Secret level' : 'Level ' + (s.li + 1)}: ${levelAt(s.li).name}` +
       (s.boss ? ', boss fight' : s.checkpoint >= 0 ? `, checkpoint ${s.checkpoint + 1}` : '');
 }

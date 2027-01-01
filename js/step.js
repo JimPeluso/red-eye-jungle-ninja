@@ -269,7 +269,7 @@ function step() {
         pop(s.x, s.y - 92, 'Clang!', '#dfe6ea');
         sparkle(st.x, st.y);
         sfx.clang();
-      } else hitEnemy(s);
+      } else starStrike(s, st);
       if (!s.alive) continue;
     }
     if (
@@ -471,7 +471,7 @@ function step() {
   cam += (clampCam(cx - viewW * (boss ? 0.45 : 0.4)) - cam) * 0.12;
   fx();
   if (!boss && cx > GATE + 20) {
-    const gateBoss = levelAt(li).boss; // -1: no boss (the secret level), so the gate wins it
+    const gateBoss = levelAt(li).boss; // -1: no boss (the secret levels), so the gate wins it
     if (gateBoss < 0) levelClear();
     else startBoss(gateBoss);
   }

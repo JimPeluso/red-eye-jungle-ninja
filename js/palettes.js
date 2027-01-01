@@ -279,6 +279,22 @@ PALS.lavalake = Object.assign({}, PALS.volcano, {
   sun: '255,110,60',
   sunA: 0.7,
 });
+// The Fire Nest: a burnt-out nest inside hot rock (WORLDS.firenest). Charcoal, maroon and smoky purple, so the orange
+// Fire Snakes stand out; the only bright orange is the lava in the pits
+PALS.firenest = Object.assign({}, PALS.volcano, {
+  world: 'firenest',
+  sky: ['#0b090e', '#1c1420', '#321a28', '#48202a'],
+  sun: '200,80,80',
+  sunA: 0.22,
+  hA: '#2b1b27',
+  tB: '#22161f',
+  tC: ['#1d141a', '#271b23', '#33252e', '#100b0f'],
+  hC: '#150e13',
+  mist: '135,105,130', // smoke
+  lip: ['#453b42', '#665a63', '#998c96'], // a crust of ash
+  dirt: ['#2d2328', '#1f181d', '#3d3137'],
+  log: ['#655557', '#43363a', '#9c8d8e'], // charred wood, pale with ash on top
+});
 PALS.cloud = Object.assign({}, PALS.skyp, {
   sky: ['#e0705a', '#f4a888', '#fcd8c0', '#fff4e8'],
   sun: '255,230,200',

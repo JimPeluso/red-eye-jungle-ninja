@@ -12,6 +12,8 @@
 | Thunder | C or L |
 | Clones | V |
 
+The designer saw Red Eye run on with no key held (December 31, 2026). The cause we could reproduce: a Mac never sends the keyup of a key let go while Cmd is down. So letting go of Cmd lets go of every key, and a key that's still held comes back with its next repeat.
+
 **Touch** (redesigned November 2026 because the iPad was much harder than the keyboard; the measurements are in the `touch-controls` pull request)
 - **Each pad is one touch area** (`PADS`, `leftKeys`, `rightKeys` and `syncThumbs` in `js/main.js`). There are no dead spots: a thumb anywhere in a pad works a button. Sliding onto another button takes over without lifting the thumb.
 - **Left pad, like a d-pad:** Left and Right on top, Sneak below. Which side of the pad the thumb is on picks Left or Right, with a narrow "don't run" strip in the middle. Pulling the thumb down to the Sneak row adds Sneak. So sliding along the arrows never sneaks, and one thumb can **sneak-walk** (down and to one side).
@@ -32,6 +34,6 @@
 | Shadow Clones | LB or RB | L1 or R1 |
 | Pause; pick on menus | Start (A also picks) | Options (Cross also picks) |
 
-On the title screen the d-pad (not the stick) hops to the secret level's button, once it's open. On the champion screen A, Enter and Space start The Snake Nest (designer, December 24, 2026), and the d-pad hops to "Back to the start" (`otherButton()`).
+On the title screen the d-pad (not the stick) steps through the open secret levels' buttons (stacked in `.nests`) and off again. A, Enter and Space start The Snake Nest from the champion screen (designer, December 24, 2026) and The Fire Nest from The Snake Nest's win screen; on both the d-pad hops to "Back to the start" (`otherButtons()`). On short landscape screens that win card goes two columns (`.go.fire`).
 
 Using a controller hides the touch buttons; touching the screen brings them back. `tests/ui.spec.mjs` tests the controller with a pretend one.

@@ -116,6 +116,31 @@ test('Fire Snake: leaves flames that hurt and burn out; beating it puts them out
   expect(await page.evaluate(() => __t.zones.filter(z => z.kind === 'flame').length), 'its flames went out').toBe(0);
 });
 
+test('a Fire Snake on a log: its flames burn on the log, hurting Red Eye there and not on the ground under it', async ({
+  page,
+}) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    localStorage.setItem('redeye-nest', '1');
+    const at = onLog => {
+      __t.startFireNest();
+      const s = __t.snakes.find(s => s.y !== 460);
+      for (const q of [...__t.snakes]) if (q !== s) q.alive = false;
+      __t.respawnAt(s.x - 400, 460);
+      for (let i = 0; i < 120; i++) __t.step();
+      const z = __t.zones.filter(z => z.from === s.id).at(-1);
+      s.x = s.a = s.b = -900; // out of the way: only its flame is left
+      __t.respawnAt(z.x - 17, onLog ? z.y : 460);
+      Object.assign(__t.p, { inv: 0, hearts: 6 });
+      for (let i = 0; i < 3; i++) __t.step();
+      return [z.y, __t.p.hearts];
+    };
+    return { log: at(true), ground: at(false), y: __t.snakes.find(s => s.y !== 460).y };
+  });
+  expect(r.log, 'on the log: one heart').toEqual([r.y, 5]);
+  expect(r.ground, 'on the ground below').toEqual([r.y, 6]);
+});
+
 test('Shield Snake: the sword and stars clang off its front, but its back can be hit', async ({ page }, testInfo) => {
   await arena(page, [[600, 400, 800, 460, 0.01, 14]], 540);
   await page.evaluate(() => (__t.snakes[0].dir = -1)); // facing Red Eye

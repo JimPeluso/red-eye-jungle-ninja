@@ -341,8 +341,9 @@ test('a grown Fire Snake in any level stays out of the lanterns, the gate and th
     const out = [],
       moved = [];
     let count = 0;
-    const ids = [...__t.LEVELS.keys(), __t.NEST_LI];
+    const ids = [...__t.LEVELS.keys(), __t.NEST_LI, __t.FIRE_LI];
     localStorage.setItem('redeye-champion', '1');
+    localStorage.setItem('redeye-nest', '1');
     for (const i of ids) {
       __t.startLevel(i);
       const L = __t.levelAt(i);
@@ -369,7 +370,81 @@ test('a grown Fire Snake in any level stays out of the lanterns, the gate and th
     }
     return { count, out: [...new Set(out)], moved };
   });
-  expect(r.count).toBeGreaterThan(30);
+  expect(r.count, 'The Fire Nest alone has 64').toBeGreaterThan(94);
   expect(r.out).toEqual([]);
   expect(r.moved).toEqual([]);
+});
+
+test('Fire Snakes on logs: growing, flying, swooping, resting, swelling and popping, and never off their log', async ({
+  page,
+}, testInfo) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    localStorage.setItem('redeye-nest', '1');
+    const L = __t.FIRE_NEST_LEVEL,
+      bad = new Set(),
+      seen = [];
+    const ids = L.sn.map((s, i) => (s[3] !== 460 ? i : -1)).filter(i => i >= 0);
+    for (const i of ids) {
+      __t.startFireNest();
+      const s = __t.snakes[i],
+        [x0, y, w] = L.plats.find(q => q[1] === L.sn[i][3] && q[0] <= s.x && s.x <= q[0] + q[2]),
+        did = new Set();
+      const check = () => {
+        const half = 38 * (1 + 0.36 * s.grow);
+        if (s.y !== y || s.off < 0) bad.add(`snake ${i}: left its log's height`);
+        if (half * 2 <= w ? s.x - half < x0 - 1 || s.x + half > x0 + w + 1 : Math.abs(s.x - x0 - w / 2) > 1)
+          bad.add(`snake ${i}, size ${s.grow}: over the end of its log`);
+        for (const z of __t.zones.filter(z => z.from === s.id))
+          if (z.y !== y || z.x - z.w / 2 < x0 || z.x + z.w / 2 > x0 + w) bad.add(`snake ${i}: a flame off its log`);
+          else did.add('flames');
+      };
+      for (let fed = 0; fed < 8; fed++) {
+        for (let f = 0; f < (fed === 3 ? 700 : 60); f++) {
+          // Red Eye stands on the ground near it, for it to spit and swoop at
+          __t.respawnAt(s.x - 150, 460);
+          __t.p.inv = 1e6;
+          const was = s.ns;
+          __t.step();
+          check();
+          if (s.ns === 1) did.add('fly');
+          if (s.ns === 3) did.add('swoop');
+          if (was === 3 && s.ns === 0) did.add('rest');
+        }
+        s.inv = 0;
+        strike(s); // the Fire Sword's hit
+      }
+      for (let f = 0; f < 200 && s.alive; f++) {
+        if (s.boom > 0) did.add('swell');
+        __t.step();
+        if (s.alive) check();
+      }
+      if (!s.alive) did.add('pop');
+      seen.push([...did].sort().join(' '));
+    }
+    return { logs: ids.length, bad: [...bad], seen: [...new Set(seen)] };
+  });
+  expect(r.logs).toBeGreaterThanOrEqual(15);
+  expect(r.bad).toEqual([]);
+  expect(r.seen, 'every one did all of it').toEqual(['flames fly pop rest swell swoop']);
+
+  // pictures: one on a log, small and grown
+  for (const [name, fed] of [
+    ['small', 0],
+    ['grown', 2],
+  ]) {
+    await page.evaluate(fed => {
+      __t.startFireNest();
+      const s = __t.snakes.find(s => s.y !== 460);
+      __t.respawnAt(s.x - 260, 460);
+      __t.p.inv = 1e6;
+      for (let i = 0; i < fed; i++) {
+        s.inv = 0;
+        strike(s);
+      }
+    }, fed);
+    await run(page, 190);
+    await page.evaluate(() => (__t.p.inv = 0));
+    await shot(page, testInfo, `fire-log-${name}`);
+  }
 });

@@ -5,7 +5,8 @@
    11 drop    Hangs head-down from a vine, DROP_HEIGHT up. When Red Eye comes near it shakes (30 frames, "!",
               leaves fall), drops onto the ground, then races along its patrol.
    12 spring  Coils up like a spring (24 frames, "boing"), then hops at Red Eye in an arc. Stomping it works.
-   13 fire    Leaves little flames behind it (ground spots, kind 'flame', see mad.js) that burn for 2 seconds.
+   13 fire    Leaves little flames behind it (spots, kind 'flame', see mad.js; on the ground or on its log) that
+              burn for 2 seconds.
    14 shield  Sword and stars clang off its front (shieldFront); it turns slowly to face Red Eye (40 frames),
               so jump over it and hit its back. Stomping it works.
    15 ghost   Fades out and back in; while faded (ghostFaded) it can't hurt Red Eye and can't be hit.
@@ -169,9 +170,9 @@ function moveNewSnake(s, play, dxp, same) {
     }
     if (s.b - s.a > 4) patrol(s, s.sp);
     else s.dir = dxp < 0 ? -1 : 1; // too big for its spot to walk: it watches Red Eye
-    // a little flame behind it every 24 frames, at most 6 burning at once
+    // a little flame behind it every 24 frames, at most 6 burning at once, on its ground or its log (y)
     if (play && s.t % 24 === 0 && zones.filter(z => z.from === s.id).length < 6)
-      zones.push({ kind: 'flame', x: s.x - s.dir * 34, w: 22, h: 26, t: 0, warn: 0, act: 120, from: s.id });
+      zones.push({ kind: 'flame', x: flameX(s), y: s.y, w: 22, h: 26, t: 0, warn: 0, act: 120, from: s.id });
     return;
   }
 
@@ -206,6 +207,12 @@ function moveNewSnake(s, play, dxp, same) {
   }
 }
 
+/** Where a Fire Snake's next little flame goes: behind it, but never past the ends of its log. */
+function flameX(s) {
+  const x = s.x - s.dir * 34,
+    log = s.y !== GY && PLATS.find(q => q[1] === s.y && q[0] <= s.x && s.x <= q[0] + q[2]);
+  return log ? Math.max(log[0] + 11, Math.min(log[0] + log[2] - 11, x)) : x;
+}
 /** A BIG Fire Snake flies (the designer: "can fly", December 24, 2026). True while it's in the air. s.ns: 0 on the
     ground for s.nt frames (it walks and spits there), 1 hovering, 2 the swoop's warning, 3 swooping at the spot where
     Red Eye was when it set off (s.tx). It never leaves its patrol, so it keeps clear of lanterns and the gate. */

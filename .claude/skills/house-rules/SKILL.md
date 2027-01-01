@@ -46,8 +46,9 @@ Every file and what's in it: [code-map.md](../game-architecture/code-map.md).
 - **Levels 24–30** are worlds the designer picked: Outer Space, Candy Land, Under the Sea, Dinosaur Valley, Pirate Cove, the Honey Hive and the Dragon's Lair.
 - **World 2: Ninja City** (Levels 31-40, night rooftops, lanterns, neon signs with pictures only; the designer, December 12, 2026). Parts 1 and 2 are built (Levels 31-35; Shapeshifter is on 36). Part 3 adds 4 before him ([PLAN](../../../docs/PLAN.md)).
 - **The last level is always Shapeshifter's**, the giant three-headed cobra. He turns into World 1's cobras and hides as a lantern or chimney (the designer's name and tricks).
-- **The Snake Nest** is a secret bonus level outside `LEVELS`, opened by beating the last level (whatever its number). About 100 snakes and **no boss**, the only level without one. It moves no level number, chip or save (designer, December 24, 2026).
-- **Fire Snakes:** the Fire Sword doesn't hurt them; each hit makes one grow. From 3 hits it flies, swoops and spits fireballs; at 8 it bursts. Other weapons hurt it (designer, December 24, 2026).
+- **The Snake Nest** is a secret bonus level outside `LEVELS`, opened by beating the last level (whatever its number). About 100 snakes and **no boss**. It moves no level number, chip or save (designer, December 24, 2026).
+- **The Fire Nest**, a second secret level like it, opened by beating The Snake Nest: every snake a Fire Snake, a free Fire Sword for that level only, no boss (designer, December 24, 2026). His stars are on fire there too, free, in that level only (designer, December 31, 2026).
+- **Fire Snakes:** the Fire Sword doesn't hurt them; each hit makes one grow. From 3 hits it flies, swoops and spits fireballs; at 8 it bursts. Other weapons hurt it (designer, December 24, 2026). The Fire Nest's fire stars feed it too: our reading of his "fire powered" (December 31, 2026), not his words.
 - **Levels 4 and 5: Ember and Shadow go underground** and burst up under Red Eye.
 - **Snakes are normal size** (`GS=1`).
 - **Cartoon art.** "Realistic" art was tried and fully reverted.

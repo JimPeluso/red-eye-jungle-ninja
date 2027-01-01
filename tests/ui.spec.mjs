@@ -47,6 +47,39 @@ test.describe('keyboard', () => {
       expect((await p(page)).sp).toBe(0);
     });
 
+  // On a Mac the browser never sends the keyup of a key let go while Cmd is down, so the test leaves it out.
+  test('an arrow let go while Cmd is down stops Red Eye, and one still held keeps him running', async ({ page }) => {
+    await openGame(page);
+    await play(page);
+    const send = (type, code, more = {}) =>
+      page.evaluate(
+        ([t, c, m]) => dispatchEvent(new KeyboardEvent(t, { code: c, key: c, cancelable: true, ...m })),
+        [type, code, more],
+      );
+    const bumpCmd = async () => {
+      await send('keydown', 'MetaLeft', { key: 'Meta' });
+      await send('keyup', 'MetaLeft', { key: 'Meta' });
+    };
+    const ran = async () => {
+      const before = await p(page);
+      await tick(page, 20);
+      return (await p(page)).x - before.x;
+    };
+    await send('keydown', 'ArrowRight');
+    expect(await ran(), 'he runs').toBeGreaterThan(20);
+    await bumpCmd();
+    await tick(page, 20); // he slides to a stop
+    expect(await ran(), 'the arrow was let go under Cmd').toBe(0);
+
+    await send('keydown', 'ArrowRight');
+    await bumpCmd();
+    await send('keydown', 'ArrowRight', { repeat: true });
+    expect(await ran(), 'the arrow is still held').toBeGreaterThan(20);
+    await send('keyup', 'ArrowRight');
+    await tick(page, 20);
+    expect(await ran(), 'and let go').toBe(0);
+  });
+
   test('P and Escape pause and resume; Enter and Space work the menus', async ({ page }) => {
     await openGame(page);
     await page.keyboard.press('Enter');
