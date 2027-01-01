@@ -1,6 +1,7 @@
 // Fire Snakes and the Fire Sword (kind 13; growFire, fitFire and fireBurst in js/snake-kinds.js): the sword feeds them,
 // big ones fly, swoop and spit fireballs, a HUGE one swells and pops. Other weapons hurt them at any size.
-/* global strike -- the game's own function, inside page.evaluate */
+/* global strike, hurt:writable, pops, ghostFaded, fireTop, blastSnakes, moveSnake, saveGame, continueGame, FIRE_CHAIN, FIRE_BURST_DMG --
+   the game's own, inside page.evaluate */
 import { test, expect, openGame, run, tick, shot } from './helpers.mjs';
 
 /** Level 1 with one Fire Snake at sx (patrol sx +- 80), Red Eye at x facing right with `weapon`. */
@@ -446,5 +447,468 @@ test('Fire Snakes on logs: growing, flying, swooping, resting, swelling and popp
     await run(page, 190);
     await page.evaluate(() => (__t.p.inv = 0));
     await shot(page, testInfo, `fire-log-${name}`);
+  }
+});
+
+/* ---------- the chain: a pop hurts the other snakes around it and sets off Fire Snakes (blastSnakes) ---------- */
+/** The Fire Nest with only these snakes, each held on its spot: [x from the room's left edge, y, kind, fields to set].
+    Red Eye stands at x = `at` in the room and can't be hurt. Room 5 (index 4) has three Fire Snakes' worth of ground. */
+const ROOM = 700 + 1200 * 4;
+async function chainArena(page, list, { at = 100, url } = {}) {
+  await openGame(page, url ? { url } : {});
+  await page.evaluate(
+    ({ list, at, ROOM }) => {
+      localStorage.setItem('redeye-nest', '1');
+      __t.startFireNest();
+      __t.snakes.length = 0;
+      list.forEach(([x, y, kind, set], i) => {
+        const s = __t.mkSnake([ROOM + x, ROOM + x, ROOM + x, y, 0, kind], i);
+        __t.snakes.push(Object.assign(s, { nt: 999, cd: 999 }, set));
+      });
+      __t.respawnAt(ROOM + at, 460);
+      Object.assign(__t.p, { inv: 1e6, weapon: 'fire' });
+    },
+    { list, at, ROOM },
+  );
+}
+/** The level's name card is long gone when he gets to a chain, so it's kept out of the pictures. */
+const hideCard = page => page.evaluate(() => (document.getElementById('banner').style.display = 'none'));
+/** Feeds snake i to HUGE with real Fire Sword hits, then lets it pop on the next frame. */
+const popNow = (page, i = 0) =>
+  page.evaluate(i => {
+    const s = __t.snakes[i];
+    for (let k = 0; k < 8; k++) {
+      s.inv = 0;
+      strike(s);
+    }
+    s.boom = 1;
+    __t.step();
+  }, i);
+
+test('a pop hurts the other snakes within 200px: basic ones are beaten, tough ones nearly, shields do not help', async ({
+  page,
+}) => {
+  const list = [
+    [500, 460, 13],
+    [600, 460, 0], // green
+    [400, 460, 3], // blue cobra
+    [350, 460, 14, { dir: 1 }], // a Shield Snake facing the blast
+    [620, 460, 2, { inv: 20 }], // a spitter hit a moment ago
+    [560, 460, 1], // asleep
+    [450, 460, 15, { t: 149, ph: 0 }], // a faded Ghost Snake
+    [550, 460, 15, { t: 20, ph: 0 }], // a solid one
+    [440, 460, 10], // a Rock Snake hiding as a boulder
+    [720, 460, 0], // too far
+    [280, 460, 13], // too far, a Fire Snake
+  ];
+  await chainArena(page, list);
+  const before = await page.evaluate(() => [ghostFaded(__t.snakes[6]), ghostFaded(__t.snakes[7]), __t.p.sneaks]);
+  expect(before.slice(0, 2)).toEqual([true, false]);
+  await popNow(page);
+  const r = await page.evaluate(() => ({
+    alive: __t.snakes.map(s => s.alive),
+    lost: __t.snakes.map(s => +(s.mhp - s.hp).toFixed(2)),
+    booms: __t.snakes.map(s => s.boom),
+    kills: __t.p.kills,
+    sneaks: __t.p.sneaks,
+    words: pops.map(q => q.t),
+  }));
+  expect(r.alive, 'beaten: the popped one, the green one, the sleeping one').toEqual(
+    list.map((_, i) => ![0, 1, 5].includes(i)),
+  );
+  expect(r.lost.slice(2), 'damage to the ones still there').toEqual([2, 2, 2, r.lost[5], 0, 2, 0, 0, 0]);
+  expect(r.booms.every(b => !b)).toBe(true);
+  expect(r.kills).toBe(3);
+  expect(r.sneaks, 'a sleeping one is not a sneak attack').toBe(before[2]);
+  expect(r.words.filter(t => /Sneak|Chain/.test(t))).toEqual([]);
+});
+
+test('chain reaction: small Fire Snakes are set off one after another, and it says so once', async ({ page }) => {
+  await chainArena(page, [
+    [300, 460, 13],
+    [450, 460, 13],
+    [600, 460, 13],
+    [750, 460, 13],
+  ]);
+  const r = await page.evaluate(() => {
+    const S = __t.snakes,
+      lit = S.map(() => -1),
+      popped = S.map(() => -1),
+      size = S.map(() => 0),
+      over = new Set();
+    let said = 0,
+      last = null;
+    for (let k = 0; k < 8; k++) {
+      S[0].inv = 0;
+      strike(S[0]);
+    }
+    const coins = __t.coins.length;
+    for (let f = 0; f < 500; f++) {
+      __t.step();
+      S.forEach((s, i) => {
+        if (lit[i] < 0 && s.boom > 0) lit[i] = f;
+        if (popped[i] < 0 && !s.alive) popped[i] = f;
+        size[i] = s.grow;
+      });
+      const c = pops.find(q => q.t === 'Chain reaction!');
+      if (c && c !== last) said++;
+      last = c || last;
+      // words over it: about 11px a letter, 20px high
+      if (c)
+        for (const q of pops)
+          if (q !== c && Math.abs(q.y - c.y) < 20 && Math.abs(q.x - c.x) < (q.t.length + c.t.length) * 5.5)
+            over.add(q.t);
+    }
+    return { lit, popped, size, said, over: [...over], kills: __t.p.kills, coins: __t.coins.length - coins };
+  });
+  expect(new Set(r.popped).size, 'on different frames').toBe(4);
+  expect(r.popped, 'in order').toEqual([...r.popped].sort((a, b) => a - b));
+  for (let i = 1; i < 4; i++) {
+    expect(r.lit[i], `${i} is set off by the one before`).toBe(r.popped[i - 1]);
+    expect(r.popped[i] - r.lit[i], 'frames of warning').toBeGreaterThanOrEqual(45);
+    expect(r.popped[i] - r.lit[i], 'quicker than a fed one').toBeLessThan(100);
+  }
+  expect(r.size, 'all HUGE').toEqual([5, 5, 5, 5]);
+  expect([r.said, r.over]).toEqual([1, []]);
+  expect([r.kills, r.coins], 'each one counts and drops its coin').toEqual([4, 4]);
+});
+
+test('set off by one pop, they do not all go at once; one already swelling keeps its own countdown', async ({
+  page,
+}) => {
+  await chainArena(page, [
+    [500, 460, 13],
+    [400, 460, 13],
+    [620, 460, 13],
+    [560, 460, 13, { fed: 8, grow: 5, boom: 80, fuse: 100 }],
+  ]);
+  await popNow(page);
+  const r = await page.evaluate(() => {
+    const S = __t.snakes,
+      start = S.map(s => s.boom);
+    // the Fire Sword hits one that was set off: it goes on swelling
+    S[1].inv = 0;
+    strike(S[1]);
+    const fed = [S[1].boom, S[1].fuse];
+    const at = S.map(() => 0);
+    let prev = 0;
+    let shrank = false;
+    for (let f = 1; f < 200; f++) {
+      __t.step();
+      if (S[1].alive && S[1].grow < prev) shrank = true;
+      prev = S[1].grow;
+      S.forEach((s, i) => !s.alive && !at[i] && (at[i] = f));
+    }
+    return { start, fed, at, shrank };
+  });
+  expect(r.fed[0]).toBe(r.start[1]);
+  expect(r.shrank).toBe(false);
+  expect(r.start[3], 'the swelling one: only the frame that passed').toBeGreaterThanOrEqual(79);
+  expect(r.at[3]).toBe(r.start[3]);
+  expect(r.at[1]).toBe(r.start[1]);
+  expect(new Set(r.at.slice(1)).size).toBe(3);
+});
+
+test('one far off the screen is not set off or hurt', async ({ page }) => {
+  await chainArena(page, [
+    [500, 460, 13],
+    [650, 460, 13],
+    [660, 460, 0],
+  ]);
+  const r = await page.evaluate(ROOM => {
+    const S = __t.snakes;
+    for (let k = 0; k < 8; k++) {
+      S[0].inv = 0;
+      strike(S[0]);
+    }
+    S[0].boom = 1;
+    __t.respawnAt(ROOM - 1200 * 3, 460); // three rooms back
+    __t.step();
+    return [S[0].alive, S[1].boom, S[2].alive];
+  }, ROOM);
+  expect(r).toEqual([false, 0, true]);
+});
+
+test('every Fire Snake set off small, flying or on a log grows in place: on its ground, clear of lanterns and gate', async ({
+  page,
+}) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    localStorage.setItem('redeye-champion', '1');
+    localStorage.setItem('redeye-nest', '1');
+    const bad = new Set();
+    let count = 0;
+    for (const li of [...__t.LEVELS.keys(), __t.NEST_LI, __t.FIRE_LI]) {
+      const L = __t.levelAt(li);
+      L.sn.forEach((e, j) => {
+        if (e[5] !== 13) return;
+        for (const off of [0, 120]) {
+          __t.startLevel(li);
+          const s = __t.snakes[j];
+          __t.snakes.length = 0;
+          __t.snakes.push(s);
+          s.off = off;
+          const ground =
+            s.y === 460
+              ? L.segs.find(g => g[0] <= s.x && s.x <= g[1])
+              : L.plats.filter(q => q[1] === s.y && q[0] <= s.x && s.x <= q[0] + q[2]).map(q => [q[0], q[0] + q[2]])[0];
+          count++;
+          __t.respawnAt(s.x - 300, 460);
+          Object.assign(__t.p, { inv: 1e6 });
+          const y = s.y,
+            where = `level ${li + 1}, snake at ${Math.round(s.x)}`;
+          blastSnakes({ x: s.x, y: s.y });
+          if (!s.boom) bad.add(`${where}: not set off`);
+          for (let f = 0; f < 59; f++) {
+            moveSnake(s);
+            const half = 38 * (1 + 0.36 * s.grow);
+            if (!s.alive || s.y !== y) bad.add(`${where}: gone or moved`);
+            if (ground && half * 2 <= ground[1] - ground[0])
+              if (s.x - half < ground[0] - 1 || s.x + half > ground[1] + 1) bad.add(`${where}: over the edge`);
+            if (s.grow)
+              for (const [lx] of L.lant) if (s.x + half > lx && s.x - half < lx + 50) bad.add(`${where}: lantern`);
+            if (s.x + half > L.gate) bad.add(`${where}: gate`);
+          }
+          if (s.off !== 0 || s.grow !== 5) bad.add(`${where}: off ${s.off}, size ${s.grow}`);
+          moveSnake(s);
+          if (s.alive) bad.add(`${where}: did not pop`);
+        }
+      });
+    }
+    return { count, bad: [...bad] };
+  });
+  expect(r.count).toBeGreaterThan(188);
+  expect(r.bad).toEqual([]);
+});
+
+test('standing still through the fullest rooms of The Fire Nest: a whole chain takes one burst, 2 hearts', async ({
+  page,
+}) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    localStorage.setItem('redeye-nest', '1');
+    const out = [];
+    const real = hurt;
+    for (const room of [12, 14, 16]) {
+      const g = 700 + 1200 * room;
+      for (const first of [0, 1, 2, 3, 4]) {
+        __t.startFireNest();
+        const mine = __t.snakes.filter(s => s.x > g && s.x < g + 1000);
+        __t.snakes.splice(0, 1e9, ...mine);
+        // somewhere on their patrols, different each time
+        mine.forEach((s, i) => (s.x = s.a + ((first * 2 + i * 3) % 7) * ((s.b - s.a) / 6)));
+        __t.respawnAt(mine[first].x - 60, 460);
+        let bursts = 0,
+          popped = 0;
+        for (let k = 0; k < 8; k++) {
+          mine[first].inv = 0;
+          __t.p.weapon = 'fire';
+          strike(mine[first]);
+        }
+        // only the explosions are measured: everything else goes past him
+        hurt = src => {
+          if (src.dmg === FIRE_BURST_DMG) bursts++;
+        };
+        for (let f = 0; f < 700; f++) {
+          __t.p.hearts = 6;
+          __t.p.inv = 0;
+          __t.zones.length = __t.spits.length = 0;
+          __t.step();
+          popped = mine.filter(s => !s.alive).length;
+        }
+        hurt = real;
+        out.push({ room, first, bursts, popped });
+      }
+    }
+    return out;
+  });
+  for (const q of r) expect(q.bursts, JSON.stringify(q)).toBeLessThanOrEqual(1);
+  expect(Math.max(...r.map(q => q.popped)), 'whole rooms go off').toBeGreaterThanOrEqual(3);
+  expect(Math.max(...r.map(q => q.popped)), 'but never more than a room').toBeLessThanOrEqual(5);
+});
+
+test('FIRE_CHAIN = false: a pop only hurts Red Eye, as before', async ({ page, site }) => {
+  await page.route('**/js/snake-kinds.js', async route => {
+    const res = await route.fetch();
+    const body = (await res.text()).replace('FIRE_CHAIN = true', 'FIRE_CHAIN = false');
+    await route.fulfill({ response: res, body });
+  });
+  const list = [
+    [500, 460, 13],
+    [600, 460, 13],
+    [400, 460, 0],
+  ];
+  await chainArena(page, list, { url: site });
+  expect(await page.evaluate(() => FIRE_CHAIN)).toBe(false);
+  await page.evaluate(() => {
+    __t.p.x = __t.snakes[0].x - 100;
+    for (let k = 0; k < 8; k++) {
+      __t.snakes[0].inv = 0;
+      strike(__t.snakes[0]);
+    }
+    __t.snakes[0].boom = 1;
+    __t.p.inv = 0;
+    __t.step();
+  });
+  const r = await page.evaluate(() => [__t.snakes.map(s => s.alive), __t.snakes[1].boom, __t.p.hearts]);
+  expect(r).toEqual([[false, true, true], 0, 4]);
+});
+
+test('leaving or falling in the middle of a chain: popped ones stay beaten, swelling ones come back small', async ({
+  page,
+}) => {
+  await openGame(page);
+  const r = await page.evaluate(() => {
+    localStorage.setItem('redeye-champion', '1');
+    localStorage.setItem('redeye-nest', '1');
+    localStorage.setItem('redeye-unlock', '39');
+    __t.startFireNest();
+    const ids = __t.snakes.map((s, i) => (s.x > 700 + 1200 * 12 && s.x < 700 + 1200 * 12 + 1000 ? i : -1));
+    const room = ids.filter(i => i >= 0);
+    for (const i of room) __t.snakes[i].sp = 0;
+    const first = __t.snakes[room[1]];
+    for (const i of room) {
+      const s = __t.snakes[i];
+      if (s.y === 460) s.x = s.a = s.b = first.x + (i - room[1]) * 150;
+    }
+    __t.respawnAt(first.x - 250, 460);
+    __t.p.inv = 1e6;
+    __t.p.weapon = 'fire';
+    for (let k = 0; k < 8; k++) {
+      first.inv = 0;
+      strike(first);
+    }
+    for (let f = 0; f < 400 && !(!first.alive && room.some(i => __t.snakes[i].boom > 0 && __t.snakes[i].grow > 1)); f++)
+      __t.step();
+    const state = () => room.map(i => [__t.snakes[i].alive, __t.snakes[i].grow, __t.snakes[i].boom]);
+    const before = state();
+    saveGame();
+    continueGame();
+    const after = state();
+    for (let f = 0; f < 200; f++) __t.step();
+    return { before, after, mode: __t.mode };
+  });
+  expect(r.before.filter(s => s[2] > 0).length, 'some were swelling').toBeGreaterThan(0);
+  expect(r.after).toEqual(r.before.map(([alive]) => (alive ? [true, 0, 0] : [false, 0, 0])));
+  expect(r.mode).toBe('play');
+
+  // Try again in the middle of one
+  await page.evaluate(() => {
+    const s = __t.snakes.find(s => s.alive && s.fire);
+    __t.respawnAt(s.x - 250, 460);
+    blastSnakes(s);
+    for (let i = 0; i < 20; i++) __t.step();
+    Object.assign(__t.p, { hearts: 1, inv: 0, y: 900 });
+    for (let i = 0; i < 200 && __t.mode === 'play'; i++) __t.step();
+  });
+  expect(await page.evaluate(() => __t.mode)).toBe('over');
+  await page.locator('#goO').click();
+  await run(page, 200);
+  expect(await page.evaluate(() => [__t.mode, __t.snakes.filter(s => s.alive && s.boom > 0).length])).toEqual([
+    'play',
+    0,
+  ]);
+});
+
+test('pictures: a chain in a full room', async ({ page }, testInfo) => {
+  await openGame(page);
+  await page.evaluate(() => {
+    localStorage.setItem('redeye-nest', '1');
+    __t.startFireNest();
+    const g = 700 + 1200 * 12;
+    const ground = __t.snakes.filter(s => s.x > g && s.x < g + 1000 && s.y === 460);
+    ground.forEach((s, i) =>
+      Object.assign(s, { sp: 0, x: g + 500 + i * 150, a: g + 500 + i * 150, b: g + 500 + i * 150 }),
+    );
+    const s = ground[0];
+    __t.respawnAt(s.x - 190, 460);
+    Object.assign(__t.p, { inv: 1e6, weapon: 'fire' });
+    for (let k = 0; k < 8; k++) {
+      s.inv = 0;
+      strike(s);
+    }
+    for (let i = 0; i < 300 && s.alive; i++) __t.step();
+  });
+  await hideCard(page);
+  for (const [name, n] of [
+    ['start', 3],
+    ['rings', 42],
+    ['bursts', 18],
+    ['bursts-2', 12],
+    ['bursts-3', 30],
+  ]) {
+    await tick(page, n);
+    await page.evaluate(() => (__t.p.inv = 0));
+    await shot(page, testInfo, `fire-chain-${name}`);
+    await page.evaluate(() => (__t.p.inv = 1e6));
+  }
+});
+
+test('the words "Chain reaction!" stay clear of the red "!" of every swelling snake, logs too, and on the screen', async ({
+  page,
+}, testInfo) => {
+  for (const [name, list] of [
+    [
+      'log',
+      [
+        [500, 460, 13],
+        [460, 370, 13],
+      ],
+    ],
+    [
+      'flying',
+      [
+        [500, 460, 13],
+        [560, 460, 13, { fed: 4, grow: 4, off: 120 }],
+      ],
+    ],
+    [
+      'from-log',
+      [
+        [500, 370, 13],
+        [440, 460, 13],
+        [560, 370, 13],
+      ],
+    ],
+    [
+      'flying-over-log',
+      [
+        [500, 370, 13],
+        [560, 370, 13, { fed: 4, grow: 4, off: 120 }],
+      ],
+    ],
+  ]) {
+    await chainArena(page, list, { at: 250 });
+    await hideCard(page);
+    await popNow(page);
+    const look = n =>
+      page.evaluate(n => {
+        const gaps = [],
+          ys = [];
+        let pic = 0;
+        for (let f = 0; f < n; f++) {
+          const c = pops.find(q => q.t === 'Chain reaction!');
+          if (c) {
+            pic++;
+            ys.push(c.y);
+            // the "!" stands on the snake's top (up to 14px over it, 8 more as it swells) and is 30px high
+            for (const s of __t.snakes)
+              if (s.alive && s.boom > 0) {
+                const top = fireTop(s) + (s.hp < s.mhp ? 14 : 2) + 8 * (1 - s.boom / s.fuse) + 30;
+                gaps.push(Math.round(s.y - s.off - top - c.y));
+              }
+          }
+          __t.step();
+        }
+        return { gaps, ys, pic };
+      }, n);
+    const early = await look(3);
+    await shot(page, testInfo, `fire-chain-words-${name}`);
+    const late = await look(50);
+    expect(early.pic, name).toBe(3);
+    const gaps = [...early.gaps, ...late.gaps];
+    expect(gaps.length, name).toBeGreaterThan(3);
+    expect(Math.min(...gaps), name).toBeGreaterThanOrEqual(4);
+    expect(Math.min(...early.ys, ...late.ys), `${name}: on the screen`).toBeGreaterThan(0);
   }
 });

@@ -32,7 +32,10 @@ Health 2.2 for the special kinds comes from his rule: "special snakes have 10% m
 | 0-2 | 0-2 | Gets bigger (drawn `fireScale` = 1 + 0.36 a step; the hit box grows less than the drawing) |
 | 3-4 | 3-4 | Flies (below), and spits a fireball after each landing: 36-frame warning; duck or jump |
 | 5-7 | 4 | Same size, still flying, and glows hotter with each hit |
-| 8 | 5 (HUGE) | Comes down, swells for 100 frames, then pops: that beats it, and takes 2 hearts within 200px |
+| 8 | 5 (HUGE) | Comes down, swells for 100 frames, then pops: that beats it, takes 2 hearts within 200px, and can start a chain (below) |
+
+**Chain reaction** (the designer, January 1, 2027: "The explosions need to do damage to the other dragons around them. If it's another fire snake it should trigger a cascading explosion."). A pop does 2 damage to every other snake within 200px, through shields (faded Ghost Snakes and boulder Rock Snakes are left alone), and sets off any Fire Snake there, whatever its size: it swells for 60 frames, plus 12 for each further one, nearest first (`blastSnakes`).
+Our defaults, not his words: one chain hurts Red Eye with one burst at most (2 hearts), snakes more than 200px off screen are left out, and "Chain reaction!" shows once. `FIRE_CHAIN = false` switches it all off. Fire Nest rooms are at least 530px apart snake to snake, so a chain clears a room at most: keep it so.
 
 **Big ones fly** (the designer, December 24, 2026: only the big ones; `fireFly`). It hovers 120px up on fire wings, so Red Eye can run under it and a jump and slash reach it. Within 300px it warns for 45 frames, then swoops in 26 at the spot where he was when it set off: keep moving. Then it rests on the ground for 130 frames, where the sword reaches it, and takes off again.
 

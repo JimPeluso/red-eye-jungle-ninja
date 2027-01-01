@@ -15,8 +15,11 @@
 const DROP_HEIGHT = 190;
 /* A Fire Snake fed by the Fire Sword (strike() in js/weapons.js). s.fed counts the hits and s.grow is its size: 0
    normal, FIRE_HUGE is HUGE. It grows a size a hit up to the one before HUGE, then holds more fire at that size, glowing
-   hotter, until FIRE_HOLD hits. From FIRE_BIG it flies (fireFly) and spits fireballs; at FIRE_HUGE it comes down, swells (s.boom counts down) and
-   bursts. */
+   hotter, until FIRE_HOLD hits. From FIRE_BIG it flies (fireFly) and spits fireballs; at FIRE_HUGE it comes down, swells
+   (s.boom counts down from s.fuse) and bursts.
+   With FIRE_CHAIN the burst hurts the other snakes within FIRE_BURST_R too (blastSnakes), and sets off every Fire
+   Snake in it, whatever its size: it swells up fast and bursts FIRE_CHAIN_FUSE frames later, the next one
+   FIRE_CHAIN_GAP after that, so they go off like dominoes. One chain hurts Red Eye with one burst at most. */
 const FIRE_HOLD = 8, // hits it can hold (5 at first; the designer: "can hold more fire")
   FIRE_HUGE = 5,
   FIRE_BIG = 3,
@@ -28,7 +31,15 @@ const FIRE_HOLD = 8, // hits it can hold (5 at first; the designer: "can hold mo
   FIRE_REST = 130, // frames it stays on the ground afterwards, where the sword reaches it
   FIRE_BOOM = 100, // frames of swelling before the pop
   FIRE_BURST_R = 200,
-  FIRE_BURST_DMG = 2;
+  FIRE_BURST_DMG = 2,
+  FIRE_CHAIN = true, // false = a pop only hurts Red Eye
+  FIRE_CHAIN_FUSE = 60, // frames from set off to pop: running out of the ring takes about 38
+  FIRE_CHAIN_GAP = 12; // each further snake set off by the same pop waits this much longer, nearest first
+/** The chain going on now. growFire starts a fresh one when a snake is fed to HUGE and nothing else is swelling.
+    hurt: a burst of it has hit Red Eye; said: "Chain reaction!" was shown; popped: its first burst has happened;
+    popAt and boomAt: the frame (T) of the last burst, and of the last boom heard. */
+const newFireChain = () => ({ hurt: false, said: false, popped: false, popAt: -1e9, boomAt: -1e9 });
+let fireChain = newFireChain();
 /** How big a Fire Snake is drawn (1 = normal, 2.8 = HUGE, 213 x 73px). Its hit box is in ebox() (js/enemies.js). */
 const fireScale = s => 1 + 0.36 * (s.grow || 0);
 const GHOST_CYCLE = 200; // frames: solid 0-109, fading 110-129, faded 130-179, coming back 180-199
@@ -142,7 +153,12 @@ function moveNewSnake(s, play, dxp, same) {
 
   if (s.fire) {
     if (s.boom > 0) {
-      // swelling: it comes down if it was flying, stands still, then bursts
+      // swelling: it comes down if it was flying, stands still, then bursts. One set off while still small grows a
+      // size every 5 frames on the way
+      if (s.grow < FIRE_HUGE && (s.fuse - s.boom) % 5 === 0) {
+        s.grow++;
+        fitFire(s);
+      }
       s.off = Math.max(0, s.off - 10);
       if (--s.boom === 0) fireBurst(s, play);
       return;
@@ -262,7 +278,7 @@ function fireFly(s, play, dxp) {
 const fireHeld = s => (s.boom ? 0 : Math.max(0, s.fed - (FIRE_HUGE - 1)));
 /** The Fire Sword feeds a Fire Snake: one step bigger, or hotter once it's as big as it gets before HUGE. */
 function growFire(s) {
-  if (s.grow >= FIRE_HUGE) return;
+  if (s.boom > 0 || s.grow >= FIRE_HUGE) return;
   s.fed++;
   s.grow = s.fed >= FIRE_HOLD ? FIRE_HUGE : Math.min(s.fed, FIRE_HUGE - 1);
   fitFire(s);
@@ -273,7 +289,8 @@ function growFire(s) {
   const wings = s.fed === FIRE_BIG;
   if (wings) s.nt = 15; // then it takes off
   if (s.grow === FIRE_HUGE) {
-    s.boom = FIRE_BOOM;
+    if (FIRE_CHAIN && !snakes.some(t => t !== s && t.alive && t.boom > 0)) fireChain = newFireChain();
+    s.fuse = s.boom = FIRE_BOOM;
     s.spit = 0;
     pop(s.x, s.y - 150, 'It’ll pop! Run!', '#ffe14d');
     sfx.rumble();
@@ -308,16 +325,59 @@ function fitFire(s) {
   s.b = Math.max(l, Math.min(r, s.b));
   s.x = Math.max(s.a, Math.min(s.b, s.x));
 }
-/** A HUGE Fire Snake pops: that beats it, and it hurts Red Eye if he's close. */
+/** A HUGE Fire Snake pops: that beats it, and it hurts Red Eye if he's close (once a chain at most). With FIRE_CHAIN
+    the blast reaches the other snakes too. Bursts close together are drawn lighter and share one boom. */
 function fireBurst(s, play) {
   const x = s.x,
-    y = s.y - 40;
-  burstFx(x, y, FIRE_BURST_R);
-  sfx.boom();
-  if (play && p.inv <= 0 && Math.hypot(p.x + p.w / 2 - x, p.y + p.h / 2 - y) < FIRE_BURST_R)
+    y = s.y - 40,
+    later = FIRE_CHAIN && fireChain.popped;
+  burstFx(x, y, FIRE_BURST_R, FIRE_CHAIN && T - fireChain.popAt < 40);
+  fireChain.popAt = T;
+  fireChain.popped = true;
+  if (!FIRE_CHAIN || T - fireChain.boomAt >= 20) {
+    fireChain.boomAt = T;
+    sfx.boom();
+  }
+  const near = Math.hypot(p.x + p.w / 2 - x, p.y + p.h / 2 - y) < FIRE_BURST_R;
+  if (play && p.inv <= 0 && near && !(FIRE_CHAIN && fireChain.hurt)) {
+    fireChain.hurt = true;
     hurt({ x, dmg: FIRE_BURST_DMG });
+  }
   kill(s);
-  shake = 14;
+  shake = Math.max(shake, later ? 9 : 14);
+  if (FIRE_CHAIN) blastSnakes(s);
+}
+/** What s's burst does to the other snakes within FIRE_BURST_R: a Fire Snake is set off, any other is hurt, through a
+    shield too. A faded Ghost Snake, a Rock Snake hiding as a boulder and snakes far off the screen are left alone. */
+function blastSnakes(s) {
+  const y = s.y - 40,
+    dist = t => Math.hypot(t.x - s.x, t.y - t.off - 20 - y),
+    lit = [];
+  for (const t of snakes) {
+    if (!t.alive || t.dy < 0 || ghostFaded(t) || (t.rock && !t.rk)) continue;
+    if (t.x < cam - FIRE_BURST_R || t.x > cam + viewW + FIRE_BURST_R || dist(t) >= FIRE_BURST_R) continue;
+    if (t.fire) {
+      if (!(t.boom > 0)) lit.push(t);
+    } else {
+      t.sleep = false; // so it isn't paid as a sneak attack
+      t.inv = 0; // one just hit still takes it
+      hitEnemy(t, FIRE_BURST_DMG, 24, false);
+    }
+  }
+  if (!lit.length) return;
+  lit.sort((a, b) => dist(a) - dist(b));
+  lit.forEach((t, i) => {
+    t.fuse = t.boom = FIRE_CHAIN_FUSE + i * FIRE_CHAIN_GAP;
+    t.spit = t.ns = t.nt = 0;
+  });
+  sfx.rumble();
+  if (fireChain.said) return;
+  fireChain.said = true;
+  // the words go above the "!" of every swelling snake, as high as it will be once HUGE (a log snake's is high up)
+  const over = fireTop({ grow: FIRE_HUGE }) + 64,
+    wy = Math.min(s.y - 150, ...snakes.filter(t => t.alive && t.boom > 0).map(t => t.y - t.off - over));
+  pops = pops.filter(q => Math.abs(q.x - s.x) > 200 || Math.abs(q.y - wy) > 50);
+  pop(s.x, wy, 'Chain reaction!', '#ffe14d');
 }
 
 /** Sword on a Shield Snake's front: clang, no damage. */
